@@ -70,7 +70,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
 
         BattleViewSnapshot after = toViewSnapshot(result.after());
 
-        return MoveResult.success(before, after);
+        return MoveResult.success(before, after, result.events());
     }
 
     private BattleViewSnapshot toViewSnapshot(BattleSnapshot snapshot) {
