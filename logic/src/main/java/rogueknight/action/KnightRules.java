@@ -1,16 +1,32 @@
 package rogueknight.action;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import rogueknight.battle.BattleState;
+import rogueknight.battle.EquipmentType;
 import rogueknight.battle.PieceState;
 import rogueknight.battle.PieceType;
 import rogueknight.board.Position;
 
 /** Read-only validation and legal-target generation for the player's Knight. */
 public final class KnightRules {
+    /** DEC-03: Skewer must hit at least one Enemy; Cannon Movement may land on any empty tile after the screen. */
+    public static final boolean ALLOW_EMPTY_SKEWER = false;
+    /** Default Capture deals 2 damage, so it only targets Enemies with HP <= 2 (R-K05). */
+    public static final int CAPTURE_MAX_TARGET_HP = 2;
+
     private KnightRules() { }
+
+    /**
+     * Whether a Knight at {@code knight} could default-Capture an Enemy with {@code targetHp} at {@code target}.
+     * Enemy AI uses this same rule to judge capture safety (R-E07), so the HP condition is never skipped.
+     */
+    public static boolean canDefaultCapture(Position knight, Position target, int targetHp) {
+        return isCaptureGeometry(knight, target) && targetHp <= CAPTURE_MAX_TARGET_HP;
+    }
 
     public static boolean isMoveGeometry(Position from, Position to) {
         int dx = Math.abs(to.column() - from.column());
@@ -32,7 +48,7 @@ public final class KnightRules {
         return Math.max(dx, dy) == 1;
     }
 
-    /** Legal target squares for MOVE, SWORD or CAPTURE. WAIT has no target square. */
+    /** Legal target squares for MOVE, SWORD, CAPTURE, or equipped items. WAIT has no target square. */
     public static Set<Position> legalTargets(BattleState state, String actorId, ActionKind kind) {
         if (state == null || kind == null || kind == ActionKind.WAIT) return Set.of();
         Optional<Position> from = knightPosition(state, actorId);
@@ -65,6 +81,10 @@ public final class KnightRules {
             case SWORD -> validateSword(state, request, from);
             case CAPTURE -> validateCapture(state, request, from);
             case WAIT -> ValidationOutcome.valid(ActionPlan.waitPlan(request.actorId(), from));
+            case CANNON_MOVEMENT -> validateCannonMovement(state, request, from);
+            case CANNON_ATTACK -> validateCannonAttack(state, request, from);
+            case DIAGONAL_SKEWER -> validateDiagonalSkewer(state, request, from);
+            case ATTACK -> ValidationOutcome.invalid(ActionError.UNSUPPORTED_ACTION); // Enemy-only kind
         };
     }
 
@@ -98,8 +118,168 @@ public final class KnightRules {
         if (targetId.isEmpty()) return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
         PieceState victim = state.pieceState(targetId.get()).orElseThrow();
         if (victim.type() == PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
-        if (victim.hp() > 2) return ValidationOutcome.invalid(ActionError.CAPTURE_TARGET_TOO_STRONG);
+        if (victim.hp() > CAPTURE_MAX_TARGET_HP) return ValidationOutcome.invalid(ActionError.CAPTURE_TARGET_TOO_STRONG);
         return ValidationOutcome.valid(new ActionPlan(ActionKind.CAPTURE, request.actorId(), from, target, victim.id()));
+    }
+
+    private static ValidationOutcome validateCannonMovement(BattleState state, ActionRequest request, Position from) {
+        Optional<ActionError> eqErr = checkEquipmentReady(state, EquipmentType.CANNON_MOVEMENT);
+        if (eqErr.isPresent()) return ValidationOutcome.invalid(eqErr.get());
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+
+        Position target = request.target();
+        RayScanResult scan = scanOrthogonalRay(state, from, target);
+        if (!scan.orthogonal || scan.obstaclesBeforeTarget != 1) {
+            return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+        }
+        if (state.isRock(target)) return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
+
+        Optional<String> targetId = state.pieceAt(target);
+        if (targetId.isPresent()) {
+            PieceState victim = state.pieceState(targetId.get()).orElseThrow();
+            if (victim.type() == PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
+            if (victim.hp() > 2) return ValidationOutcome.invalid(ActionError.CAPTURE_TARGET_TOO_STRONG);
+            return ValidationOutcome.valid(new ActionPlan(
+                ActionKind.CANNON_MOVEMENT,
+                request.actorId(),
+                from,
+                target,
+                victim.id(),
+                EquipmentType.CANNON_MOVEMENT,
+                target,
+                List.of(victim.id())
+            ));
+        }
+
+        return ValidationOutcome.valid(new ActionPlan(
+            ActionKind.CANNON_MOVEMENT,
+            request.actorId(),
+            from,
+            target,
+            null,
+            EquipmentType.CANNON_MOVEMENT,
+            target,
+            List.of()
+        ));
+    }
+
+    private static ValidationOutcome validateCannonAttack(BattleState state, ActionRequest request, Position from) {
+        Optional<ActionError> eqErr = checkEquipmentReady(state, EquipmentType.CANNON_ATTACK);
+        if (eqErr.isPresent()) return ValidationOutcome.invalid(eqErr.get());
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+
+        Position target = request.target();
+        RayScanResult scan = scanOrthogonalRay(state, from, target);
+        if (!scan.orthogonal || scan.obstaclesBeforeTarget != 1) {
+            return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+        }
+        if (state.isRock(target)) return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
+        Optional<String> targetId = state.pieceAt(target);
+        if (targetId.isEmpty()) return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
+
+        PieceState victim = state.pieceState(targetId.get()).orElseThrow();
+        if (victim.type() == PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
+
+        return ValidationOutcome.valid(new ActionPlan(
+            ActionKind.CANNON_ATTACK,
+            request.actorId(),
+            from,
+            target,
+            victim.id(),
+            EquipmentType.CANNON_ATTACK,
+            from,
+            List.of(victim.id())
+        ));
+    }
+
+    private static ValidationOutcome validateDiagonalSkewer(BattleState state, ActionRequest request, Position from) {
+        Optional<ActionError> eqErr = checkEquipmentReady(state, EquipmentType.DIAGONAL_SKEWER);
+        if (eqErr.isPresent()) return ValidationOutcome.invalid(eqErr.get());
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+
+        Position target = request.target();
+        int dx = target.column() - from.column();
+        int dy = target.row() - from.row();
+        if (Math.abs(dx) != Math.abs(dy) || (Math.abs(dx) != 1 && Math.abs(dx) != 2)) {
+            return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+        }
+
+        // Skewer never moves the Knight (GDD s6) and requires at least one hit (DEC-03).
+        int stepCol = Integer.signum(dx);
+        int stepRow = Integer.signum(dy);
+        List<Position> traversed = new ArrayList<>(2);
+        List<String> hitIds = new ArrayList<>(2);
+
+        for (int step = 1; step <= 2; step++) {
+            int col = from.column() + step * stepCol;
+            int row = from.row() + step * stepRow;
+            if (!Position.isInBounds(col, row)) break;
+            Position cur = new Position(col, row);
+            if (state.isRock(cur)) break;
+
+            traversed.add(cur);
+            Optional<String> occupantId = state.pieceAt(cur);
+            if (occupantId.isPresent()) {
+                PieceState victim = state.pieceState(occupantId.get()).orElseThrow();
+                if (victim.type() == PieceType.KNIGHT) {
+                    return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
+                }
+                hitIds.add(victim.id());
+            }
+        }
+
+        if (!traversed.contains(target)) {
+            return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
+        }
+        if (!ALLOW_EMPTY_SKEWER && hitIds.isEmpty()) {
+            return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
+        }
+
+        return ValidationOutcome.valid(new ActionPlan(
+            ActionKind.DIAGONAL_SKEWER,
+            request.actorId(),
+            from,
+            target,
+            hitIds.isEmpty() ? null : hitIds.get(0),
+            EquipmentType.DIAGONAL_SKEWER,
+            from,
+            hitIds
+        ));
+    }
+
+    private record RayScanResult(boolean orthogonal, int obstaclesBeforeTarget) { }
+
+    private static RayScanResult scanOrthogonalRay(BattleState state, Position from, Position target) {
+        int dx = target.column() - from.column();
+        int dy = target.row() - from.row();
+        if ((dx == 0 && dy == 0) || (dx != 0 && dy != 0)) {
+            return new RayScanResult(false, 0);
+        }
+        int stepCol = Integer.signum(dx);
+        int stepRow = Integer.signum(dy);
+        int obstaclesBefore = 0;
+
+        int col = from.column() + stepCol;
+        int row = from.row() + stepRow;
+        while (col != target.column() || row != target.row()) {
+            Position cur = new Position(col, row);
+            if (state.isRock(cur) || state.pieceAt(cur).isPresent()) {
+                obstaclesBefore++;
+            }
+            col += stepCol;
+            row += stepRow;
+        }
+        return new RayScanResult(true, obstaclesBefore);
+    }
+
+    private static Optional<ActionError> checkEquipmentReady(BattleState state, EquipmentType type) {
+        if (!state.inventory().contains(type)) {
+            return Optional.of(ActionError.EQUIPMENT_NOT_OWNED);
+        }
+        if (state.inventory().chargesOf(type) <= 0) {
+            return Optional.of(ActionError.NO_EQUIPMENT_CHARGES);
+        }
+        return Optional.empty();
     }
 
     private static Optional<ActionError> emptyTargetError(BattleState state, Position target) {
