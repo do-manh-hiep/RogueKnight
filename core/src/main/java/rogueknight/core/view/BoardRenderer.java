@@ -9,8 +9,10 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.input.FixtureBattleController;
+
 
 import java.util.Locale;
 import java.util.Map;
@@ -45,8 +47,37 @@ public final class BoardRenderer {
     public BoardRenderer() {
         shapeRenderer = new ShapeRenderer();
         batch = new SpriteBatch();
-        font = new BitmapFont();
-        font.getData().setScale(1.0f);
+        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
+                Gdx.files.internal("fonts/BeVietnamPro-Regular.ttf")
+        );
+
+        try {
+            FreeTypeFontGenerator.FreeTypeFontParameter parameter =
+                    new FreeTypeFontGenerator.FreeTypeFontParameter();
+
+            parameter.size = 14;
+            parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS
+                    + "àáảãạăằắẳẵặâầấẩẫậ"
+                    + "èéẻẽẹêềếểễệ"
+                    + "ìíỉĩị"
+                    + "òóỏõọôồốổỗộơờớởỡợ"
+                    + "ùúủũụưừứửữự"
+                    + "ỳýỷỹỵđ"
+                    + "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬ"
+                    + "ÈÉẺẼẸÊỀẾỂỄỆ"
+                    + "ÌÍỈĨỊ"
+                    + "ÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢ"
+                    + "ÙÚỦŨỤƯỪỨỬỮỰ"
+                    + "ỲÝỶỸỴĐ"
+                    + "–—…→";
+
+            parameter.minFilter = Texture.TextureFilter.Linear;
+            parameter.magFilter = Texture.TextureFilter.Linear;
+
+            font = generator.generateFont(parameter);
+        } finally {
+            generator.dispose();
+        }
 
         lightTile = loadTexture("images/board/tile_light.png");
         darkTile = loadTexture("images/board/tile_dark.png");
@@ -196,7 +227,18 @@ public final class BoardRenderer {
         }
 
         for (BoardPosition position : snapshot.rocks()) {
-            drawPiece(rockTexture, position, projection);
+            float width = tileSize * 0.98f;
+            float height = tileSize * 0.84f;
+
+            batch.draw(
+                    rockTexture,
+                    projection.getCellLeft(position.column())
+                            + (tileSize - width) / 2f,
+                    projection.getCellBottom(position.row())
+                            + (tileSize - height) / 2f,
+                    width,
+                    height
+            );
         }
 
         snapshot.enemyPieces().forEach((position, name) -> {
@@ -216,7 +258,18 @@ public final class BoardRenderer {
             }
         });
 
-        drawPiece(knightTexture, knightPos, projection);
+        boolean isKnightDead = snapshot.statusMessage().contains("DEAD");
+
+        if (isKnightDead) {
+            font.setColor(Color.RED);
+            drawCenteredText(
+                    "[FALLEN]",
+                    projection.getCellCenterX(knightPos.column()),
+                    projection.getCellCenterY(knightPos.row())
+            );
+        } else {
+            drawPiece(knightTexture, knightPos, projection);
+        }
 
         font.setColor(Color.YELLOW);
         font.draw(
@@ -237,13 +290,10 @@ public final class BoardRenderer {
         }
 
         font.setColor(Color.WHITE);
-        font.draw(
-                batch,
-                "Turn: " + snapshot.globalTurn()
-                        + "  |  Vị trí Knight: " + knightPos.notation(),
-                20,
-                425
-        );
+        String headerInfo = !snapshot.statusMessage().isBlank()
+            ? snapshot.statusMessage()
+            : "Turn: " + snapshot.globalTurn() + "  |  Vị trí Knight: " + knightPos.notation();
+        font.draw(batch, headerInfo, 20, 425);
 
         font.setColor(Color.CYAN);
         font.draw(
