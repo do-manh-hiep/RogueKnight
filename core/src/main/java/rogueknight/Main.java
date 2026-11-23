@@ -12,6 +12,7 @@ import rogueknight.core.input.ActionMode;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.view.BoardProjection;
 import rogueknight.core.view.BoardRenderer;
+import rogueknight.core.view.CrtPostProcessor;
 
 import rogueknight.action.BattleController;
 import rogueknight.action.EnemyTurnRunner;
@@ -43,6 +44,7 @@ public class Main extends ApplicationAdapter {
     private BattleControllerPort  controller;
     private BoardInputHandler inputHandler;
     private BoardRenderer renderer;
+    private CrtPostProcessor crt;
 
     @Override
     public void create() {
@@ -70,10 +72,30 @@ public class Main extends ApplicationAdapter {
         
         inputHandler = new BoardInputHandler(projection, controller);
         renderer = new BoardRenderer();
+
+        crt = new CrtPostProcessor(
+                (int) VIRTUAL_WIDTH,
+                (int) VIRTUAL_HEIGHT
+        );
+
+        viewport.update(
+                Gdx.graphics.getWidth(),
+                Gdx.graphics.getHeight(),
+                true
+        );
     }
 
     @Override
     public void render() {
+        if (Gdx.graphics.getWidth() <= 0
+                || Gdx.graphics.getHeight() <= 0) {
+            return;
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F6)) {
+            crt.toggle();
+        }
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) inputHandler.selectMode(ActionMode.MOVE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) inputHandler.selectMode(ActionMode.CANNON_MOVEMENT);
         if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) inputHandler.selectMode(ActionMode.CANNON_ATTACK);
@@ -86,11 +108,11 @@ public class Main extends ApplicationAdapter {
             inputHandler.handleWorldClick(touchPoint.x, touchPoint.y);
         }
 
-        ScreenUtils.clear(0.12f, 0.12f, 0.16f, 1f);
-        viewport.apply();
         camera.update();
 
+        crt.begin();
         renderer.render(camera, inputHandler);
+        crt.end(viewport);
     }
 
     @Override
@@ -103,5 +125,9 @@ public class Main extends ApplicationAdapter {
         if (renderer != null) {
             renderer.dispose();
         }
-    }
+
+        if (crt != null) {
+            crt.dispose();
+        }
+            }
 }

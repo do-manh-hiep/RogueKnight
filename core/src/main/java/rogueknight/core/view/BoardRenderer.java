@@ -81,23 +81,23 @@ public final class BoardRenderer {
 
         lightTile = loadTexture("images/board/tile_light.png");
         darkTile = loadTexture("images/board/tile_dark.png");
-        knightTexture = loadTexture("images/pieces/knight_white.png");
+        knightTexture = loadTexture("images/pieces/knight_black.png");
         rockTexture = loadTexture("images/rocks/rock.png");
 
         enemyTextures = Map.of(
-                "PAWN", loadTexture("images/pieces/pawn_black.png"),
-                "ROOK", loadTexture("images/pieces/rook_black.png"),
-                "BISHOP", loadTexture("images/pieces/bishop_black.png"),
-                "KING", loadTexture("images/pieces/king_black.png"),
-                "QUEEN", loadTexture("images/pieces/queen_black.png")
+                "PAWN", loadTexture("images/pieces/pawn.png"),
+                "ROOK", loadTexture("images/pieces/rook.png"),
+                "BISHOP", loadTexture("images/pieces/bishop.png"),
+                "KING", loadTexture("images/pieces/king.png"),
+                "QUEEN", loadTexture("images/pieces/queen.png")
         );
     }
 
     private Texture loadTexture(String path) {
         Texture texture = new Texture(Gdx.files.internal(path));
         texture.setFilter(
-                Texture.TextureFilter.Linear,
-                Texture.TextureFilter.Linear
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest
         );
         return texture;
     }
@@ -227,8 +227,8 @@ public final class BoardRenderer {
         }
 
         for (BoardPosition position : snapshot.rocks()) {
-            float width = tileSize * 0.98f;
-            float height = tileSize * 0.84f;
+            float width = tileSize * 0.9f;
+            float height = tileSize * 0.9f;
 
             batch.draw(
                     rockTexture,
@@ -316,20 +316,19 @@ public final class BoardRenderer {
     }
 
     private void drawPiece(
-            Texture texture,
-            BoardPosition position,
-            BoardProjection projection
+                Texture texture,
+                BoardPosition position,
+                BoardProjection projection
     ) {
-        float tileSize = projection.getTileSize();
-        float padding = tileSize * 0.08f;
-        float size = tileSize - padding * 2;
+        float width = projection.getTileSize();
+        float height = width * texture.getHeight() / (float) texture.getWidth();
 
         batch.draw(
                 texture,
-                projection.getCellLeft(position.column()) + padding,
-                projection.getCellBottom(position.row()) + padding,
-                size,
-                size
+                projection.getCellLeft(position.column()),
+                projection.getCellBottom(position.row()),
+                width,
+                height
         );
     }
 
