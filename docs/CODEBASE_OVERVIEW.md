@@ -42,7 +42,7 @@ flowchart TB
 | battle/ActionResolver, ActionPlan | Áp dụng plan đã validate lên state và phát ordered events; resolver không tự validate/tăng turn/chạy queue |
 | battle/EnemyTurnRunner, TurnScheduler | Chụp queue Enemy đến hạn, điều phối activation và lịch kế tiếp |
 | action/BattleEvent, ActionRequest, ActionResult, EnemyDecision, EnemyPolicy | Contract request/result/event/decision giữa domain components |
-| battle/PawnAttackRule; ai/EnemyAI, PawnPolicy, GenericEnemyPolicy, PawnPathfinder | Chọn policy theo loại Enemy; chỉ quyết định, không sở hữu state |
+| battle/EnemyRules; ai/EnemyAI, PawnPolicy, GenericEnemyPolicy, PawnPathfinder | EnemyRules sở hữu geometry/validation Move-Attack (bao gồm Pawn attack cone); AI chỉ quyết định, không sở hữu state |
 
 ### core
 
@@ -52,7 +52,7 @@ flowchart TB
 | input/BoardInputHandler | Chuyển click/key selection thành action call; giữ feedback/snapshot UI và pending events |
 | input/BattleControllerAdapter | Chuyển đổi giữa API domain và UI-facing API; ánh xạ tọa độ, snapshot và event |
 | input/UiActionResult, BattleControllerPort, ActionMode | Contract input-facing |
-| view/BattleViewSnapshot, PresentationPiece | Snapshot hiển thị và dữ liệu quân có stable ID |
+| view/BattleViewSnapshot, PresentationPiece | Snapshot hiển thị chứa turn, vị trí Knight gần nhất, rocks và canonical piece map; không cache legal targets |
 | view/BattlePresentationModel | Projection mutable dành riêng cho playback; không phải nguồn gameplay truth |
 | view/BattlePlayback | FIFO event queue và tiêu thụ event theo delta-time |
 | view/BoardProjection, board/Position, BoardRenderer | Chuyển world/board coordinates và render bàn cờ/presentation |
