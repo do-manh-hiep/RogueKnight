@@ -309,3 +309,23 @@ At head `2a2200e`, `PawnPromotionApplier` had exactly one production caller: `Ac
 - No package or domain terminology was renamed; no gameplay rule or TD decision was changed.
 
 **Verification boundary:** source/test/doc changes are committed together. Local Gradle verification is required against the new head.
+
+
+## 19. Simplification pass — remove cached legal targets from the UI snapshot
+
+At the current refactor branch head for this pass, the UI obtains highlights through `BoardInputHandler.getHighlightTargets()`, which calls `BattleControllerPort.legalTargets(actorId, mode)` for the selected action mode. The renderer consumes those highlights directly; it does not read legal targets from `BattleViewSnapshot`.
+
+The snapshot's `legalMoves` field was therefore a second, mode-independent copy of a rule query. It was calculated during snapshot conversion and retained in every input/result snapshot, but was not used by the production rendering path. It also represented only Move targets while the default Move/Attack mode highlights the union of Move and Sword targets.
+
+This pass:
+- Removed `legalMoves` from `BattleViewSnapshot`; the snapshot now carries presentation state only.
+- Removed the unused `legalMoves(actorId)` method from `BattleControllerPort`. The adapter composes default Move/Attack highlights directly from domain Move and Sword target queries.
+- Kept domain `BattleController.legalTargets`, `KnightRules`, and mode-specific target queries as the sole source of legal highlight data. No legality decision moved into core.
+- Updated the adapter, test stub, counting test decorator, snapshot tests, and adapter tests. The Knight-death test now verifies that the selected-mode target query is empty after defeat.
+- Updated `CODEBASE_OVERVIEW.md` and the `EnemyRules` source comment to reflect that Pawn attack geometry is owned by `EnemyRules`, not a separate `PawnAttackRule` class.
+
+This section supersedes the earlier five-field snapshot inventory in section 6 and the earlier port-level `legalMoves` note in section 14. Those sections record prior passes and are retained as historical change context.
+
+No gameplay rule, action submission, state mutation, event order, turn lifecycle, or presentation replay behavior is intentionally changed.
+
+**Verification boundary:** source/test/document edits are committed on the refactor branch. Gradle tests/build and desktop smoke test have not been run against this new head; local verification is required.
