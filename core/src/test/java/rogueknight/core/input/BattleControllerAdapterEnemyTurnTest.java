@@ -20,6 +20,6 @@ import rogueknight.board.Position; class BattleControllerAdapterEnemyTurnTest {
   assertTrue(result.accepted()); assertEquals(Position.fromNotation("d3"),result.after().knightPosition());
   assertFalse(result.after().piecesById().containsKey("knight"));
   assertTrue(result.events().stream().anyMatch(event -> event instanceof rogueknight.action.BattleEvent.BattleEnded ended && ended.result() == BattleResult.DEFEAT));
-  assertTrue(result.after().legalMoves().isEmpty()); assertDoesNotThrow(adapter::snapshot);
+  assertTrue(adapter.legalTargets("knight",ActionMode.MOVE).isEmpty()); assertDoesNotThrow(adapter::snapshot);
  }
 }
