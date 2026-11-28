@@ -25,11 +25,11 @@ class BattleViewSnapshotTest {
             "rook-1", PieceType.ROOK, 3, enemyPosition);
 
         BattleViewSnapshot alive = new BattleViewSnapshot(
-            1, knightPosition, Set.of(), Set.of(),
+            1, knightPosition, Set.of(),
             Map.of("knight", knight, "rook-1", enemy)
         );
         BattleViewSnapshot dead = new BattleViewSnapshot(
-            2, knightPosition, Set.of(), Set.of(),
+            2, knightPosition, Set.of(),
             Map.of("rook-1", enemy)
         );
 
@@ -45,26 +45,21 @@ class BattleViewSnapshotTest {
     void constructorDefensivelyCopiesAndExposesImmutableCollections() {
         Position position = Position.fromNotation("d4");
         Position rock = Position.fromNotation("a1");
-        Position legalMove = Position.fromNotation("e6");
         PresentationPiece knight = new PresentationPiece(
             "knight", PieceType.KNIGHT, 5, position);
         Set<Position> rocks = new HashSet<>(Set.of(rock));
-        Set<Position> legalMoves = new HashSet<>(Set.of(legalMove));
         Map<String, PresentationPiece> pieces = new HashMap<>(Map.of("knight", knight));
 
         BattleViewSnapshot snapshot = new BattleViewSnapshot(
-            1, position, rocks, legalMoves, pieces
+            1, position, rocks, pieces
         );
 
         rocks.clear();
-        legalMoves.clear();
         pieces.clear();
 
         assertTrue(snapshot.rocks().contains(rock));
         assertTrue(snapshot.piecesById().containsKey("knight"));
-        assertTrue(snapshot.legalMoves().contains(legalMove));
         assertThrows(UnsupportedOperationException.class, () -> snapshot.rocks().clear());
         assertThrows(UnsupportedOperationException.class, () -> snapshot.piecesById().clear());
-        assertThrows(UnsupportedOperationException.class, () -> snapshot.legalMoves().clear());
     }
 }
