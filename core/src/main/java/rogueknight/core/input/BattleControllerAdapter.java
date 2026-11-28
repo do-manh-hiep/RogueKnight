@@ -38,11 +38,6 @@ public final class BattleControllerAdapter implements BattleControllerPort {
     }
 
     @Override
-    public Set<Position> legalMoves(String actorId) {
-        return controller.legalTargets(actorId, ActionKind.MOVE);
-    }
-
-    @Override
     public List<ActionMode> availableModes() {
         BattleSnapshot snapshot = controller.snapshot();
         if (!controller.canWait("knight")) return List.of();
@@ -62,7 +57,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
 
         Set<Position> positions = new HashSet<>();
         if (mode == ActionMode.MOVE) {
-            positions.addAll(legalMoves(actorId));
+            positions.addAll(controller.legalTargets(actorId, ActionKind.MOVE));
             for (Position position : controller.legalTargets(actorId, ActionKind.SWORD)) {
                 positions.add(position);
             }
@@ -134,16 +129,13 @@ public final class BattleControllerAdapter implements BattleControllerPort {
     private BattleViewSnapshot toViewSnapshot(BattleSnapshot snapshot) {
         Optional<BattleSnapshot.PieceView> knight = snapshot.pieceById("knight");
         Position knightPosition;
-        Set<Position> moves;
 
         if (knight.isPresent()) {
             BattleSnapshot.PieceView piece = knight.get();
             knightPosition = piece.position();
             lastKnownKnightPosition = knightPosition;
-            moves = legalMoves(piece.id());
         } else if (lastKnownKnightPosition != null) {
             knightPosition = lastKnownKnightPosition;
-            moves = Set.of();
         } else {
             throw new IllegalStateException("UI di chuyển hiện tại cần quân có ID knight");
         }
@@ -163,7 +155,6 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             snapshot.globalTurn(),
             knightPosition,
             rocks,
-            moves,
             piecesById
         );
     }
