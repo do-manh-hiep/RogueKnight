@@ -5,7 +5,6 @@ import rogueknight.battle.PieceType;
 import rogueknight.core.view.BattleViewSnapshot;
 import rogueknight.core.view.PresentationPiece;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -64,28 +63,22 @@ public final class StubBattleController implements BattleControllerPort {
             globalTurn,
             knightPosition,
             rocks,
-            legalMoves("knight"),
             piecesById
         );
     }
 
     @Override
-    public Set<Position> legalMoves(String actorId) {
-        if (!"knight".equals(actorId)) return Set.of();
+    public Set<Position> legalTargets(String actorId, ActionMode mode) {
+        if (mode != ActionMode.MOVE || !"knight".equals(actorId)) return Set.of();
 
-        Set<Position> legals = new HashSet<>();
+        Set<Position> targets = new HashSet<>();
         for (int col = 0; col < Position.BOARD_SIZE; col++) {
             for (int row = 0; row < Position.BOARD_SIZE; row++) {
                 Position candidate = new Position(col, row);
-                if (isValidKnightMove(knightPosition, candidate) == null) legals.add(candidate);
+                if (isValidKnightMove(knightPosition, candidate) == null) targets.add(candidate);
             }
         }
-        return Collections.unmodifiableSet(legals);
-    }
-
-    @Override
-    public Set<Position> legalTargets(String actorId, ActionMode mode) {
-        return mode == ActionMode.MOVE ? legalMoves(actorId) : Set.of();
+        return Set.copyOf(targets);
     }
 
     @Override
