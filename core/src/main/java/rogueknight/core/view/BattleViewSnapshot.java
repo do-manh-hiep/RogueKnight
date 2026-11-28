@@ -14,13 +14,11 @@ public record BattleViewSnapshot(
     int globalTurn,
     Position knightPosition,
     Set<Position> rocks,
-    Set<Position> legalMoves,
     Map<String, PresentationPiece> piecesById
 ) {
     public BattleViewSnapshot {
         Objects.requireNonNull(knightPosition, "knightPosition must not be null");
         rocks = Set.copyOf(rocks != null ? rocks : Set.of());
-        legalMoves = Set.copyOf(legalMoves != null ? legalMoves : Set.of());
         piecesById = Map.copyOf(piecesById != null ? piecesById : Map.of());
     }
 
