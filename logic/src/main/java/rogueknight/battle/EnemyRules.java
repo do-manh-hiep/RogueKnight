@@ -20,7 +20,7 @@ import rogueknight.board.Position;
  *   (Rock, Enemy khác hoặc Knight). King đi một ô tám hướng. Đích Move luôn là ô trống.
  * - Attack chỉ ô kề: Rook kề orthogonal, Bishop kề diagonal, King/Queen kề tám hướng; damage 1.
  * - Pawn (T-03.03): Move một ô tám hướng (DEC-01; BFS trong PawnPathfinder chọn ô nào), Attack ba ô
- *   theo currentDirection và ±45° (PawnAttackRule). Hướng và phong cấp do ActionResolver áp dụng.
+ *   theo currentDirection và ±45° (EnemyRules). Hướng và phong cấp do ActionResolver áp dụng.
  * - Thuần đọc trên StateView, nên AI dùng được cùng bộ luật trên HypotheticalView (R-TECH02).
  * - Hình học khai báo bằng dữ liệu (bảng GEOMETRY), không switch(type) rải rác.
  * Từ khóa tìm kiếm: moveDestinations, attackCells, canAttackKnight, knightPosition, validate.
