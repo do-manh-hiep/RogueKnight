@@ -165,11 +165,6 @@ class BoardInputHandlerTest {
         }
 
         @Override
-        public Set<Position> legalMoves(String actorId) {
-            return delegate.legalMoves(actorId);
-        }
-
-        @Override
         public List<ActionMode> availableModes() {
             return delegate.availableModes();
         }
