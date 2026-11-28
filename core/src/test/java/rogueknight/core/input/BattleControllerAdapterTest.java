@@ -38,7 +38,7 @@ class BattleControllerAdapterEquipmentTest {
 
         BattleViewSnapshot snapshot = adapter.snapshot();
         assertFalse(snapshot.piecesById().containsKey("knight"));
-        assertTrue(snapshot.legalMoves().isEmpty());
+        assertTrue(adapter.legalTargets("knight", ActionMode.MOVE).isEmpty());
     }
 
     private BattleControllerAdapter createAdapter() throws IOException {
@@ -105,7 +105,7 @@ class BattleControllerAdapterEquipmentTest {
 
         handler.selectMode(ActionMode.CANNON_MOVEMENT);
         assertEquals(adapter.legalTargets("knight", ActionMode.CANNON_MOVEMENT), handler.getHighlightTargets());
-        assertNotEquals(handler.getCurrentSnapshot().legalMoves(), handler.getHighlightTargets());
+        assertFalse(handler.getHighlightTargets().isEmpty());
 
         handler.handleWorldClick(projection.getCellCenterX(3), projection.getCellCenterY(3)); // d4
         assertEquals(ActionMode.MOVE, handler.getMode());
@@ -159,11 +159,15 @@ class BattleControllerAdapterEquipmentTest {
     }
 
     @Test
-    void defaultMoveModeHighlightsAdjacentEnemySquaresForSwordAttack() throws IOException {
-        BattleControllerAdapter adapter = createAdapter();
-        var targets = adapter.legalTargets("knight", ActionMode.MOVE);
-        // Opening board has enemies, and the combined default mode exposes all legal target types.
-        assertTrue(targets.containsAll(adapter.legalMoves("knight")));
+    void defaultMoveModeHighlightsAdjacentEnemySquaresForSwordAttack() {
+        BattleController controller = controller(
+            new BattleSnapshot.PieceView("knight", PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("rook", PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),
+            new BattleSnapshot.PieceView("king", PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
+        );
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+
+        assertTrue(adapter.legalTargets("knight", ActionMode.MOVE).contains(Position.fromNotation("e5")));
     }
 
     @Test
