@@ -93,7 +93,7 @@ class BattlePresentationModelTest {
             "rook-17", PieceType.ROOK, 3, Position.fromNotation("e4"));
 
         return new BattleViewSnapshot(
-            1, knightPosition, Set.of(), Set.of(),
+            1, knightPosition, Set.of(),
             Map.of("knight", knight, "rook-17", rook)
         );
     }
