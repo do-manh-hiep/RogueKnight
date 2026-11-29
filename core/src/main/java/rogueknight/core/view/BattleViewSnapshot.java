@@ -1,6 +1,6 @@
 package rogueknight.core.view;
 
-import java.util.Collections;
+import rogueknight.board.Position;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -11,33 +11,37 @@ import java.util.Set;
  */
 public record BattleViewSnapshot(
     int globalTurn,
-    BoardPosition knightPosition,
-    Set<BoardPosition> rocks,
-    Map<BoardPosition, String> enemyPieces,
-    Set<BoardPosition> legalMoves,
-    String statusMessage,
-    boolean isFixtureDemo
+    Position knightPosition,
+    Set<Position> rocks,
+    Map<String, PresentationPiece> piecesById
 ) {
-    public BattleViewSnapshot {
-        Objects.requireNonNull(knightPosition, "knightPosition must not be null");
-        rocks = Collections.unmodifiableSet(Set.copyOf(rocks != null ? rocks : Set.of()));
-        enemyPieces = Collections.unmodifiableMap(Map.copyOf(enemyPieces != null ? enemyPieces : Map.of()));
-        legalMoves = Collections.unmodifiableSet(Set.copyOf(legalMoves != null ? legalMoves : Set.of()));
-        statusMessage = statusMessage != null ? statusMessage : "";
+    /** Stable-identity view data owned by this snapshot schema. */
+    public record PresentationPiece(String id, rogueknight.battle.PieceState.PieceType type, int hp, Position position) {
+        public PresentationPiece {
+            if (id == null || id.isBlank()) throw new IllegalArgumentException("piece id must not be blank");
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(position, "position");
+            if (hp < 0) throw new IllegalArgumentException("presentation piece HP must not be negative");
+        }
+        public PresentationPiece at(Position newPosition) { return new PresentationPiece(id, type, hp, newPosition); }
+        public PresentationPiece withHp(int newHp) {
+            if (newHp < 0) throw new IllegalArgumentException("presentation piece HP must not be negative");
+            return new PresentationPiece(id, type, newHp, position);
+        }
+        public PresentationPiece withType(rogueknight.battle.PieceState.PieceType newType) {
+            return new PresentationPiece(id, newType, hp, position);
+        }
     }
 
-    /**
-     * Helper to create a new snapshot with an updated status message.
-     */
-    public BattleViewSnapshot withMessage(String newMessage) {
-        return new BattleViewSnapshot(
-            globalTurn,
-            knightPosition,
-            rocks,
-            enemyPieces,
-            legalMoves,
-            newMessage,
-            isFixtureDemo
-        );
+    public BattleViewSnapshot {
+        Objects.requireNonNull(knightPosition, "knightPosition must not be null");
+        rocks = Set.copyOf(rocks != null ? rocks : Set.of());
+        piecesById = Map.copyOf(piecesById != null ? piecesById : Map.of());
+    }
+
+    /** Returns whether an enemy occupies the given tile, using the canonical piece map. */
+    public boolean hasEnemyAt(Position position) {
+        return position != null && piecesById.values().stream()
+            .anyMatch(piece -> piece.type() != rogueknight.battle.PieceState.PieceType.KNIGHT && piece.position().equals(position));
     }
 }

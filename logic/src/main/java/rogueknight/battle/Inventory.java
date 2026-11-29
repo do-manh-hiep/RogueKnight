@@ -16,24 +16,24 @@ public record Inventory(List<EquipmentState> equipment) {
         equipment = List.copyOf(equipment);
         if (equipment.size() != LOADOUT_SIZE)
             throw new IllegalArgumentException("Inventory must contain exactly two equipment items");
-        var types = new HashSet<EquipmentType>();
+        var types = new HashSet<rogueknight.battle.EquipmentState.EquipmentType>();
         for (EquipmentState item : equipment) {
             Objects.requireNonNull(item, "equipment item");
             if (!types.add(item.type())) throw new IllegalArgumentException("Duplicate equipment type: " + item.type());
         }
     }
 
-    public static Inventory initial(EquipmentType first, EquipmentType second) {
+    public static Inventory initial(rogueknight.battle.EquipmentState.EquipmentType first, rogueknight.battle.EquipmentState.EquipmentType second) {
         return new Inventory(List.of(new EquipmentState(first, INITIAL_CHARGES),
                 new EquipmentState(second, INITIAL_CHARGES)));
     }
-    public Optional<EquipmentState> equipment(EquipmentType type) {
+    public Optional<EquipmentState> equipment(rogueknight.battle.EquipmentState.EquipmentType type) {
         Objects.requireNonNull(type, "type");
         return equipment.stream().filter(item -> item.type() == type).findFirst();
     }
-    public int chargesOf(EquipmentType type) { return equipment(type).map(EquipmentState::charges).orElse(0); }
-    public boolean contains(EquipmentType type) { return equipment(type).isPresent(); }
-    public Inventory consumeOneCharge(EquipmentType type) {
+    public int chargesOf(rogueknight.battle.EquipmentState.EquipmentType type) { return equipment(type).map(EquipmentState::charges).orElse(0); }
+    public boolean contains(rogueknight.battle.EquipmentState.EquipmentType type) { return equipment(type).isPresent(); }
+    public Inventory consumeOneCharge(rogueknight.battle.EquipmentState.EquipmentType type) {
         Objects.requireNonNull(type, "type");
         boolean found = false;
         var updated = new ArrayList<EquipmentState>(equipment.size());
