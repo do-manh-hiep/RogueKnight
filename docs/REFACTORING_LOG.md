@@ -79,3 +79,22 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 - **Production behavior:** unchanged; no production Java files modified.
 - **Final inventory:** 59 production Java, 35 test Java, 40 non-Java tracked files; 134 tracked files total.
 - **Verification:** assistant did not run Gradle. User must run `clean`, `:logic:test`, `test`, `build` at final head before considering this batch verified.
+
+
+## Consolidation pass — 2026-11-29 (exactly two commits)
+
+### Commit 1 — `c31d1abfeb92182f281737b0502bbb962d075d1a`
+- Removed the final redundant `BattleController.endIfTerminal` safety-net call after `EnemyTurnRunner.run`.
+- Player terminal state is committed immediately after the Player Action; Enemy terminal state is committed immediately after each resolved Enemy Action. A Skip or schedule completion does not mutate terminal conditions.
+- This keeps terminal checks at the action boundaries specified by TD C-02/C-04/C-06 and avoids an extra lifecycle check after the queue.
+- No gameplay behavior intended to change.
+
+### Commit 2 — `test: consolidate small DTO and piece-state suites`
+- Consolidated four small DTO JSON mapping test classes into `DataDtoTest`, retaining the Balance, Map/Piece, Position and nullable-field mapping assertions.
+- Consolidated `PieceStateTest` into `PieceDirectionStateTest`, retaining identity/value, HP, direction, constructor and snapshot-detachment assertions.
+- No production API visibility changes.
+
+### Verification
+- Git object/tree inspection only; no Gradle execution by the assistant.
+- Final inventory is 59 production Java, 31 test Java and 40 non-Java tracked files (130 total).
+- File-count targets are not treated as correctness criteria. The production architecture boundaries and independent regression suites remain separate where the TD/GDD give them distinct responsibilities.

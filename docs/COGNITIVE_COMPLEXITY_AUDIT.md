@@ -442,3 +442,28 @@ At 78f6b76, user invoked `clean`, `:logic:test`, `test`, and `build`; terminal o
 - Retained only a small counting decorator around the real adapter to assert exactly one submission; it contains no gameplay rules.
 - The final Git tree has 59 production Java, 35 test Java and 40 non-Java files (134 tracked blobs). No production source file changed.
 - Final Gradle verification is pending user execution; no PASS claim is made.
+
+
+## 18. Consolidation pass — 2026-11-29
+
+This pass is intentionally narrower than the approximate file-count target. The TD/GDD do not justify collapsing state owners, rules, policies, scheduler, resolver, or adapter boundaries merely to reduce the number of Java files.
+
+### Commit 1 — `refactor: keep terminal checks at action boundaries`
+
+- Removed the final post-queue `endIfTerminal` safety-net call from `BattleController.submit`.
+- Terminal evaluation already occurs immediately after the resolved Player Action and after every resolved Enemy Action in `EnemyTurnRunner`; Skip and activation completion only update scheduling and do not alter terminal state.
+- No lifecycle order, terminal timing, queue order, schedule ownership, or gameplay rule changes.
+
+### Commit 2 — `test: consolidate small DTO and piece-state suites`
+
+- Consolidated `BalanceDataTest`, `MapDataTest`, `PieceDataTest`, and `PositionDataTest` into `DataDtoTest`. JSON field mapping and nullable-field assertions remain covered; PieceData mapping is exercised as part of the map JSON contract.
+- Consolidated `PieceStateTest` into `PieceDirectionStateTest`; identity/value validation, HP immutability/clamping, constructor compatibility, direction preservation, snapshot detachment, and invalid direction cases remain covered.
+- No production API widened and no test assertions intentionally removed.
+
+### Resulting inventory
+
+At the new head, the recursive Git tree contains 130 tracked files: 59 production Java, 31 test Java, and 40 non-Java files. The production file-count target of approximately 40 was not pursued: reaching it would require merging distinct TD ownership boundaries or hiding public domain contracts. The test target of approximately 20 was also not pursued because the remaining suites protect independent gameplay and integration contracts.
+
+### Verification boundary
+
+The changes were reviewed against the current source and test contents through repository Git objects. The assistant did not run Gradle or desktop smoke tests. Run the sync and verification commands from the task closeout response before treating the branch as verified.
