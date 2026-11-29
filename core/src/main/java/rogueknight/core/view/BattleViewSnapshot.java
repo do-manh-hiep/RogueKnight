@@ -29,7 +29,6 @@ public record BattleViewSnapshot(
         );
     }
 
-    /** Kiểm tra có Enemy tại ô được chọn hay không. */
     public boolean hasEnemyAt(Position position) {
         return position != null
             && piecesById.values().stream().anyMatch(
@@ -39,12 +38,13 @@ public record BattleViewSnapshot(
             );
     }
 
-    /** Dữ liệu quân cờ có ID ổn định để theo dõi trong playback. */
     public record PresentationPiece(
         String id,
         PieceType type,
         int hp,
-        Position position
+        Position position,
+        int cycle,
+        int nextActivationTurn
     ) {
         public PresentationPiece {
             if (id == null || id.isBlank()) {
@@ -56,38 +56,47 @@ public record BattleViewSnapshot(
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(position, "position");
 
-            if (hp < 0) {
+            if (hp < 0 || cycle < 0 || nextActivationTurn < 0) {
                 throw new IllegalArgumentException(
-                    "presentation piece HP must not be negative"
+                    "hp, cycle and nextActivationTurn must be >= 0"
                 );
             }
         }
 
+        // Giữ tương thích với presenter và test hiện tại.
+        public PresentationPiece(
+            String id,
+            PieceType type,
+            int hp,
+            Position position
+        ) {
+            this(id, type, hp, position, 0, 0);
+        }
+
         public PresentationPiece at(Position newPosition) {
             return new PresentationPiece(
-                id,
-                type,
-                hp,
-                newPosition
+                id, type, hp, newPosition,
+                cycle, nextActivationTurn
             );
         }
 
         public PresentationPiece withHp(int newHp) {
             return new PresentationPiece(
-                id,
-                type,
-                newHp,
-                position
+                id, type, newHp, position,
+                cycle, nextActivationTurn
             );
         }
 
         public PresentationPiece withType(PieceType newType) {
             return new PresentationPiece(
-                id,
-                newType,
-                hp,
-                position
+                id, newType, hp, position,
+                cycle, nextActivationTurn
             );
+        }
+
+        /** Số lượt toàn cục còn lại trước mốc kích hoạt. */
+        public int turnsUntilActivation(int globalTurn) {
+            return Math.max(0, nextActivationTurn - globalTurn);
         }
     }
 }

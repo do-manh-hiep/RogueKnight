@@ -33,7 +33,7 @@ public final class BattlePlayback {
     private final ArrayDeque<BattleEvent> events = new ArrayDeque<>();
     private Speed speed = Speed.NORMAL;
     private float elapsed;
-    private final float customNormalInterval;
+    private float customNormalInterval;
 
     public BattlePlayback(BattlePresentationModel model, float secondsPerEvent) {
         this.model = Objects.requireNonNull(model, "model");
@@ -73,6 +73,15 @@ public final class BattlePlayback {
     public void setSpeed(Speed newSpeed) {
         speed = Objects.requireNonNull(newSpeed, "newSpeed");
         elapsed = 0f;
+    }
+
+    /** Changes timing without replacing the model or discarding queued events. */
+    public void setNormalInterval(float secondsPerEvent) {
+        if (!Float.isFinite(secondsPerEvent) || secondsPerEvent <= 0f) {
+            throw new IllegalArgumentException("secondsPerEvent must be finite and positive");
+        }
+        customNormalInterval = secondsPerEvent;
+        setSpeed(Speed.NORMAL);
     }
 
     public void enqueue(Collection<? extends BattleEvent> orderedEvents) {

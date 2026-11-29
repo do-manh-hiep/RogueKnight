@@ -33,6 +33,8 @@ public final class BoardRenderer {
     private final Texture knightTexture;
     private final Texture rockTexture;
     private final Map<String, Texture> enemyTextures;
+    
+    private final PieceTooltip pieceTooltip = new PieceTooltip();
 
     private final Color legalHighlightColor =
         new Color(0.2f, 0.85f, 0.35f, 0.45f);
@@ -218,36 +220,38 @@ public final class BoardRenderer {
 
         font.setColor(Color.WHITE);
 
-        for (int col = 0; col < Position.BOARD_SIZE; col++) {
-            String label = String.valueOf((char) ('a' + col));
-            float x = projection.getCellCenterX(col) - 4f;
+        if (showBoardCoordinates) {
+                for (int col = 0; col < Position.BOARD_SIZE; col++) {
+                        String label = String.valueOf((char) ('a' + col));
+                        float x = projection.getCellCenterX(col) - 4f;
 
-            font.draw(
-                batch, label, x,
-                projection.getOriginY() - 8f
-            );
-            font.draw(
-                batch, label, x,
-                projection.getOriginY()
-                    + projection.getBoardHeight() + 18f
-            );
-        }
+                        font.draw(
+                        batch, label, x,
+                        projection.getOriginY() - 8f
+                        );
+                        font.draw(
+                        batch, label, x,
+                        projection.getOriginY()
+                                + projection.getBoardHeight() + 18f
+                        );
+                }
 
-        for (int row = 0; row < Position.BOARD_SIZE; row++) {
-            String label = String.valueOf(row + 1);
-            float y = projection.getCellCenterY(row) + 5f;
+                for (int row = 0; row < Position.BOARD_SIZE; row++) {
+                        String label = String.valueOf(row + 1);
+                        float y = projection.getCellCenterY(row) + 5f;
 
-            font.draw(
-                batch, label,
-                projection.getOriginX() - 18f, y
-            );
-            font.draw(
-                batch, label,
-                projection.getOriginX()
-                    + projection.getBoardWidth() + 8f,
-                y
-            );
-        }
+                        font.draw(
+                        batch, label,
+                        projection.getOriginX() - 18f, y
+                        );
+                        font.draw(
+                        batch, label,
+                        projection.getOriginX()
+                                + projection.getBoardWidth() + 8f,
+                        y
+                        );
+                }
+                }
 
         for (Position position : snapshot.rocks()) {
             float width = tileSize * 1.2f;
@@ -426,6 +430,216 @@ public final class BoardRenderer {
             centerY + glyphLayout.height / 2f
         );
     }
+
+    public void renderHover(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback,
+        float worldX,
+        float worldY
+        ) {
+        if (playback.isPlaying()
+                || playback.model().result().isPresent()) {
+                return;
+        }
+
+        Position hoveredPosition = inputHandler.getProjection()
+                .worldToBoard(worldX, worldY)
+                .orElse(null);
+
+        if (hoveredPosition == null) {
+                return;
+        }
+
+        BattleViewSnapshot snapshot = inputHandler.getCurrentSnapshot();
+
+        PresentationPiece piece = snapshot.piecesById().values()
+                .stream()
+                .filter(item -> item.position().equals(hoveredPosition))
+                .findFirst()
+                .orElse(null);
+
+        if (piece == null) {
+                return;
+        }
+
+        float panelX = 528f;
+        float panelWidth = 104f;
+        float padding = 7f;
+        float panelTop = 424f;
+
+        String text = pieceTooltip.text(piece, snapshot.globalTurn());
+
+        // Tự xuống dòng và tính chiều cao theo nội dung.
+        glyphLayout.setText(
+                font,
+                text,
+                Color.WHITE,
+                panelWidth - padding * 2f,
+                com.badlogic.gdx.utils.Align.left,
+                true
+        );
+
+        float panelHeight = glyphLayout.height + padding * 2f;
+        float panelY = panelTop - panelHeight;
+
+        shapeRenderer.setProjectionMatrix(camera.combined);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.07f, 0.08f, 0.14f, 1f);
+        shapeRenderer.rect(panelX, panelY, panelWidth, panelHeight);
+        shapeRenderer.end();
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(Color.LIGHT_GRAY);
+        shapeRenderer.rect(panelX, panelY, panelWidth, panelHeight);
+        shapeRenderer.end();
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.setColor(Color.WHITE);
+        batch.begin();
+
+        font.draw(
+                batch,
+                glyphLayout,
+                panelX + padding,
+                panelTop - padding
+        );
+
+        batch.end();
+        }
+
+        public void renderBattleResult(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback
+        ) {
+        if (playback.isPlaying()) {
+                return;
+        }
+
+        var result = playback.model().result().orElse(null);
+
+        if (result == null) {
+                return;
+        }
+
+        BoardProjection projection = inputHandler.getProjection();
+
+        float centerX = projection.getOriginX()
+                + projection.getBoardWidth() / 2f;
+
+        float centerY = projection.getOriginY()
+                + projection.getBoardHeight() / 2f;
+
+        // Phủ tối bàn cờ để làm nổi bật kết quả.
+        shapeRenderer.setProjectionMatrix(camera.combined);
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(
+                GL20.GL_SRC_ALPHA,
+                GL20.GL_ONE_MINUS_SRC_ALPHA
+        );
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.02f, 0.03f, 0.08f, 0.80f);
+        shapeRenderer.rect(
+                projection.getOriginX(),
+                projection.getOriginY(),
+                projection.getBoardWidth(),
+                projection.getBoardHeight()
+        );
+        shapeRenderer.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        boolean victory =
+                result == rogueknight.battle.BattleSnapshot.BattleResult.VICTORY;
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.setColor(Color.WHITE);
+        batch.begin();
+
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+
+        try {
+                font.getData().setScale(oldScaleX * 2f, oldScaleY * 2f);
+                font.setColor(victory ? Color.GOLD : Color.SCARLET);
+
+                drawCenteredText(
+                victory ? "VICTORY" : "DEFEAT",
+                centerX,
+                centerY + 18f
+                );
+        } finally {
+                font.getData().setScale(oldScaleX, oldScaleY);
+        }
+
+        font.setColor(Color.WHITE);
+        drawCenteredText(
+                victory ? "Bạn đã chiến thắng!" : "Knight đã bị hạ.",
+                centerX,
+                centerY - 24f
+        );
+        
+        font.setColor(Color.LIGHT_GRAY);
+        drawCenteredText(
+                "[R] Chơi lại",
+                centerX,
+                centerY - 55f
+        );
+
+
+        batch.end();
+        }
+        
+
+    private boolean showBoardCoordinates = true;
+
+        public void setShowBoardCoordinates(boolean show) {
+        showBoardCoordinates = show;
+        }
+
+        public void renderNavigation(
+        OrthographicCamera camera,
+        NavigationManager navigation,
+        float hoverX,
+        float hoverY
+        ) {
+        batch.setColor(Color.WHITE);
+        batch.enableBlending();
+
+        navigation.render(
+                camera,
+                shapeRenderer,
+                batch,
+                font,
+                hoverX,
+                hoverY
+        );
+        }
+
+        public void renderSetupFailure(
+        OrthographicCamera camera,
+        String message
+        ) {
+        batch.setProjectionMatrix(camera.combined);
+        batch.setColor(Color.WHITE);
+        batch.enableBlending();
+
+        batch.begin();
+        font.setColor(Color.SALMON);
+        font.draw(
+                batch,
+                message,
+                20f,
+                35f,
+                600f,
+                com.badlogic.gdx.utils.Align.left,
+                true
+        );
+        batch.end();
+        }
 
     public void dispose() {
         lightTile.dispose();

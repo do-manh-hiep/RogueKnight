@@ -224,7 +224,9 @@ public final class BattleControllerAdapter implements BattleControllerPort {
                     piece.id(),
                     piece.type(),
                     piece.hp(),
-                    piece.position()
+                    piece.position(),
+                    piece.cycle(),
+                    piece.nextActivationTurn()
                 )
             );
         }
