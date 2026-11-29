@@ -103,8 +103,8 @@ class BattlePresentationModelTest {
 
     @Nested
     class SnapshotContracts {
-        
-        
+
+
             @Test
             void derivesKnightPresenceAndEnemyOccupancyFromCanonicalPieceMap() {
                 Position knightPosition = Position.fromNotation("d4");
@@ -113,7 +113,7 @@ class BattlePresentationModelTest {
                     "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, knightPosition);
                 rogueknight.core.view.BattleViewSnapshot.PresentationPiece enemy = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
                     "rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 3, enemyPosition);
-        
+
                 BattleViewSnapshot alive = new BattleViewSnapshot(
                     1, knightPosition, Set.of(),
                     Map.of("knight", knight, "rook-1", enemy)
@@ -122,7 +122,7 @@ class BattlePresentationModelTest {
                     2, knightPosition, Set.of(),
                     Map.of("rook-1", enemy)
                 );
-        
+
                 assertTrue(alive.piecesById().containsKey("knight"));
                 assertFalse(dead.piecesById().containsKey("knight"));
                 assertTrue(alive.rocks().isEmpty());
@@ -130,7 +130,7 @@ class BattlePresentationModelTest {
                 assertFalse(alive.hasEnemyAt(knightPosition));
                 assertFalse(dead.hasEnemyAt(null));
             }
-        
+
             @Test
             void constructorDefensivelyCopiesAndExposesImmutableCollections() {
                 Position position = Position.fromNotation("d4");
@@ -139,14 +139,14 @@ class BattlePresentationModelTest {
                     "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, position);
                 Set<Position> rocks = new HashSet<>(Set.of(rock));
                 Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> pieces = new HashMap<>(Map.of("knight", knight));
-        
+
                 BattleViewSnapshot snapshot = new BattleViewSnapshot(
                     1, position, rocks, pieces
                 );
-        
+
                 rocks.clear();
                 pieces.clear();
-        
+
                 assertTrue(snapshot.rocks().contains(rock));
                 assertTrue(snapshot.piecesById().containsKey("knight"));
                 assertThrows(UnsupportedOperationException.class, () -> snapshot.rocks().clear());
