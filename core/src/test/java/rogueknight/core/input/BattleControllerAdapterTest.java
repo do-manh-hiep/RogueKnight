@@ -1,250 +1,222 @@
 package rogueknight.core.input;
 
-import org.junit.jupiter.api.Test;
-import rogueknight.action.BattleController;
-import rogueknight.action.EnemyTurnRunner;
-import rogueknight.ai.EnemyAI;
-import rogueknight.battle.BattleState;
-import rogueknight.battle.EquipmentType;
-import rogueknight.board.Position;
-import rogueknight.core.view.BattleViewSnapshot;
-import rogueknight.core.view.BoardPosition;
-import rogueknight.core.view.BoardProjection;
-import rogueknight.data.BattleFactory;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
-
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import rogueknight.ai.EnemyAI;
+import rogueknight.battle.BattleController;
+import rogueknight.battle.BattleSnapshot;
+import rogueknight.battle.Inventory;
+import rogueknight.board.Position;
+import rogueknight.core.view.BattleViewSnapshot;
+import rogueknight.data.BattleFactory;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** T-04.01 / T-04.02 UI slice: equipment modes go through the same port and rules as Move. */
 class BattleControllerAdapterTest {
 
+ private static BattleController controller(BattleSnapshot.PieceView... pieces){return BattleController.fromSnapshot(new BattleSnapshot(1,rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,Set.of(),List.of(pieces),Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER)),new EnemyAI());}
+
+
     @Test
-    void handlesKnightDeathGracefullyWithoutCrashing()
-            throws IOException {
-        BattleState battle = new BattleFactory().createMap01(
-                EquipmentType.CANNON_MOVEMENT,
-                EquipmentType.DIAGONAL_SKEWER
-        );
-
-        battle.replacePiece(
-                battle.pieceState("knight").orElseThrow().withHp(1)
-        );
-
-        // Fixture: Pawn tại e4, hướng SOUTH.
-        // Knight đi d1 -> e3; tới lượt 2, Pawn đánh Knight tại e3.
-        battle.movePiece(
-                "pawn-2",
-                Position.fromNotation("e4")
-        );
-
-        BattleController controller = new BattleController(
-                battle,
-                new EnemyTurnRunner(new EnemyAI())
-        );
-        BattleControllerAdapter adapter =
-                new BattleControllerAdapter(controller);
-
-        MoveResult result = adapter.submitMove(
-                "knight",
-                BoardPosition.fromNotation("e3")
-        );
-
-        assertTrue(result.accepted());
+    void handlesKnightDeathGracefullyWithoutCrashing() throws IOException {
+        BattleController controller = controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 1, 0, 0, 0, Position.fromNotation("c1")),new BattleSnapshot.PieceView("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, Position.fromNotation("c7"), rogueknight.battle.PieceState.Direction.SOUTH),new BattleSnapshot.PieceView("king-1", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 2, 3, Position.fromNotation("d6")));
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+        adapter.snapshot();
+        UiActionResult action = adapter.submitAction("knight", ActionMode.MOVE, Position.fromNotation("d3"));
+        assertTrue(action.accepted());
 
         BattleViewSnapshot snapshot = adapter.snapshot();
-
-        assertTrue(battle.pieceState("knight").isEmpty());
-        assertEquals(
-                BoardPosition.fromNotation("e3"),
-                snapshot.knightPosition(),
-                "UI phải giữ đúng ô Knight bị đánh chết"
-        );
-        assertTrue(snapshot.statusMessage().contains("DEAD"));
-        assertTrue(snapshot.statusMessage().contains("DEFEAT"));
-        assertTrue(snapshot.legalMoves().isEmpty());
-        assertEquals(result.after(), snapshot);
+        assertFalse(snapshot.piecesById().containsKey("knight"));
+        assertTrue(adapter.legalTargets("knight", ActionMode.MOVE).isEmpty());
     }
 
-    private BattleControllerAdapter createAdapter()
-            throws IOException {
-        BattleState battle = new BattleFactory().createMap01(
-                EquipmentType.CANNON_MOVEMENT,
-                EquipmentType.DIAGONAL_SKEWER
-        );
+    private BattleControllerAdapter createAdapter() throws IOException {
+        return new BattleControllerAdapter(new BattleFactory().createMap01Controller(
+            rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER,
+            rogueknight.action.EnemyPolicy.NONE));
+    }
 
-        // Các test Equipment chỉ kiểm tra luật Player,
-        // nên dùng controller không chạy lượt Enemy.
-        return new BattleControllerAdapter(
-                new BattleController(battle)
+    @Test
+    void cannonMovementTargetsOnMap01_matchOpening() throws IOException {
+        BattleControllerAdapter adapter = createAdapter();
+
+        assertEquals(
+            java.util.Set.of(
+                Position.fromNotation("d4"),
+                Position.fromNotation("d5"),
+                Position.fromNotation("d6"),
+                Position.fromNotation("d7")
+            ),
+            adapter.legalTargets("knight", ActionMode.CANNON_MOVEMENT)
         );
     }
 
     @Test
-    void cannonMovementTargetsOnMap01_matchOpening()
-            throws IOException {
+    void cannonCaptureOnD7_acceptedAndConsumesChargeOnce() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
 
-        assertEquals(
-                Set.of(
-                        BoardPosition.fromNotation("d4"),
-                        BoardPosition.fromNotation("d5"),
-                        BoardPosition.fromNotation("d6"),
-                        BoardPosition.fromNotation("d7")
-                ),
-                adapter.legalTargets(
-                        "knight",
-                        ActionMode.CANNON_MOVEMENT
-                )
-        );
-    }
-
-    @Test
-    void cannonCaptureOnD7_acceptedAndConsumesChargeOnce()
-            throws IOException {
-        BattleControllerAdapter adapter = createAdapter();
-
-        MoveResult result = adapter.submitAction(
-                "knight",
-                ActionMode.CANNON_MOVEMENT,
-                BoardPosition.fromNotation("d7")
-        );
+        UiActionResult result = adapter.submitAction(
+            "knight", ActionMode.CANNON_MOVEMENT, Position.fromNotation("d7"));
 
         assertTrue(result.accepted());
-        assertEquals(
-                BoardPosition.fromNotation("d7"),
-                result.after().knightPosition()
-        );
-        assertTrue(
-                adapter.legalTargets(
-                        "knight",
-                        ActionMode.CANNON_MOVEMENT
-                ).isEmpty()
-        );
+        assertEquals(Position.fromNotation("d7"), result.after().knightPosition());
+        assertTrue(adapter.legalTargets("knight", ActionMode.CANNON_MOVEMENT).isEmpty());
     }
 
     @Test
-    void invalidCannonTargetD8_rejectedAndStateUnchanged()
-            throws IOException {
+    void invalidCannonTargetD8_rejectedAndStateUnchanged() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
         BattleViewSnapshot before = adapter.snapshot();
 
-        MoveResult result = adapter.submitAction(
-                "knight",
-                ActionMode.CANNON_MOVEMENT,
-                BoardPosition.fromNotation("d8")
-        );
+        UiActionResult result = adapter.submitAction(
+            "knight", ActionMode.CANNON_MOVEMENT, Position.fromNotation("d8"));
 
         assertFalse(result.accepted());
         assertEquals(before, adapter.snapshot());
     }
 
     @Test
-    void unownedCannonAttack_rejectedWithEquipmentNotOwned()
-            throws IOException {
+    void unownedCannonAttack_rejectedWithEquipmentNotOwned() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
 
-        MoveResult result = adapter.submitAction(
-                "knight",
-                ActionMode.CANNON_ATTACK,
-                BoardPosition.fromNotation("d7")
-        );
+        UiActionResult result = adapter.submitAction(
+            "knight", ActionMode.CANNON_ATTACK, Position.fromNotation("d7"));
 
         assertFalse(result.accepted());
         assertEquals("EQUIPMENT_NOT_OWNED", result.errorReason());
     }
 
     @Test
-    void handlerHighlightsFollowSelectedMode_andResetAfterAcceptedAction()
-            throws IOException {
+    void handlerHighlightsFollowSelectedMode_andResetAfterAcceptedAction() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
-        BoardProjection projection =
-                new BoardProjection(0f, 0f, 48f);
-        BoardInputHandler handler =
-                new BoardInputHandler(projection, adapter);
+        var projection = new rogueknight.core.view.BoardProjection(0f, 0f, 48f);
+        BoardInputHandler handler = new BoardInputHandler(projection, adapter);
 
         handler.selectMode(ActionMode.CANNON_MOVEMENT);
+        assertEquals(adapter.legalTargets("knight", ActionMode.CANNON_MOVEMENT), handler.getHighlightTargets());
+        assertFalse(handler.getHighlightTargets().isEmpty());
 
-        assertEquals(
-                adapter.legalTargets(
-                        "knight",
-                        ActionMode.CANNON_MOVEMENT
-                ),
-                handler.getHighlightTargets()
-        );
-        assertNotEquals(
-                handler.getCurrentSnapshot().legalMoves(),
-                handler.getHighlightTargets()
-        );
-
-        // Click d4.
-        handler.handleWorldClick(
-                projection.getCellCenterX(3),
-                projection.getCellCenterY(3)
-        );
-
+        handler.handleWorldClick(projection.getCellCenterX(3), projection.getCellCenterY(3)); // d4
         assertEquals(ActionMode.MOVE, handler.getMode());
-        assertEquals(
-                BoardPosition.fromNotation("d4"),
-                handler.getCurrentSnapshot().knightPosition()
-        );
+        assertEquals(Position.fromNotation("d4"), handler.getCurrentSnapshot().knightPosition());
     }
 
     @Test
-    void availableModes_listOwnedEquipment_andDropUsedOnes()
-            throws IOException {
+    void availableModes_listOwnedEquipment_andDropUsedOnes() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
 
         assertEquals(
-                List.of(
-                        ActionMode.MOVE,
-                        ActionMode.CANNON_MOVEMENT,
-                        ActionMode.DIAGONAL_SKEWER
-                ),
-                adapter.availableModes()
+            java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CANNON_MOVEMENT, ActionMode.DIAGONAL_SKEWER),
+            adapter.availableModes()
         );
 
-        adapter.submitAction(
-                "knight",
-                ActionMode.CANNON_MOVEMENT,
-                BoardPosition.fromNotation("d4")
-        );
+        adapter.submitAction("knight", ActionMode.CANNON_MOVEMENT, Position.fromNotation("d4"));
 
         assertEquals(
-                List.of(
-                        ActionMode.MOVE,
-                        ActionMode.DIAGONAL_SKEWER
-                ),
-                adapter.availableModes()
+            java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.DIAGONAL_SKEWER),
+            adapter.availableModes()
         );
+        assertEquals(ActionMode.DIAGONAL_SKEWER, adapter.availableModes().get(2));
     }
 
     @Test
-    void handlerIgnoresUsedOrUnownedMode()
-            throws IOException {
+    void waitIsAlwaysFirstAndSubmitsWithoutTarget() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
-        BoardProjection projection =
-                new BoardProjection(0f, 0f, 48f);
-        BoardInputHandler handler =
-                new BoardInputHandler(projection, adapter);
+        BattleViewSnapshot before = adapter.snapshot();
+
+        assertEquals(ActionMode.WAIT, adapter.availableModes().get(0));
+        UiActionResult result = adapter.submitWait("knight");
+
+        assertTrue(result.accepted());
+        assertEquals(before.globalTurn() + 1, result.after().globalTurn());
+        assertEquals(before.knightPosition(), result.after().knightPosition());
+    }
+
+    @Test
+    void defaultMoveAttackClickOnAdjacentEnemySubmitsSword() {
+        BattleController controller = controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),new BattleSnapshot.PieceView("rook", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")));
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+        var projection = new rogueknight.core.view.BoardProjection(0f, 0f, 48f);
+        BoardInputHandler handler = new BoardInputHandler(projection, adapter);
+
+        assertTrue(handler.getHighlightTargets().contains(Position.fromNotation("e5")));
+        handler.handleWorldClick(projection.getCellCenterX(4), projection.getCellCenterY(4));
+
+        assertEquals(1, controller.snapshot().pieceById("rook").orElseThrow().hp());
+        assertTrue(handler.getFeedbackMessage().contains("Sword Attack"));
+        assertEquals(ActionMode.MOVE, handler.getMode());
+    }
+
+    @Test
+    void defaultMoveModeHighlightsAdjacentEnemySquaresForSwordAttack() {
+        BattleController controller = controller(
+            new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("rook", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),
+            new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
+        );
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+
+        assertTrue(adapter.legalTargets("knight", ActionMode.MOVE).contains(Position.fromNotation("e5")));
+    }
+
+    @Test
+    void handlerIgnoresUsedOrUnownedMode() throws IOException {
+        BattleControllerAdapter adapter = createAdapter();
+        var projection = new rogueknight.core.view.BoardProjection(0f, 0f, 48f);
+        BoardInputHandler handler = new BoardInputHandler(projection, adapter);
 
         handler.selectMode(ActionMode.CANNON_ATTACK);
         assertEquals(ActionMode.MOVE, handler.getMode());
 
         handler.selectMode(ActionMode.CANNON_MOVEMENT);
-
-        // Dùng Cannon Movement đi tới d4.
-        handler.handleWorldClick(
-                projection.getCellCenterX(3),
-                projection.getCellCenterY(3)
-        );
-
-        // Trang bị đã hết charge nên không chọn lại được.
+        handler.handleWorldClick(projection.getCellCenterX(3), projection.getCellCenterY(3)); // d4
         handler.selectMode(ActionMode.CANNON_MOVEMENT);
         assertEquals(ActionMode.MOVE, handler.getMode());
+    }
+
+    @Test
+    void waitResultExposesOrderedEnemyEventsToPresentationLayer() {
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0, Position.fromNotation("d4")),new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook", rogueknight.battle.PieceState.PieceType.ROOK, 3, 3, 2, 1, Position.fromNotation("e4"))));
+
+        UiActionResult result = adapter.submitWait("knight");
+
+        assertTrue(result.accepted());
+        assertEquals(
+            java.util.List.of(
+                new rogueknight.action.BattleEvent.ActionPerformed(
+                    rogueknight.action.ActionRequest.ActionKind.WAIT, "knight"),
+                new rogueknight.action.BattleEvent.TurnAdvanced(1, 2),
+                new rogueknight.action.BattleEvent.ActorActivated("rook", Position.fromNotation("e4"), 2),
+                new rogueknight.action.BattleEvent.ActionPerformed(
+                    rogueknight.action.ActionRequest.ActionKind.ATTACK, "rook"),
+                new rogueknight.action.BattleEvent.PieceDamaged("knight", 1, 4)
+            ),
+            result.events()
+        );
+    }
+
+    @Nested
+    class EnemyTurnOutcome {
+
+         @Test void knightKilledByEnemyTurnShowsDefeatWithoutCrashing(){
+          BattleSnapshot setup=new BattleSnapshot(1,rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,Set.of(),List.of(
+           new BattleSnapshot.PieceView("knight",rogueknight.battle.PieceState.PieceType.KNIGHT,1,0,0,0,Position.fromNotation("d4")),
+           new BattleSnapshot.PieceView("rook-1",rogueknight.battle.PieceState.PieceType.ROOK,2,3,2,1,Position.fromNotation("d6")),
+           new BattleSnapshot.PieceView("king-1",rogueknight.battle.PieceState.PieceType.KING,5,5,5,2,Position.fromNotation("h8"))
+          ),Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
+          BattleControllerAdapter adapter=new BattleControllerAdapter(BattleController.fromSnapshot(setup,new EnemyAI()));
+          UiActionResult result=adapter.submitAction("knight",ActionMode.MOVE,Position.fromNotation("d3"));
+          assertTrue(result.accepted()); assertEquals(Position.fromNotation("d3"),result.after().knightPosition());
+          assertFalse(result.after().piecesById().containsKey("knight"));
+          assertTrue(result.events().stream().anyMatch(event -> event instanceof rogueknight.action.BattleEvent.BattleEnded ended && ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT));
+          assertTrue(adapter.legalTargets("knight",ActionMode.MOVE).isEmpty()); assertDoesNotThrow(adapter::snapshot);
+         }
     }
 }

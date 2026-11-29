@@ -10,6 +10,9 @@ import rogueknight.board.Position;
 
 /** Detached, deeply immutable value snapshot for UI, tests and later replay integration. */
 public record BattleSnapshot(int globalTurn, BattlePhase phase, BattleResult result, Set<Position> rocks, List<PieceView> pieces, Inventory inventory) {
+    public enum BattlePhase { PLAYER_SELECT, PLAYER_RESOLVE, ENEMY_RESOLVE, FINISHED }
+    public enum BattleResult { ONGOING, VICTORY, DEFEAT }
+
     public BattleSnapshot {
         if (globalTurn < 1) throw new IllegalArgumentException("globalTurn must be >= 1");
         Objects.requireNonNull(phase, "phase");
@@ -33,13 +36,13 @@ public record BattleSnapshot(int globalTurn, BattlePhase phase, BattleResult res
 
         public record PieceView(
         String id,
-        PieceType type,
+        rogueknight.battle.PieceState.PieceType type,
         int hp,
         int cycle,
         int nextActivationTurn,
         int spawnOrder,
         Position position,
-        Direction currentDirection
+        rogueknight.battle.PieceState.Direction currentDirection
     ) {
         public PieceView {
             if (id == null || id.isBlank()) {
@@ -53,13 +56,13 @@ public record BattleSnapshot(int globalTurn, BattlePhase phase, BattleResult res
                 throw new IllegalArgumentException("Invalid live piece stats");
             }
 
-            if (type == PieceType.PAWN && currentDirection == null) {
+            if (type == rogueknight.battle.PieceState.PieceType.PAWN && currentDirection == null) {
                 throw new IllegalArgumentException(
                     "Pawn view must have currentDirection"
                 );
             }
 
-            if (type != PieceType.PAWN && currentDirection != null) {
+            if (type != rogueknight.battle.PieceState.PieceType.PAWN && currentDirection != null) {
                 throw new IllegalArgumentException(
                     "Only Pawn view can have currentDirection"
                 );
@@ -69,7 +72,7 @@ public record BattleSnapshot(int globalTurn, BattlePhase phase, BattleResult res
         // Giữ tương thích với code cũ chưa truyền hướng.
         public PieceView(
             String id,
-            PieceType type,
+            rogueknight.battle.PieceState.PieceType type,
             int hp,
             int cycle,
             int nextActivationTurn,
@@ -84,7 +87,7 @@ public record BattleSnapshot(int globalTurn, BattlePhase phase, BattleResult res
                 nextActivationTurn,
                 spawnOrder,
                 position,
-                type == PieceType.PAWN ? Direction.SOUTH : null
+                type == rogueknight.battle.PieceState.PieceType.PAWN ? rogueknight.battle.PieceState.Direction.SOUTH : null
             );
         }
     }

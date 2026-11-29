@@ -2,12 +2,7 @@ package rogueknight.data.dto;
 
 import java.util.Map;
 
-public class BalanceData {
-    private final Map<String, PieceStatsData> pieces;
-    
-    public BalanceData(Map<String, PieceStatsData> pieces){
-        this.pieces = pieces;
-    }
-
-    public Map<String, PieceStatsData> pieces(){ return pieces;}
+/** JSON balance root; stats are grouped with their owning document type. */
+public record BalanceData(Map<String, PieceStatsData> pieces) {
+    public record PieceStatsData(Integer hp, Integer damage, Integer cycle, Integer swordDamage, Integer captureDamage) { }
 }

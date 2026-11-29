@@ -1,29 +1,59 @@
 package rogueknight.data;
 
-import com.google.gson.Gson;
-import rogueknight.data.dto.BalanceData;
-
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
+import rogueknight.data.dto.BalanceData;
 
-public class BalanceLoader {
-    private final Gson gson = new Gson();
-    private final BalanceValidator validator = new BalanceValidator();
+public final class BalanceLoader {
+    private final Validator validator = new Validator();
 
     public BalanceData load() throws IOException {
         InputStream input = BalanceLoader.class.getResourceAsStream("/data/balance.json");
+        if (input == null) throw new IOException("Không tìm thấy resource: /data/balance.json");
+        return load(input, "/data/balance.json");
+    }
 
-        if (input == null){
-            throw new IOException("Không tìm thấy resource: /data/balance.json");
+    BalanceData load(InputStream input, String resourceName) throws IOException {
+        return readJson(input, resourceName, BalanceData.class, validator::validate);
+    }
+    static final class Validator {
+        private static final java.util.List<String> REQUIRED_TYPES = java.util.List.of("KNIGHT", "PAWN", "ROOK", "BISHOP", "KING", "QUEEN");
+        void validate(BalanceData balance) {
+            if (balance == null || balance.pieces() == null) throw new IllegalArgumentException("balance.json phải có bảng pieces.");
+            for (String type : REQUIRED_TYPES) {
+                rogueknight.data.dto.BalanceData.PieceStatsData stats = balance.pieces().get(type);
+                if (stats == null) throw new IllegalArgumentException("Thiếu thông số " + type + ".");
+                requirePositive(stats.hp(), type + ".hp");
+                if ("KNIGHT".equals(type)) {
+                    requireNonNegative(stats.swordDamage(), type + ".swordDamage");
+                    requireNonNegative(stats.captureDamage(), type + ".captureDamage");
+                } else {
+                    requirePositive(stats.cycle(), type + ".cycle");
+                    requireNonNegative(stats.damage(), type + ".damage");
+                }
+            }
         }
+        private void requirePositive(Integer value, String field) {
+            if (value == null || value <= 0) throw new IllegalArgumentException(field + " phải lớn hơn 0, nhận được: " + value + ".");
+        }
+        private void requireNonNegative(Integer value, String field) {
+            if (value == null || value < 0) throw new IllegalArgumentException(field + " phải có giá trị >= 0, nhận được: " + value + ".");
+        }
+    }
 
-        try (Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)){
-            BalanceData balance = gson.fromJson(reader, BalanceData.class);
-            validator.validate(balance);
-            return balance;
+    static <T> T readJson(InputStream input, String resourceName, Class<T> type, java.util.function.Consumer<T> validate)
+            throws IOException {
+        try (java.io.Reader reader = new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8)) {
+            T value;
+            try { value = new com.google.gson.Gson().fromJson(reader, type); }
+            catch (com.google.gson.JsonParseException exception) {
+                throw new IOException("JSON " + resourceName + " không hợp lệ", exception);
+            }
+            try { validate.accept(value); }
+            catch (IllegalArgumentException exception) {
+                throw new IOException("Dữ liệu " + resourceName + " không hợp lệ: " + exception.getMessage(), exception);
+            }
+            return value;
         }
     }
 }
