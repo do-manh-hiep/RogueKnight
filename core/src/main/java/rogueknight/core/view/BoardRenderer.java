@@ -51,7 +51,7 @@ public final class BoardRenderer {
         Set<Position> legalMoves = playback.isPlaying()
             ? Set.of()
             : inputHandler.getHighlightTargets();
-        PresentationPiece knight = presentation.piece("knight").orElse(null);
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece knight = presentation.piece("knight").orElse(null);
         Position knightPos = knight != null ? knight.position() : snapshot.knightPosition();
         boolean knightAlive = knight != null && knight.hp() > 0;
         int knightHp = knight != null ? knight.hp() : 0;
@@ -132,7 +132,7 @@ public final class BoardRenderer {
             drawCenteredText("[ROCK]", projection.getCellCenterX(rockPos.column()), projection.getCellCenterY(rockPos.row()));
         }
 
-        for (PresentationPiece piece : presentation.piecesById().values()) {
+        for (rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece : presentation.piecesById().values()) {
             Position position = piece.position();
             float centerX = projection.getCellCenterX(position.column());
             float centerY = projection.getCellCenterY(position.row());

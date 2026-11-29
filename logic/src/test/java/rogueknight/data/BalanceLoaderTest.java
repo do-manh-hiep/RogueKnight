@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import rogueknight.data.dto.BalanceData;
-import rogueknight.data.dto.PieceStatsData;
 
 import java.io.IOException;
 
@@ -40,8 +39,8 @@ class BalanceLoaderTest {
         assertNotNull(balance);
         assertNotNull(balance.pieces(), "Thiếu bảng pieces trong balance.json");
 
-        PieceStatsData pawn = balance.pieces().get("PAWN");
-        PieceStatsData knight = balance.pieces().get("KNIGHT");
+        rogueknight.data.dto.BalanceData.PieceStatsData pawn = balance.pieces().get("PAWN");
+        rogueknight.data.dto.BalanceData.PieceStatsData knight = balance.pieces().get("KNIGHT");
 
         assertNotNull(pawn, "Thiếu thông số PAWN");
         assertNotNull(knight, "Thiếu thông số KNIGHT");

@@ -28,10 +28,10 @@ class KnightMoveTest {
 
     private static BattleState fixture(Set<Position> rocks) {
         BattleState state = new BattleState(rocks,
-                Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER));
-        state.addPiece(new PieceState(KNIGHT, PieceType.KNIGHT, 5, 0, 0, 0), at("d4"));
-        state.addPiece(new PieceState("KG", PieceType.KING, 5, 5, 5, 1), at("h8"));
-        state.addPiece(new PieceState("R1", PieceType.ROOK, 2, 3, 3, 2), at("a8"));
+                Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER));
+        state.addPiece(new PieceState(KNIGHT, rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0), at("d4"));
+        state.addPiece(new PieceState("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 1), at("h8"));
+        state.addPiece(new PieceState("R1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 2), at("a8"));
         return state;
     }
 
@@ -39,7 +39,7 @@ class KnightMoveTest {
         return fixture(Set.of());
     }
 
-    private static void assertRejectedUnchanged(ActionResult result, ActionError expected, BattleSnapshot before,
+    private static void assertRejectedUnchanged(ActionResult result, rogueknight.action.ActionResult.ActionError expected, BattleSnapshot before,
                                                 BattleController controller) {
         assertFalse(result.accepted());
         assertEquals(expected, result.error());
@@ -60,7 +60,7 @@ class KnightMoveTest {
         assertEquals(KNIGHT, after.pieceAt(at("e6")).orElseThrow().id());
         assertEquals(5, after.pieceById(KNIGHT).orElseThrow().hp());
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.MOVE, KNIGHT),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, KNIGHT),
                 new BattleEvent.PieceMoved(KNIGHT, at("d4"), at("e6")),
                 new BattleEvent.TurnAdvanced(1, 2)), result.events());
     }
@@ -82,7 +82,7 @@ class KnightMoveTest {
 
         ActionResult result = controller.submit(ActionRequest.move(KNIGHT, at("d6")));
 
-        assertRejectedUnchanged(result, ActionError.INVALID_GEOMETRY, before, controller);
+        assertRejectedUnchanged(result, rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY, before, controller);
     }
 
     @Test
@@ -92,7 +92,7 @@ class KnightMoveTest {
 
         ActionResult result = controller.submit(ActionRequest.move(KNIGHT, at("d4")));
 
-        assertRejectedUnchanged(result, ActionError.INVALID_GEOMETRY, before, controller);
+        assertRejectedUnchanged(result, rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY, before, controller);
     }
 
     @Test
@@ -102,19 +102,19 @@ class KnightMoveTest {
 
         ActionResult result = controller.submit(ActionRequest.move(KNIGHT, at("e6")));
 
-        assertRejectedUnchanged(result, ActionError.OCCUPIED_BY_ROCK, before, controller);
+        assertRejectedUnchanged(result, rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_ROCK, before, controller);
     }
 
     @Test
     void moveOntoPieceIsRejectedAndNeverCaptures() {
         BattleState state = fixture();
-        state.addPiece(new PieceState("P1", PieceType.PAWN, 1, 2, 2, 3), at("e6"));
+        state.addPiece(new PieceState("P1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 3), at("e6"));
         BattleController controller = new BattleController(state);
         BattleSnapshot before = controller.snapshot();
 
         ActionResult result = controller.submit(ActionRequest.move(KNIGHT, at("e6")));
 
-        assertRejectedUnchanged(result, ActionError.OCCUPIED_BY_PIECE, before, controller);
+        assertRejectedUnchanged(result, rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_PIECE, before, controller);
         assertEquals(1, controller.snapshot().pieceById("P1").orElseThrow().hp());
     }
 
@@ -135,9 +135,9 @@ class KnightMoveTest {
         BattleSnapshot before = controller.snapshot();
 
         assertRejectedUnchanged(controller.submit(ActionRequest.move(KNIGHT, 3, 8)),
-                ActionError.OUT_OF_BOUNDS, before, controller);
+                rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS, before, controller);
         assertRejectedUnchanged(controller.submit(ActionRequest.move(KNIGHT, -1, 2)),
-                ActionError.OUT_OF_BOUNDS, before, controller);
+                rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS, before, controller);
     }
 
     @Test
@@ -149,16 +149,16 @@ class KnightMoveTest {
             expected.add(at(n));
         }
 
-        assertEquals(expected, controller.legalTargets(KNIGHT, ActionKind.MOVE));
+        assertEquals(expected, controller.legalTargets(KNIGHT, rogueknight.action.ActionRequest.ActionKind.MOVE));
     }
 
     @Test
     void legalMovesExcludeRocksAndPieces() {
         BattleState state = fixture(Set.of(at("e6"), at("c4")));
-        state.addPiece(new PieceState("P1", PieceType.PAWN, 1, 2, 2, 3), at("e5"));
+        state.addPiece(new PieceState("P1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 3), at("e5"));
         BattleController controller = new BattleController(state);
 
-        Set<Position> legal = controller.legalTargets(KNIGHT, ActionKind.MOVE);
+        Set<Position> legal = controller.legalTargets(KNIGHT, rogueknight.action.ActionRequest.ActionKind.MOVE);
 
         assertFalse(legal.contains(at("e6")));
         assertFalse(legal.contains(at("c4")));
@@ -169,7 +169,7 @@ class KnightMoveTest {
     @Test
     void everyHighlightedTargetIsAcceptedBySubmit() {
         BattleState probe = fixture(Set.of(at("e6"), at("c4")));
-        Set<Position> legal = new BattleController(probe).legalTargets(KNIGHT, ActionKind.MOVE);
+        Set<Position> legal = new BattleController(probe).legalTargets(KNIGHT, rogueknight.action.ActionRequest.ActionKind.MOVE);
 
         for (Position target : legal) {
             BattleController controller = new BattleController(fixture(Set.of(at("e6"), at("c4"))));
@@ -192,6 +192,6 @@ class KnightMoveTest {
 
         controller.submit(ActionRequest.move(KNIGHT, at("e6")));
 
-        assertEquals(BattlePhase.PLAYER_SELECT, controller.snapshot().phase());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT, controller.snapshot().phase());
     }
 }

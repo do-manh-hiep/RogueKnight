@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import rogueknight.action.ActionRequest;
-import rogueknight.action.EnemyDecision;
 import rogueknight.board.Position;
 
 /*
@@ -26,29 +25,29 @@ class GenericEnemyPolicyTest {
     }
 
     private static BattleState battle(Set<Position> rocks) {
-        return new BattleState(rocks, Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.CANNON_ATTACK));
+        return new BattleState(rocks, Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
     }
 
     private static PieceState knight(int hp) {
-        return new PieceState("K", PieceType.KNIGHT, hp, 0, 0, 0);
+        return new PieceState("K", rogueknight.battle.PieceState.PieceType.KNIGHT, hp, 0, 0, 0);
     }
 
-    private static PieceState enemy(String id, PieceType type, int hp, int spawnOrder) {
+    private static PieceState enemy(String id, rogueknight.battle.PieceState.PieceType type, int hp, int spawnOrder) {
         return new PieceState(id, type, hp, 3, 3, spawnOrder, null);
     }
 
-    private static EnemyDecision move(String id, String square) {
-        return EnemyDecision.act(ActionRequest.move(id, at(square)));
+    private static rogueknight.action.EnemyPolicy.EnemyDecision move(String id, String square) {
+        return rogueknight.action.EnemyPolicy.EnemyDecision.act(ActionRequest.move(id, at(square)));
     }
 
     @Test
     void attacksImmediatelyWhenKnightIsInRange() {
         BattleState state = battle(Set.of());
         state.addPiece(knight(5), at("d3"));
-        state.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("d4"));
-        state.addPiece(enemy("KG", PieceType.KING, 5, 2), at("h8"));
+        state.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("d4"));
+        state.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 2), at("h8"));
 
-        assertEquals(EnemyDecision.act(ActionRequest.attack("R", at("d3"))), policy.choose(state, "R"));
+        assertEquals(rogueknight.action.EnemyPolicy.EnemyDecision.act(ActionRequest.attack("R", at("d3"))), policy.choose(state, "R"));
     }
 
     @Test
@@ -56,9 +55,9 @@ class GenericEnemyPolicyTest {
         // TD 5.12B: Knight c2, Rook d4. Orthogonal neighbours of c2 are b2, c1, c3, d2; only d2 is reachable.
         BattleState state = battle(Set.of());
         state.addPiece(knight(1), at("c2"));
-        state.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("d4"));
-        state.addPiece(enemy("B", PieceType.BISHOP, 2, 2), at("f6"));
-        state.addPiece(enemy("KG", PieceType.KING, 5, 3), at("h8"));
+        state.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("d4"));
+        state.addPiece(enemy("B", rogueknight.battle.PieceState.PieceType.BISHOP, 2, 2), at("f6"));
+        state.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 3), at("h8"));
 
         assertEquals(move("R", "d2"), policy.choose(state, "R"));
     }
@@ -68,8 +67,8 @@ class GenericEnemyPolicyTest {
         // Rook a4 with Knight d4 on the same rank: legal east squares are b4 and c4 only; c4 attacks next.
         BattleState state = battle(Set.of(at("a3"), at("a5")));
         state.addPiece(knight(5), at("d4"));
-        state.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("a4"));
-        state.addPiece(enemy("KG", PieceType.KING, 5, 2), at("h8"));
+        state.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("a4"));
+        state.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 2), at("h8"));
 
         assertEquals(move("R", "c4"), policy.choose(state, "R"));
     }
@@ -81,15 +80,15 @@ class GenericEnemyPolicyTest {
         // b3 and b5 are L-squares from d4, so with HP 2 the Knight could Capture there.
         BattleState hp2 = battle(Set.of());
         hp2.addPiece(knight(5), at("d4"));
-        hp2.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("b8"));
-        hp2.addPiece(enemy("KG", PieceType.KING, 5, 2), at("h1"));
+        hp2.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("b8"));
+        hp2.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 2), at("h1"));
         assertEquals(move("R", "b4"), policy.choose(hp2, "R"), "safe beats lexicographic order");
 
         // With HP 3 the default Capture is impossible, so every square is safe and b3 wins by column/row.
         BattleState hp3 = battle(Set.of());
         hp3.addPiece(knight(5), at("d4"));
-        hp3.addPiece(enemy("R", PieceType.ROOK, 3, 1), at("b8"));
-        hp3.addPiece(enemy("KG", PieceType.KING, 5, 2), at("h1"));
+        hp3.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 3, 1), at("b8"));
+        hp3.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 2), at("h1"));
         assertEquals(move("R", "b3"), policy.choose(hp3, "R"), "capture safety must check HP <= 2");
     }
 
@@ -97,28 +96,28 @@ class GenericEnemyPolicyTest {
     void skipsWhenThereIsNoLegalMove() {
         BattleState state = battle(Set.of(at("a2"), at("b1")));
         state.addPiece(knight(5), at("e5"));
-        state.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("a1"));
-        state.addPiece(enemy("KG", PieceType.KING, 5, 2), at("h8"));
+        state.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("a1"));
+        state.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 2), at("h8"));
 
-        assertEquals(EnemyDecision.skip("NO_LEGAL_ACTION"), policy.choose(state, "R"));
+        assertEquals(rogueknight.action.EnemyPolicy.EnemyDecision.skip("NO_LEGAL_ACTION"), policy.choose(state, "R"));
     }
 
     @Test
     void sameStateGivesSameDecisionRegardlessOfInsertionOrderAndDoesNotMutate() {
         BattleState first = battle(Set.of());
         first.addPiece(knight(1), at("c2"));
-        first.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("d4"));
-        first.addPiece(enemy("B", PieceType.BISHOP, 2, 2), at("f6"));
-        first.addPiece(enemy("KG", PieceType.KING, 5, 3), at("h8"));
+        first.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("d4"));
+        first.addPiece(enemy("B", rogueknight.battle.PieceState.PieceType.BISHOP, 2, 2), at("f6"));
+        first.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 3), at("h8"));
 
         BattleState second = battle(Set.of());
-        second.addPiece(enemy("KG", PieceType.KING, 5, 3), at("h8"));
-        second.addPiece(enemy("B", PieceType.BISHOP, 2, 2), at("f6"));
-        second.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("d4"));
+        second.addPiece(enemy("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 3), at("h8"));
+        second.addPiece(enemy("B", rogueknight.battle.PieceState.PieceType.BISHOP, 2, 2), at("f6"));
+        second.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("d4"));
         second.addPiece(knight(1), at("c2"));
 
         BattleSnapshot before = first.snapshot();
-        EnemyDecision decision = policy.choose(first, "R");
+        rogueknight.action.EnemyPolicy.EnemyDecision decision = policy.choose(first, "R");
 
         assertEquals(decision, policy.choose(first, "R"));
         assertEquals(decision, policy.choose(second, "R"));
@@ -130,18 +129,18 @@ class GenericEnemyPolicyTest {
     void hypotheticalViewMovesOnlyTheChosenPieceAndRejectsOccupiedSquares() {
         BattleState state = battle(Set.of(at("e4")));
         state.addPiece(knight(5), at("c2"));
-        state.addPiece(enemy("R", PieceType.ROOK, 2, 1), at("d4"));
+        state.addPiece(enemy("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 1), at("d4"));
         BattleSnapshot before = state.snapshot();
 
-        HypotheticalView view = new HypotheticalView(state, "R", at("d2"));
+        GenericEnemyPolicy.HypotheticalView view = new GenericEnemyPolicy.HypotheticalView(state, "R", at("d2"));
 
         assertEquals(at("d2"), view.positionOf("R").orElseThrow());
         assertEquals("R", view.pieceAt(at("d2")).orElseThrow());
         assertEquals(true, view.isEmpty(at("d4")));
         assertEquals(at("c2"), view.positionOf("K").orElseThrow());
         assertEquals(before, state.snapshot());
-        assertThrows(IllegalArgumentException.class, () -> new HypotheticalView(state, "R", at("c2")));
-        assertThrows(IllegalArgumentException.class, () -> new HypotheticalView(state, "R", at("e4")));
+        assertThrows(IllegalArgumentException.class, () -> new GenericEnemyPolicy.HypotheticalView(state, "R", at("c2")));
+        assertThrows(IllegalArgumentException.class, () -> new GenericEnemyPolicy.HypotheticalView(state, "R", at("e4")));
     }
 
 

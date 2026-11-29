@@ -13,6 +13,17 @@ import rogueknight.battle.StateView;
  */
 @FunctionalInterface
 public interface EnemyPolicy {
+    sealed interface EnemyDecision permits EnemyDecision.Act, EnemyDecision.Skip {
+        record Act(ActionRequest request) implements EnemyDecision {
+            public Act { java.util.Objects.requireNonNull(request, "request"); }
+        }
+        record Skip(String reason) implements EnemyDecision {
+            public Skip { java.util.Objects.requireNonNull(reason, "reason"); }
+        }
+        static EnemyDecision act(ActionRequest request) { return new Act(request); }
+        static EnemyDecision skip(String reason) { return new Skip(reason); }
+    }
+
 
     EnemyPolicy NONE = (view, enemyId) -> EnemyDecision.skip("DISABLED");
 

@@ -4,12 +4,8 @@ import org.junit.jupiter.api.Test;
 import rogueknight.action.BattleEvent;
 import rogueknight.ai.EnemyAI;
 import rogueknight.battle.BattleController;
-import rogueknight.battle.BattlePhase;
-import rogueknight.battle.BattleResult;
 import rogueknight.battle.BattleSnapshot;
-import rogueknight.battle.EquipmentType;
 import rogueknight.battle.Inventory;
-import rogueknight.battle.PieceType;
 import rogueknight.board.Position;
 import rogueknight.core.view.BattleViewSnapshot;
 import rogueknight.core.view.BoardProjection;
@@ -28,18 +24,18 @@ class BoardInputHandlerTest {
     private static BattleController createController() {
         BattleSnapshot setup = new BattleSnapshot(
             1,
-            BattlePhase.PLAYER_SELECT,
-            BattleResult.ONGOING,
+            rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,
+            rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,
             Set.of(Position.fromNotation("e6")),
             List.of(
                 new BattleSnapshot.PieceView(
-                    "knight", PieceType.KNIGHT, 5, 0, 0, 0, Position.fromNotation("d4")),
+                    "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0, Position.fromNotation("d4")),
                 new BattleSnapshot.PieceView(
-                    "king", PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),
+                    "king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),
                 new BattleSnapshot.PieceView(
-                    "rook", PieceType.ROOK, 3, 3, 2, 1, Position.fromNotation("e4"))
+                    "rook", rogueknight.battle.PieceState.PieceType.ROOK, 3, 3, 2, 1, Position.fromNotation("e4"))
             ),
-            Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER)
+            Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER)
         );
         return BattleController.fromSnapshot(setup, new EnemyAI());
     }
@@ -140,8 +136,8 @@ class BoardInputHandlerTest {
     @Test
     void selectingByCurrentIndexUsesCompactedEquipmentList() throws Exception {
         var controller = new BattleFactory().createMap01Controller(
-            EquipmentType.CANNON_MOVEMENT,
-            EquipmentType.DIAGONAL_SKEWER,
+            rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,
+            rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER,
             rogueknight.action.EnemyPolicy.NONE
         );
         var adapter = new BattleControllerAdapter(controller);

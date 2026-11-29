@@ -4,6 +4,8 @@ import rogueknight.board.Position;
 
 /** Value-only request sent by UI/AI to BattleController. */
 public record ActionRequest(String actorId, ActionKind kind, int targetColumn, int targetRow) {
+    public enum ActionKind { MOVE, SWORD, CAPTURE, WAIT, CANNON_MOVEMENT, CANNON_ATTACK, DIAGONAL_SKEWER, ATTACK }
+
 
     public static ActionRequest move(String actorId, Position target) {
         return new ActionRequest(actorId, ActionKind.MOVE, target.column(), target.row());

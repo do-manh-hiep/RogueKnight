@@ -68,12 +68,12 @@ class DataDtoTest {
     @Test
     void readsCoordinatesAndPreservesMissingNullableFields() {
         Gson gson = new Gson();
-        PositionData position = gson.fromJson("""
+        rogueknight.data.dto.MapData.PositionData position = gson.fromJson("""
                 {"column": 2, "row": 3}
-                """, PositionData.class);
-        PositionData missingColumn = gson.fromJson("""
+                """, rogueknight.data.dto.MapData.PositionData.class);
+        rogueknight.data.dto.MapData.PositionData missingColumn = gson.fromJson("""
                 {"row": 3}
-                """, PositionData.class);
+                """, rogueknight.data.dto.MapData.PositionData.class);
 
         assertEquals(Integer.valueOf(2), position.column());
         assertEquals(Integer.valueOf(3), position.row());

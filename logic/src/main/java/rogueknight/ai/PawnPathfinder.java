@@ -12,9 +12,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import rogueknight.battle.BattleSnapshot;
-import rogueknight.battle.Direction;
 import rogueknight.battle.PieceState;
-import rogueknight.battle.PieceType;
 import rogueknight.battle.StateView;
 import rogueknight.board.Position;
 
@@ -26,19 +24,19 @@ public final class PawnPathfinder {
     private PawnPathfinder() { }
 
     /** Finds the initial facing direction. Initial planning ignores the Knight as an obstacle. */
-    public static Direction initialDirection(BattleSnapshot snapshot, String pawnId) {
+    public static rogueknight.battle.PieceState.Direction initialDirection(BattleSnapshot snapshot, String pawnId) {
         Objects.requireNonNull(snapshot, "snapshot");
         BattleSnapshot.PieceView pawn = snapshot.pieceById(pawnId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown Pawn: " + pawnId));
-        if (pawn.type() != PieceType.PAWN) {
+        if (pawn.type() != rogueknight.battle.PieceState.PieceType.PAWN) {
             throw new IllegalArgumentException("Piece must be PAWN: " + pawnId);
         }
         Position start = pawn.position();
-        if (start.row() == 0) return Direction.SOUTH;
+        if (start.row() == 0) return rogueknight.battle.PieceState.Direction.SOUTH;
 
         Set<Position> blocked = new HashSet<>(snapshot.rocks());
         for (BattleSnapshot.PieceView piece : snapshot.pieces()) {
-            if (!piece.id().equals(pawnId) && piece.type() != PieceType.KNIGHT) {
+            if (!piece.id().equals(pawnId) && piece.type() != rogueknight.battle.PieceState.PieceType.KNIGHT) {
                 blocked.add(piece.position());
             }
         }
@@ -51,7 +49,7 @@ public final class PawnPathfinder {
         Objects.requireNonNull(pawnId, "pawnId must not be null");
         Optional<PieceState> pawn = state.pieceState(pawnId);
         Optional<Position> start = state.positionOf(pawnId);
-        if (pawn.isEmpty() || pawn.get().type() != PieceType.PAWN
+        if (pawn.isEmpty() || pawn.get().type() != rogueknight.battle.PieceState.PieceType.PAWN
                 || start.isEmpty() || start.get().row() == 0) return Optional.empty();
 
         Map<Position, Integer> distance = distances(blockedSquares(state, pawnId));
@@ -68,17 +66,17 @@ public final class PawnPathfinder {
                         .thenComparing(BOARD_ORDER));
     }
 
-    private static Direction shortestDirection(Position start, Map<Position, Integer> distance) {
+    private static rogueknight.battle.PieceState.Direction shortestDirection(Position start, Map<Position, Integer> distance) {
         Integer startDistance = distance.get(start);
-        if (startDistance == null) return Direction.SOUTH;
+        if (startDistance == null) return rogueknight.battle.PieceState.Direction.SOUTH;
         Position south = new Position(start.column(), start.row() - 1);
-        if (isShortestStep(south, startDistance, distance)) return Direction.SOUTH;
+        if (isShortestStep(south, startDistance, distance)) return rogueknight.battle.PieceState.Direction.SOUTH;
         for (Position next : neighbors(start)) {
             if (isShortestStep(next, startDistance, distance)) {
-                return Direction.fromDelta(next.column() - start.column(), next.row() - start.row());
+                return rogueknight.battle.PieceState.Direction.fromDelta(next.column() - start.column(), next.row() - start.row());
             }
         }
-        return Direction.SOUTH;
+        return rogueknight.battle.PieceState.Direction.SOUTH;
     }
 
     private static boolean isShortestStep(Position position, int startDistance,
@@ -97,7 +95,7 @@ public final class PawnPathfinder {
                 }
                 state.pieceAt(position).ifPresent(id -> {
                     if (!id.equals(pawnId)
-                            && state.pieceState(id).map(piece -> piece.type() != PieceType.KNIGHT).orElse(true)) {
+                            && state.pieceState(id).map(piece -> piece.type() != rogueknight.battle.PieceState.PieceType.KNIGHT).orElse(true)) {
                         blocked.add(position);
                     }
                 });

@@ -10,7 +10,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import rogueknight.ai.EnemyAI;
-import rogueknight.battle.EquipmentType;
+import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.input.BattleControllerAdapter;
 import rogueknight.core.input.BattleControllerPort;
@@ -52,8 +52,8 @@ public class Main extends ApplicationAdapter {
         try {
             controller = new BattleControllerAdapter(
                 new BattleFactory().createMap01Controller(
-                    EquipmentType.CANNON_MOVEMENT,
-                    EquipmentType.DIAGONAL_SKEWER,
+                    rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,
+                    rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER,
                     new EnemyAI()
                 )
             );

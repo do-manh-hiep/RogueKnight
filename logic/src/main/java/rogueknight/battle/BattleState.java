@@ -17,16 +17,16 @@ final class BattleState implements StateView {
     private final Map<String, PieceState> pieces = new LinkedHashMap<>();
     private Inventory inventory;
     private int globalTurn = INITIAL_TURN;
-    private BattlePhase phase = BattlePhase.PLAYER_SELECT;
-    private BattleResult result = BattleResult.ONGOING;
+    private rogueknight.battle.BattleSnapshot.BattlePhase phase = rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT;
+    private rogueknight.battle.BattleSnapshot.BattleResult result = rogueknight.battle.BattleSnapshot.BattleResult.ONGOING;
 
     BattleState(Set<Position> rocks, Inventory inventory) {
         this.board = new Board(rocks);
         this.inventory = Objects.requireNonNull(inventory, "inventory");
     }
     @Override public int globalTurn() { return globalTurn; }
-    public BattlePhase phase() { return phase; }
-    public BattleResult result() { return result; }
+    public rogueknight.battle.BattleSnapshot.BattlePhase phase() { return phase; }
+    public rogueknight.battle.BattleSnapshot.BattleResult result() { return result; }
     public Inventory inventory() { return inventory; }
     @Override public Optional<PieceState> pieceState(String id) { return Optional.ofNullable(pieces.get(id)); }
     @Override public Optional<Position> positionOf(String id) { return board.positionOf(id); }
@@ -55,16 +55,16 @@ final class BattleState implements StateView {
     }
     /** Only the battle controller advances the turn, once per accepted Player Action (TD 5.2). */
     void advanceTurn() { globalTurn++; }
-    void setPhase(BattlePhase phase) { this.phase = Objects.requireNonNull(phase, "phase"); }
+    void setPhase(rogueknight.battle.BattleSnapshot.BattlePhase phase) { this.phase = Objects.requireNonNull(phase, "phase"); }
     /** Ending the battle also moves the phase to FINISHED; ONGOING cannot be restored here. */
-    void finish(BattleResult result) {
+    void finish(rogueknight.battle.BattleSnapshot.BattleResult result) {
         Objects.requireNonNull(result, "result");
-        if (result == BattleResult.ONGOING) throw new IllegalArgumentException("finish requires a terminal result");
+        if (result == rogueknight.battle.BattleSnapshot.BattleResult.ONGOING) throw new IllegalArgumentException("finish requires a terminal result");
         this.result = result;
-        this.phase = BattlePhase.FINISHED;
+        this.phase = rogueknight.battle.BattleSnapshot.BattlePhase.FINISHED;
     }
     /** Aggregate mutation point intended for a successful Equipment Action resolver call. */
-    void consumeEquipment(EquipmentType type) { inventory = inventory.consumeOneCharge(type); }
+    void consumeEquipment(rogueknight.battle.EquipmentState.EquipmentType type) { inventory = inventory.consumeOneCharge(type); }
 
     public BattleSnapshot snapshot() {
         List<PieceView> views = new ArrayList<>();

@@ -17,12 +17,12 @@ import java.util.Map;
  */
 public final class TurnScheduler {
 
-    private static final Map<PieceType, Integer> QUEUE_RANK = Map.of(
-            PieceType.PAWN, 0,
-            PieceType.ROOK, 1,
-            PieceType.BISHOP, 2,
-            PieceType.KING, 3,
-            PieceType.QUEEN, 4);
+    private static final Map<rogueknight.battle.PieceState.PieceType, Integer> QUEUE_RANK = Map.of(
+            rogueknight.battle.PieceState.PieceType.PAWN, 0,
+            rogueknight.battle.PieceState.PieceType.ROOK, 1,
+            rogueknight.battle.PieceState.PieceType.BISHOP, 2,
+            rogueknight.battle.PieceState.PieceType.KING, 3,
+            rogueknight.battle.PieceState.PieceType.QUEEN, 4);
 
     private static final Comparator<PieceState> QUEUE_ORDER =
             Comparator.comparingInt((PieceState piece) -> QUEUE_RANK.get(piece.type()))

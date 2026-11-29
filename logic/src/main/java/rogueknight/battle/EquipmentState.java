@@ -4,6 +4,8 @@ import java.util.Objects;
 
 /** Immutable runtime state for one selected equipment item. */
 public record EquipmentState(EquipmentType type, int charges) {
+    public enum EquipmentType { CANNON_MOVEMENT, CANNON_ATTACK, DIAGONAL_SKEWER }
+
     public EquipmentState {
         Objects.requireNonNull(type, "type");
         if (charges < 0) throw new IllegalArgumentException("Equipment charges must be >= 0");

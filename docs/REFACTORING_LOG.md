@@ -98,3 +98,14 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 - Git object/tree inspection only; no Gradle execution by the assistant.
 - Final inventory is 59 production Java, 31 test Java and 40 non-Java tracked files (130 total).
 - File-count targets are not treated as correctness criteria. The production architecture boundaries and independent regression suites remain separate where the TD/GDD give them distinct responsibilities.
+
+
+## Mandatory file-count consolidation — production pass (commit 1 of 2)
+
+- Nested small types under their owning contracts/value records: action kinds/errors/decisions, battle phase/result, piece type/direction, equipment type, JSON child records and presentation piece.
+- Moved package-private action plan and validation outcome declarations into `ActionResolver.java`.
+- Grouped loader-specific validators and the shared JSON read boundary with the data loaders.
+- Nested the Pawn strategy in `EnemyAI` and the hypothetical state view in `GenericEnemyPolicy`; both policy algorithms remain distinct Strategy implementations.
+- Kept mutable state ownership and lifecycle boundaries intact: `BattleState`/ `Board`, `BattleController`, `ActionResolver`, `TurnScheduler`, `EnemyTurnRunner`.
+- **Inventory after commit 1:** 40 production Java, 31 test Java, 40 non-Java files. Commit 2 must reduce test Java to 20–22 without deleting regression coverage.
+- **Verification:** source/tree inspection only; no Gradle run by the assistant.

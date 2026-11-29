@@ -1,7 +1,5 @@
 package rogueknight.battle;
 
-import rogueknight.action.ActionError;
-import rogueknight.action.ActionKind;
 import rogueknight.action.ActionRequest;
 
 import java.util.ArrayList;
@@ -30,43 +28,43 @@ public final class EnemyRules {
     /** balance.json: every Enemy type has damage = 1 in the baseline. */
     public static final int ENEMY_DAMAGE = 1;
 
-    private static final List<Direction> ORTHOGONAL =
-            List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
-    private static final List<Direction> DIAGONAL =
-            List.of(Direction.NORTH_EAST, Direction.SOUTH_EAST, Direction.SOUTH_WEST, Direction.NORTH_WEST);
-    private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
+    private static final List<rogueknight.battle.PieceState.Direction> ORTHOGONAL =
+            List.of(rogueknight.battle.PieceState.Direction.NORTH, rogueknight.battle.PieceState.Direction.EAST, rogueknight.battle.PieceState.Direction.SOUTH, rogueknight.battle.PieceState.Direction.WEST);
+    private static final List<rogueknight.battle.PieceState.Direction> DIAGONAL =
+            List.of(rogueknight.battle.PieceState.Direction.NORTH_EAST, rogueknight.battle.PieceState.Direction.SOUTH_EAST, rogueknight.battle.PieceState.Direction.SOUTH_WEST, rogueknight.battle.PieceState.Direction.NORTH_WEST);
+    private static final List<rogueknight.battle.PieceState.Direction> ALL_DIRECTIONS = List.of(rogueknight.battle.PieceState.Direction.values());
 
     /**
      * slide: rays until a blocker; step: exactly one square; attack: adjacent squares in these directions.
      * {@code attackFollowsFacing}: the attack cone comes from the piece's currentDirection (Pawn) instead.
      */
-    private record Geometry(List<Direction> slide, List<Direction> step, List<Direction> attack,
+    private record Geometry(List<rogueknight.battle.PieceState.Direction> slide, List<rogueknight.battle.PieceState.Direction> step, List<rogueknight.battle.PieceState.Direction> attack,
                             boolean attackFollowsFacing) {
-        Geometry(List<Direction> slide, List<Direction> step, List<Direction> attack) {
+        Geometry(List<rogueknight.battle.PieceState.Direction> slide, List<rogueknight.battle.PieceState.Direction> step, List<rogueknight.battle.PieceState.Direction> attack) {
             this(slide, step, attack, false);
         }
     }
 
-    private static final Map<PieceType, Geometry> GEOMETRY = geometryTable();
+    private static final Map<rogueknight.battle.PieceState.PieceType, Geometry> GEOMETRY = geometryTable();
 
     private static final Comparator<Position> BOARD_ORDER =
             Comparator.comparingInt(Position::column).thenComparingInt(Position::row);
 
     private EnemyRules() { }
 
-    private static Map<PieceType, Geometry> geometryTable() {
-        Map<PieceType, Geometry> table = new EnumMap<>(PieceType.class);
-        table.put(PieceType.ROOK, new Geometry(ORTHOGONAL, List.of(), ORTHOGONAL));
-        table.put(PieceType.BISHOP, new Geometry(DIAGONAL, List.of(), DIAGONAL));
-        table.put(PieceType.QUEEN, new Geometry(ALL_DIRECTIONS, List.of(), ALL_DIRECTIONS));
-        table.put(PieceType.KING, new Geometry(List.of(), ALL_DIRECTIONS, ALL_DIRECTIONS));
-        table.put(PieceType.PAWN, new Geometry(List.of(), ALL_DIRECTIONS, List.of(), true));
+    private static Map<rogueknight.battle.PieceState.PieceType, Geometry> geometryTable() {
+        Map<rogueknight.battle.PieceState.PieceType, Geometry> table = new EnumMap<>(rogueknight.battle.PieceState.PieceType.class);
+        table.put(rogueknight.battle.PieceState.PieceType.ROOK, new Geometry(ORTHOGONAL, List.of(), ORTHOGONAL));
+        table.put(rogueknight.battle.PieceState.PieceType.BISHOP, new Geometry(DIAGONAL, List.of(), DIAGONAL));
+        table.put(rogueknight.battle.PieceState.PieceType.QUEEN, new Geometry(ALL_DIRECTIONS, List.of(), ALL_DIRECTIONS));
+        table.put(rogueknight.battle.PieceState.PieceType.KING, new Geometry(List.of(), ALL_DIRECTIONS, ALL_DIRECTIONS));
+        table.put(rogueknight.battle.PieceState.PieceType.PAWN, new Geometry(List.of(), ALL_DIRECTIONS, List.of(), true));
         return table;
     }
 
     /** Rook, Bishop, King and Queen follow the generic Attack / Move-then-Attack flow (TD 5.4). */
-    public static boolean isGenericEnemy(PieceType type) {
-        return type != null && type != PieceType.PAWN && GEOMETRY.containsKey(type);
+    public static boolean isGenericEnemy(rogueknight.battle.PieceState.PieceType type) {
+        return type != null && type != rogueknight.battle.PieceState.PieceType.PAWN && GEOMETRY.containsKey(type);
     }
 
     /** Empty squares the Enemy may move to, sorted by column then row. Empty list if it cannot move. */
@@ -76,7 +74,7 @@ public final class EnemyRules {
         if (geometry.isEmpty() || from.isEmpty()) return List.of();
 
         List<Position> destinations = new ArrayList<>();
-        for (Direction direction : geometry.get().slide()) {
+        for (rogueknight.battle.PieceState.Direction direction : geometry.get().slide()) {
             Position current = from.get();
             while (true) {
                 Optional<Position> next = step(current, direction);
@@ -85,7 +83,7 @@ public final class EnemyRules {
                 current = next.get();
             }
         }
-        for (Direction direction : geometry.get().step()) {
+        for (rogueknight.battle.PieceState.Direction direction : geometry.get().step()) {
             step(from.get(), direction).filter(view::isEmpty).ifPresent(destinations::add);
         }
         destinations.sort(BOARD_ORDER);
@@ -100,10 +98,10 @@ public final class EnemyRules {
 
         List<Position> cells = new ArrayList<>();
         if (geometry.get().attackFollowsFacing()) {
-            Direction facing = view.pieceState(enemyId).orElseThrow().currentDirection();
+            rogueknight.battle.PieceState.Direction facing = view.pieceState(enemyId).orElseThrow().currentDirection();
             cells.addAll(pawnAttackTargets(from.get(), facing));
         } else {
-            for (Direction direction : geometry.get().attack()) {
+            for (rogueknight.battle.PieceState.Direction direction : geometry.get().attack()) {
                 step(from.get(), direction).ifPresent(cells::add);
             }
         }
@@ -112,9 +110,9 @@ public final class EnemyRules {
     }
 
     /** Pawn attack cone: its facing direction and the two adjacent 45-degree directions. */
-    private static List<Position> pawnAttackTargets(Position origin, Direction facing) {
+    private static List<Position> pawnAttackTargets(Position origin, rogueknight.battle.PieceState.Direction facing) {
         List<Position> targets = new ArrayList<>(3);
-        for (Direction direction : List.of(
+        for (rogueknight.battle.PieceState.Direction direction : List.of(
                 facing, facing.rotate45CounterClockwise(), facing.rotate45Clockwise())) {
             step(origin, direction).ifPresent(targets::add);
         }
@@ -124,7 +122,7 @@ public final class EnemyRules {
     /** Position of the live Knight, if it is still on the Board. */
     public static Optional<Position> knightPosition(StateView view) {
         return view.livePieces().stream()
-                .filter(piece -> piece.type() == PieceType.KNIGHT)
+                .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.KNIGHT)
                 .findFirst()
                 .flatMap(knight -> view.positionOf(knight.id()));
     }
@@ -138,39 +136,39 @@ public final class EnemyRules {
     /** Validates one Enemy MOVE or ATTACK on the current state; read-only (C-02). */
     static ValidationOutcome validate(StateView view, ActionRequest request) {
         if (request == null || request.actorId() == null || request.kind() == null) {
-            return ValidationOutcome.invalid(ActionError.INVALID_PAYLOAD);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_PAYLOAD);
         }
         Optional<PieceState> actor = view.pieceState(request.actorId());
         Optional<Position> from = view.positionOf(request.actorId());
-        if (actor.isEmpty() || from.isEmpty()) return ValidationOutcome.invalid(ActionError.UNKNOWN_ACTOR);
-        if (actor.get().type() == PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_ACTOR);
-        if (!GEOMETRY.containsKey(actor.get().type())) return ValidationOutcome.invalid(ActionError.UNSUPPORTED_ACTION);
-        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+        if (actor.isEmpty() || from.isEmpty()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.UNKNOWN_ACTOR);
+        if (actor.get().type() == rogueknight.battle.PieceState.PieceType.KNIGHT) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NOT_ENEMY_ACTOR);
+        if (!GEOMETRY.containsKey(actor.get().type())) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.UNSUPPORTED_ACTION);
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS);
 
         Position target = request.target();
         return switch (request.kind()) {
             case MOVE -> validateMove(view, request.actorId(), from.get(), target);
             case ATTACK -> validateAttack(view, request.actorId(), from.get(), target);
-            default -> ValidationOutcome.invalid(ActionError.UNSUPPORTED_ACTION);
+            default -> ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.UNSUPPORTED_ACTION);
         };
     }
 
     private static ValidationOutcome validateMove(StateView view, String actorId, Position from, Position target) {
-        if (view.isRock(target)) return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
-        if (view.pieceAt(target).isPresent()) return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_PIECE);
+        if (view.isRock(target)) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_ROCK);
+        if (view.pieceAt(target).isPresent()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_PIECE);
         if (!moveDestinations(view, actorId).contains(target)) {
-            return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY);
         }
-        return ValidationOutcome.valid(new ActionPlan(ActionKind.MOVE, actorId, from, target, null));
+        return ValidationOutcome.valid(new ActionPlan(rogueknight.action.ActionRequest.ActionKind.MOVE, actorId, from, target, null));
     }
 
     private static ValidationOutcome validateAttack(StateView view, String actorId, Position from, Position target) {
-        if (!attackCells(view, actorId).contains(target)) return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+        if (!attackCells(view, actorId).contains(target)) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY);
         Optional<String> victimId = view.pieceAt(target);
-        if (victimId.isEmpty()) return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
+        if (victimId.isEmpty()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NO_TARGET_PIECE);
         PieceState victim = view.pieceState(victimId.get()).orElseThrow();
-        if (victim.type() != PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
-        return ValidationOutcome.valid(new ActionPlan(ActionKind.ATTACK, actorId, from, target, victim.id()));
+        if (victim.type() != rogueknight.battle.PieceState.PieceType.KNIGHT) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NOT_ENEMY_TARGET);
+        return ValidationOutcome.valid(new ActionPlan(rogueknight.action.ActionRequest.ActionKind.ATTACK, actorId, from, target, victim.id()));
     }
 
     private static Optional<Geometry> geometryOf(StateView view, String enemyId) {
@@ -178,7 +176,7 @@ public final class EnemyRules {
         return view.pieceState(enemyId).map(piece -> GEOMETRY.get(piece.type()));
     }
 
-    private static Optional<Position> step(Position from, Direction direction) {
+    private static Optional<Position> step(Position from, rogueknight.battle.PieceState.Direction direction) {
         int column = from.column() + direction.deltaColumn();
         int row = from.row() + direction.deltaRow();
         return Position.isInBounds(column, row) ? Optional.of(new Position(column, row)) : Optional.empty();

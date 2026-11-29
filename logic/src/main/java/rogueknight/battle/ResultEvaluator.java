@@ -15,20 +15,20 @@ final class ResultEvaluator {
 
     private ResultEvaluator() { }
 
-    static BattleResult evaluate(StateView view) {
+    static rogueknight.battle.BattleSnapshot.BattleResult evaluate(StateView view) {
         boolean knightAlive = false;
         boolean kingAlive = false;
         boolean nonKingEnemyAlive = false;
 
         for (PieceState piece : view.livePieces()) {
             if (piece.hp() <= 0) continue;
-            if (piece.type() == PieceType.KNIGHT) knightAlive = true;
-            else if (piece.type() == PieceType.KING) kingAlive = true;
+            if (piece.type() == rogueknight.battle.PieceState.PieceType.KNIGHT) knightAlive = true;
+            else if (piece.type() == rogueknight.battle.PieceState.PieceType.KING) kingAlive = true;
             else nonKingEnemyAlive = true;
         }
 
-        if (!knightAlive) return BattleResult.DEFEAT; // DEC-11: Defeat takes priority.
-        if (!kingAlive || !nonKingEnemyAlive) return BattleResult.VICTORY;
-        return BattleResult.ONGOING;
+        if (!knightAlive) return rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT; // DEC-11: Defeat takes priority.
+        if (!kingAlive || !nonKingEnemyAlive) return rogueknight.battle.BattleSnapshot.BattleResult.VICTORY;
+        return rogueknight.battle.BattleSnapshot.BattleResult.ONGOING;
     }
 }

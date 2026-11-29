@@ -69,12 +69,12 @@ final class ActionResolver {
      */
     private static void applyPawnStepEffects(BattleState state, List<BattleEvent> events, ActionPlan plan) {
         PieceState actor = state.pieceState(plan.actorId()).orElseThrow();
-        if (actor.type() != PieceType.PAWN) return;
+        if (actor.type() != rogueknight.battle.PieceState.PieceType.PAWN) return;
 
         if (plan.target().row() == 0) {
             PieceState queen = new PieceState(
                     actor.id(),
-                    PieceType.QUEEN,
+                    rogueknight.battle.PieceState.PieceType.QUEEN,
                     PROMOTED_QUEEN_HP,
                     PROMOTED_QUEEN_CYCLE,
                     state.globalTurn() + PROMOTION_ACTIVATION_OFFSET,
@@ -83,9 +83,9 @@ final class ActionResolver {
             );
             state.replacePiece(queen);
             events.add(new BattleEvent.PiecePromoted(
-                    actor.id(), PieceType.PAWN, PieceType.QUEEN, plan.target()));
+                    actor.id(), rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, plan.target()));
         } else {
-            Direction step = Direction.fromDelta(
+            rogueknight.battle.PieceState.Direction step = rogueknight.battle.PieceState.Direction.fromDelta(
                     plan.target().column() - plan.from().column(),
                     plan.target().row() - plan.from().row());
             state.replacePiece(actor.withDirection(step));
@@ -105,4 +105,34 @@ final class ActionResolver {
             events.add(new BattleEvent.PieceDamaged(victim.id(), damage, remainingHp));
         }
     }
+}
+
+
+/** Validated internal action shared by KnightRules, EnemyRules and ActionResolver. */
+record ActionPlan(rogueknight.action.ActionRequest.ActionKind kind, String actorId,
+                  rogueknight.board.Position from, rogueknight.board.Position target,
+                  rogueknight.battle.EquipmentState.EquipmentType equipmentType,
+                  java.util.List<String> affectedTargetIds) {
+    ActionPlan {
+        affectedTargetIds = affectedTargetIds == null ? java.util.List.of() : java.util.List.copyOf(affectedTargetIds);
+    }
+    ActionPlan(rogueknight.action.ActionRequest.ActionKind kind, String actorId,
+               rogueknight.board.Position from, rogueknight.board.Position target, String targetId) {
+        this(kind, actorId, from, target, null, targetId == null ? java.util.List.of() : java.util.List.of(targetId));
+    }
+    static ActionPlan waitPlan(String actorId, rogueknight.board.Position from) {
+        return new ActionPlan(rogueknight.action.ActionRequest.ActionKind.WAIT, actorId, from, null, null, java.util.List.of());
+    }
+}
+
+/** Internal validation result: exactly one of plan or error is present. */
+record ValidationOutcome(ActionPlan plan, rogueknight.action.ActionResult.ActionError error) {
+    ValidationOutcome {
+        if ((plan == null) == (error == null)) throw new IllegalArgumentException("exactly one of plan or error is required");
+    }
+    static ValidationOutcome valid(ActionPlan plan) { return new ValidationOutcome(java.util.Objects.requireNonNull(plan), null); }
+    static ValidationOutcome invalid(rogueknight.action.ActionResult.ActionError error) {
+        return new ValidationOutcome(null, java.util.Objects.requireNonNull(error));
+    }
+    boolean isValid() { return plan != null; }
 }

@@ -2,7 +2,6 @@ package rogueknight.core.view;
 
 import rogueknight.board.Position;
 import org.junit.jupiter.api.Test;
-import rogueknight.battle.PieceType;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,10 +18,10 @@ class BattleViewSnapshotTest {
     void derivesKnightPresenceAndEnemyOccupancyFromCanonicalPieceMap() {
         Position knightPosition = Position.fromNotation("d4");
         Position enemyPosition = Position.fromNotation("h8");
-        PresentationPiece knight = new PresentationPiece(
-            "knight", PieceType.KNIGHT, 5, knightPosition);
-        PresentationPiece enemy = new PresentationPiece(
-            "rook-1", PieceType.ROOK, 3, enemyPosition);
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece knight = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
+            "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, knightPosition);
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece enemy = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
+            "rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 3, enemyPosition);
 
         BattleViewSnapshot alive = new BattleViewSnapshot(
             1, knightPosition, Set.of(),
@@ -45,10 +44,10 @@ class BattleViewSnapshotTest {
     void constructorDefensivelyCopiesAndExposesImmutableCollections() {
         Position position = Position.fromNotation("d4");
         Position rock = Position.fromNotation("a1");
-        PresentationPiece knight = new PresentationPiece(
-            "knight", PieceType.KNIGHT, 5, position);
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece knight = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
+            "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, position);
         Set<Position> rocks = new HashSet<>(Set.of(rock));
-        Map<String, PresentationPiece> pieces = new HashMap<>(Map.of("knight", knight));
+        Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> pieces = new HashMap<>(Map.of("knight", knight));
 
         BattleViewSnapshot snapshot = new BattleViewSnapshot(
             1, position, rocks, pieces

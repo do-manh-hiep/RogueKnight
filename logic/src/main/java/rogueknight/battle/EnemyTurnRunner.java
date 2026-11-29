@@ -1,9 +1,7 @@
 package rogueknight.battle;
 
-import rogueknight.action.ActionKind;
 import rogueknight.action.ActionRequest;
 import rogueknight.action.BattleEvent;
-import rogueknight.action.EnemyDecision;
 import rogueknight.action.EnemyPolicy;
 
 import java.util.ArrayList;
@@ -37,19 +35,19 @@ final class EnemyTurnRunner {
         this.policy = Objects.requireNonNull(policy, "policy");
     }
 
-    List<BattleEvent> run(BattleState state, BiConsumer<String, PieceType> completeActivation) {
+    List<BattleEvent> run(BattleState state, BiConsumer<String, rogueknight.battle.PieceState.PieceType> completeActivation) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(completeActivation, "completeActivation");
-        if (state.result() != BattleResult.ONGOING) return List.of();
+        if (state.result() != rogueknight.battle.BattleSnapshot.BattleResult.ONGOING) return List.of();
 
         List<BattleEvent> events = new ArrayList<>();
         for (String enemyId : TurnScheduler.dueEnemyIds(state)) {
-            if (state.result() != BattleResult.ONGOING) break;
+            if (state.result() != rogueknight.battle.BattleSnapshot.BattleResult.ONGOING) break;
             Optional<PieceState> enemy = state.pieceState(enemyId);
             if (enemy.isEmpty()) continue; // removed earlier in this submit
 
             // Remember the type at activation start: a Pawn promoted by its Move must not attack as a Queen now.
-            PieceType typeAtStart = enemy.get().type();
+            rogueknight.battle.PieceState.PieceType typeAtStart = enemy.get().type();
             Position at = state.positionOf(enemyId).orElseThrow();
             events.add(new BattleEvent.ActorActivated(enemyId, at, state.globalTurn()));
 
@@ -60,10 +58,10 @@ final class EnemyTurnRunner {
     }
 
     /** Runs one activation. Returns true when the battle ended during it. */
-    private boolean activate(BattleState state, String enemyId, PieceType typeAtStart, List<BattleEvent> events) {
-        EnemyDecision decision = policy.choose(state, enemyId);
-        if (decision instanceof EnemyDecision.Skip) return false; // Explicit Skip is a valid no-action decision.
-        if (!(decision instanceof EnemyDecision.Act act)) {
+    private boolean activate(BattleState state, String enemyId, rogueknight.battle.PieceState.PieceType typeAtStart, List<BattleEvent> events) {
+        rogueknight.action.EnemyPolicy.EnemyDecision decision = policy.choose(state, enemyId);
+        if (decision instanceof rogueknight.action.EnemyPolicy.EnemyDecision.Skip) return false; // Explicit Skip is a valid no-action decision.
+        if (!(decision instanceof rogueknight.action.EnemyPolicy.EnemyDecision.Act act)) {
             throw new IllegalStateException("DEC-12: enemy policy returned a null or unsupported decision for "
                     + enemyId + " at turn " + state.globalTurn());
         }
@@ -72,7 +70,7 @@ final class EnemyTurnRunner {
         if (resolveEnemyAction(state, first, events)) return true;
 
         // Generic Move -> Attack (TD 5.4 step 6): only an Attack may follow, judged on the post-Move state.
-        if (first.kind() == ActionKind.MOVE
+        if (first.kind() == rogueknight.action.ActionRequest.ActionKind.MOVE
                 && EnemyRules.isGenericEnemy(typeAtStart)
                 && EnemyRules.canAttackKnight(state, enemyId)) {
             Position knight = EnemyRules.knightPosition(state).orElseThrow();

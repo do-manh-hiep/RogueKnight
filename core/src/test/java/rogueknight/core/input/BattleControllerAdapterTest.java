@@ -4,12 +4,7 @@ import org.junit.jupiter.api.Test;
 import rogueknight.battle.BattleController;
 import rogueknight.ai.EnemyAI;
 import rogueknight.battle.BattleSnapshot;
-import rogueknight.battle.BattlePhase;
-import rogueknight.battle.BattleResult;
 import rogueknight.battle.Inventory;
-import rogueknight.battle.EquipmentType;
-import rogueknight.battle.PieceType;
-import rogueknight.battle.Direction;
 import rogueknight.board.Position;
 import java.util.List;
 import java.util.Set;
@@ -24,12 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** T-04.01 / T-04.02 UI slice: equipment modes go through the same port and rules as Move. */
 class BattleControllerAdapterTest {
- private static BattleController controller(BattleSnapshot.PieceView... pieces){return BattleController.fromSnapshot(new BattleSnapshot(1,BattlePhase.PLAYER_SELECT,BattleResult.ONGOING,Set.of(),List.of(pieces),Inventory.initial(EquipmentType.CANNON_MOVEMENT,EquipmentType.DIAGONAL_SKEWER)),new EnemyAI());}
+ private static BattleController controller(BattleSnapshot.PieceView... pieces){return BattleController.fromSnapshot(new BattleSnapshot(1,rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,Set.of(),List.of(pieces),Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER)),new EnemyAI());}
 
 
     @Test
     void handlesKnightDeathGracefullyWithoutCrashing() throws IOException {
-        BattleController controller = controller(new BattleSnapshot.PieceView("knight", PieceType.KNIGHT, 1, 0, 0, 0, Position.fromNotation("c1")),new BattleSnapshot.PieceView("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Position.fromNotation("c7"), Direction.SOUTH),new BattleSnapshot.PieceView("king-1", PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook-1", PieceType.ROOK, 2, 3, 2, 3, Position.fromNotation("d6")));
+        BattleController controller = controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 1, 0, 0, 0, Position.fromNotation("c1")),new BattleSnapshot.PieceView("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, Position.fromNotation("c7"), rogueknight.battle.PieceState.Direction.SOUTH),new BattleSnapshot.PieceView("king-1", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 2, 3, Position.fromNotation("d6")));
         BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
         adapter.snapshot();
         UiActionResult action = adapter.submitAction("knight", ActionMode.MOVE, Position.fromNotation("d3"));
@@ -42,7 +37,7 @@ class BattleControllerAdapterTest {
 
     private BattleControllerAdapter createAdapter() throws IOException {
         return new BattleControllerAdapter(new BattleFactory().createMap01Controller(
-            EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER,
+            rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER,
             rogueknight.action.EnemyPolicy.NONE));
     }
 
@@ -144,7 +139,7 @@ class BattleControllerAdapterTest {
 
     @Test
     void defaultMoveAttackClickOnAdjacentEnemySubmitsSword() {
-        BattleController controller = controller(new BattleSnapshot.PieceView("knight", PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),new BattleSnapshot.PieceView("rook", PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),new BattleSnapshot.PieceView("king", PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")));
+        BattleController controller = controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),new BattleSnapshot.PieceView("rook", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")));
         BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
         var projection = new rogueknight.core.view.BoardProjection(0f, 0f, 48f);
         BoardInputHandler handler = new BoardInputHandler(projection, adapter);
@@ -160,9 +155,9 @@ class BattleControllerAdapterTest {
     @Test
     void defaultMoveModeHighlightsAdjacentEnemySquaresForSwordAttack() {
         BattleController controller = controller(
-            new BattleSnapshot.PieceView("knight", PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
-            new BattleSnapshot.PieceView("rook", PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),
-            new BattleSnapshot.PieceView("king", PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
+            new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("rook", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("e5")),
+            new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
         );
         BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
 
@@ -186,7 +181,7 @@ class BattleControllerAdapterTest {
 
     @Test
     void waitResultExposesOrderedEnemyEventsToPresentationLayer() {
-        BattleControllerAdapter adapter = new BattleControllerAdapter(controller(new BattleSnapshot.PieceView("knight", PieceType.KNIGHT, 5, 0, 0, 0, Position.fromNotation("d4")),new BattleSnapshot.PieceView("king", PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook", PieceType.ROOK, 3, 3, 2, 1, Position.fromNotation("e4"))));
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0, Position.fromNotation("d4")),new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook", rogueknight.battle.PieceState.PieceType.ROOK, 3, 3, 2, 1, Position.fromNotation("e4"))));
 
         UiActionResult result = adapter.submitWait("knight");
 
@@ -194,11 +189,11 @@ class BattleControllerAdapterTest {
         assertEquals(
             java.util.List.of(
                 new rogueknight.action.BattleEvent.ActionPerformed(
-                    rogueknight.action.ActionKind.WAIT, "knight"),
+                    rogueknight.action.ActionRequest.ActionKind.WAIT, "knight"),
                 new rogueknight.action.BattleEvent.TurnAdvanced(1, 2),
                 new rogueknight.action.BattleEvent.ActorActivated("rook", Position.fromNotation("e4"), 2),
                 new rogueknight.action.BattleEvent.ActionPerformed(
-                    rogueknight.action.ActionKind.ATTACK, "rook"),
+                    rogueknight.action.ActionRequest.ActionKind.ATTACK, "rook"),
                 new rogueknight.action.BattleEvent.PieceDamaged("knight", 1, 4)
             ),
             result.events()

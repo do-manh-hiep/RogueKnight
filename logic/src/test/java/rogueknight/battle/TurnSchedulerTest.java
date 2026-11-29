@@ -20,18 +20,18 @@ class TurnSchedulerTest {
     }
 
     private static BattleState emptyBattle() {
-        return new BattleState(Set.of(), Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.CANNON_ATTACK));
+        return new BattleState(Set.of(), Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
     }
 
     /** Map01 cycles, inserted deliberately out of queue order. */
     private static BattleState map01Schedule() {
         BattleState state = emptyBattle();
-        state.addPiece(new PieceState("king-1", PieceType.KING, 5, 5, 5, 5), at("d8"));
-        state.addPiece(new PieceState("bishop-1", PieceType.BISHOP, 2, 3, 3, 4), at("c8"));
-        state.addPiece(new PieceState("pawn-2", PieceType.PAWN, 1, 2, 2, 2), at("d7"));
-        state.addPiece(new PieceState("knight", PieceType.KNIGHT, 5, 0, 0, 0), at("d1"));
-        state.addPiece(new PieceState("rook-1", PieceType.ROOK, 2, 3, 3, 3), at("h8"));
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1), at("c7"));
+        state.addPiece(new PieceState("king-1", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 5), at("d8"));
+        state.addPiece(new PieceState("bishop-1", rogueknight.battle.PieceState.PieceType.BISHOP, 2, 3, 3, 4), at("c8"));
+        state.addPiece(new PieceState("pawn-2", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 2), at("d7"));
+        state.addPiece(new PieceState("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0), at("d1"));
+        state.addPiece(new PieceState("rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 3), at("h8"));
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1), at("c7"));
         return state;
     }
 
@@ -58,13 +58,13 @@ class TurnSchedulerTest {
     @Test
     void queueOrderIsTypeRankThenSpawnOrderNotInsertionOrder() {
         BattleState state = emptyBattle();
-        state.addPiece(new PieceState("K", PieceType.KNIGHT, 5, 0, 0, 0), at("a1"));
-        state.addPiece(new PieceState("Q", PieceType.QUEEN, 2, 4, 1, 1, null), at("b1"));
-        state.addPiece(new PieceState("KG", PieceType.KING, 5, 5, 1, 2), at("c1"));
-        state.addPiece(new PieceState("B", PieceType.BISHOP, 2, 3, 1, 3), at("d1"));
-        state.addPiece(new PieceState("R", PieceType.ROOK, 2, 3, 1, 4), at("e1"));
-        state.addPiece(new PieceState("P6", PieceType.PAWN, 1, 2, 1, 6), at("f1"));
-        state.addPiece(new PieceState("P5", PieceType.PAWN, 1, 2, 1, 5), at("g1"));
+        state.addPiece(new PieceState("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0), at("a1"));
+        state.addPiece(new PieceState("Q", rogueknight.battle.PieceState.PieceType.QUEEN, 2, 4, 1, 1, null), at("b1"));
+        state.addPiece(new PieceState("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 1, 2), at("c1"));
+        state.addPiece(new PieceState("B", rogueknight.battle.PieceState.PieceType.BISHOP, 2, 3, 1, 3), at("d1"));
+        state.addPiece(new PieceState("R", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 1, 4), at("e1"));
+        state.addPiece(new PieceState("P6", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 1, 6), at("f1"));
+        state.addPiece(new PieceState("P5", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 1, 5), at("g1"));
 
         assertEquals(List.of("P5", "P6", "R", "B", "KG", "Q"), TurnScheduler.dueEnemyIds(state));
     }

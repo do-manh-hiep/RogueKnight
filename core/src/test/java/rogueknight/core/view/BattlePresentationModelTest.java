@@ -2,9 +2,6 @@ package rogueknight.core.view;
 
 import org.junit.jupiter.api.Test;
 import rogueknight.action.BattleEvent;
-import rogueknight.action.ActionKind;
-import rogueknight.battle.BattleResult;
-import rogueknight.battle.PieceType;
 import rogueknight.board.Position;
 
 import java.util.Map;
@@ -21,7 +18,7 @@ class BattlePresentationModelTest {
         assertEquals(1, model.globalTurn());
         assertEquals(Position.fromNotation("d4"),
             model.piece("knight").orElseThrow().position());
-        assertEquals(PieceType.ROOK, model.piece("rook-17").orElseThrow().type());
+        assertEquals(rogueknight.battle.PieceState.PieceType.ROOK, model.piece("rook-17").orElseThrow().type());
         assertEquals(2, model.piecesById().size());
     }
 
@@ -29,7 +26,7 @@ class BattlePresentationModelTest {
     void moveUpdatesPositionByPieceIdNotByTypeOrSquare() {
         BattlePresentationModel model = BattlePresentationModel.from(snapshot());
 
-        model.apply(new BattleEvent.ActionPerformed(ActionKind.MOVE, "rook-17"));
+        model.apply(new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "rook-17"));
         model.apply(new BattleEvent.PieceMoved(
             "rook-17", Position.fromNotation("e4"), Position.fromNotation("e5")));
 
@@ -58,11 +55,11 @@ class BattlePresentationModelTest {
         BattlePresentationModel model = BattlePresentationModel.from(snapshot());
 
         model.apply(new BattleEvent.PiecePromoted(
-            "rook-17", PieceType.ROOK, PieceType.QUEEN, Position.fromNotation("e4")));
+            "rook-17", rogueknight.battle.PieceState.PieceType.ROOK, rogueknight.battle.PieceState.PieceType.QUEEN, Position.fromNotation("e4")));
 
         var promoted = model.piece("rook-17").orElseThrow();
         assertEquals("rook-17", promoted.id());
-        assertEquals(PieceType.QUEEN, promoted.type());
+        assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, promoted.type());
     }
 
     @Test
@@ -70,10 +67,10 @@ class BattlePresentationModelTest {
         BattlePresentationModel model = BattlePresentationModel.from(snapshot());
 
         model.apply(new BattleEvent.TurnAdvanced(1, 2));
-        model.apply(new BattleEvent.BattleEnded(BattleResult.DEFEAT));
+        model.apply(new BattleEvent.BattleEnded(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT));
 
         assertEquals(2, model.globalTurn());
-        assertEquals(BattleResult.DEFEAT, model.result().orElseThrow());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT, model.result().orElseThrow());
         assertThrows(IllegalStateException.class,
             () -> model.apply(new BattleEvent.ActorActivated("rook-17", Position.fromNotation("e4"), 2)));
     }
@@ -88,9 +85,9 @@ class BattlePresentationModelTest {
 
     private static BattleViewSnapshot snapshot() {
         Position knightPosition = Position.fromNotation("d4");
-        PresentationPiece knight = new PresentationPiece("knight", PieceType.KNIGHT, 5, knightPosition);
-        PresentationPiece rook = new PresentationPiece(
-            "rook-17", PieceType.ROOK, 3, Position.fromNotation("e4"));
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece knight = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, knightPosition);
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece rook = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
+            "rook-17", rogueknight.battle.PieceState.PieceType.ROOK, 3, Position.fromNotation("e4"));
 
         return new BattleViewSnapshot(
             1, knightPosition, Set.of(),

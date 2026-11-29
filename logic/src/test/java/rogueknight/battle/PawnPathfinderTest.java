@@ -17,14 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PawnPathfinderTest {
 
     private static Inventory loadout() {
-        return Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER);
+        return Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER);
     }
 
     @Test
     @DisplayName("Pawn moves straight SOUTH when no obstacles are present")
     void movesStraightSouthWithoutObstacles() {
         BattleState state = new BattleState(Set.of(), loadout());
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Direction.SOUTH), new Position(3, 6)); // d7
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, rogueknight.battle.PieceState.Direction.SOUTH), new Position(3, 6)); // d7
 
         Optional<Position> move = PawnPathfinder.findNextMove(state, "pawn-1");
 
@@ -38,7 +38,7 @@ class PawnPathfinderTest {
         // Rock directly south of Pawn at d6 (3, 5)
         Set<Position> rocks = Set.of(new Position(3, 5));
         BattleState state = new BattleState(rocks, loadout());
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Direction.SOUTH), new Position(3, 6));
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, rogueknight.battle.PieceState.Direction.SOUTH), new Position(3, 6));
 
         Optional<Position> move = PawnPathfinder.findNextMove(state, "pawn-1");
 
@@ -51,9 +51,9 @@ class PawnPathfinderTest {
     @DisplayName("Pawn sidesteps around another Enemy piece")
     void sidestepsEnemyPiece() {
         BattleState state = new BattleState(Set.of(), loadout());
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Direction.SOUTH), new Position(3, 6));
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, rogueknight.battle.PieceState.Direction.SOUTH), new Position(3, 6));
         // Another enemy at d6 (3, 5)
-        state.addPiece(new PieceState("rook-1", PieceType.ROOK, 2, 3, 3, 2), new Position(3, 5));
+        state.addPiece(new PieceState("rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 2), new Position(3, 5));
 
         Optional<Position> move = PawnPathfinder.findNextMove(state, "pawn-1");
 
@@ -65,9 +65,9 @@ class PawnPathfinderTest {
     @DisplayName("Knight directly in front blocks first step, forcing Pawn to pick alternative path")
     void knightBlocksFirstStepForcingAlternative() {
         BattleState state = new BattleState(Set.of(), loadout());
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Direction.SOUTH), new Position(3, 6));
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, rogueknight.battle.PieceState.Direction.SOUTH), new Position(3, 6));
         // Knight at d6 (3, 5)
-        state.addPiece(new PieceState("knight", PieceType.KNIGHT, 5, 0, 0, 0), new Position(3, 5));
+        state.addPiece(new PieceState("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0), new Position(3, 5));
 
         Optional<Position> move = PawnPathfinder.findNextMove(state, "pawn-1");
 
@@ -86,7 +86,7 @@ class PawnPathfinderTest {
                 new Position(1, 7)
         );
         BattleState state = new BattleState(rocks, loadout());
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Direction.SOUTH), new Position(0, 7));
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, rogueknight.battle.PieceState.Direction.SOUTH), new Position(0, 7));
 
         Optional<Position> move = PawnPathfinder.findNextMove(state, "pawn-1");
 
@@ -97,7 +97,7 @@ class PawnPathfinderTest {
     @DisplayName("Pawn already at row 0 returns empty")
     void pawnAlreadyAtRow0ReturnsEmpty() {
         BattleState state = new BattleState(Set.of(), loadout());
-        state.addPiece(new PieceState("pawn-1", PieceType.PAWN, 1, 2, 2, 1, Direction.SOUTH), new Position(3, 0));
+        state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, rogueknight.battle.PieceState.Direction.SOUTH), new Position(3, 0));
 
         Optional<Position> move = PawnPathfinder.findNextMove(state, "pawn-1");
 
@@ -114,7 +114,7 @@ class PawnPathfinderTest {
         BattleSnapshot before = battle.snapshot();
 
         assertEquals(
-            Direction.SOUTH,
+            rogueknight.battle.PieceState.Direction.SOUTH,
             PawnPathfinder.initialDirection(before, "pawn-1")
         );
 
@@ -133,7 +133,7 @@ class PawnPathfinderTest {
         // bắt đầu đường dài ba bước tới row = 0.
         // Ưu tiên SOUTH.
         assertEquals(
-            Direction.SOUTH,
+            rogueknight.battle.PieceState.Direction.SOUTH,
             PawnPathfinder.initialDirection(battle.snapshot(), "pawn-1")
         );
     }
@@ -149,7 +149,7 @@ class PawnPathfinderTest {
         // SOUTH bị đá chặn.
         // Hai đường chéo ngắn bằng nhau: chọn bên trái.
         assertEquals(
-            Direction.SOUTH_WEST,
+            rogueknight.battle.PieceState.Direction.SOUTH_WEST,
             PawnPathfinder.initialDirection(battle.snapshot(), "pawn-1")
         );
     }
@@ -164,13 +164,13 @@ class PawnPathfinderTest {
 
         battle.addPiece(
             new PieceState(
-                "rook-1", PieceType.ROOK, 2, 3, 3, 2
+                "rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 2
             ),
             new Position(3, 2)
         );
 
         assertEquals(
-            Direction.SOUTH_WEST,
+            rogueknight.battle.PieceState.Direction.SOUTH_WEST,
             PawnPathfinder.initialDirection(battle.snapshot(), "pawn-1")
         );
     }
@@ -188,7 +188,7 @@ class PawnPathfinderTest {
         // Theo TD, bỏ qua Knight khi tính đường ban đầu.
         // Đây chỉ là tính hướng, không Move vào ô Knight.
         assertEquals(
-            Direction.SOUTH,
+            rogueknight.battle.PieceState.Direction.SOUTH,
             PawnPathfinder.initialDirection(before, "pawn-1")
         );
 
@@ -213,7 +213,7 @@ class PawnPathfinderTest {
         BattleSnapshot before = battle.snapshot();
 
         assertEquals(
-            Direction.SOUTH,
+            rogueknight.battle.PieceState.Direction.SOUTH,
             PawnPathfinder.initialDirection(before, "pawn-1")
         );
 
@@ -234,7 +234,7 @@ class PawnPathfinderTest {
         // SOUTH bị chặn; ô chéo (2,0) vẫn hợp lệ cho BFS,
         // dù hai ô cạnh góc là đá.
         assertEquals(
-            Direction.SOUTH_WEST,
+            rogueknight.battle.PieceState.Direction.SOUTH_WEST,
             PawnPathfinder.initialDirection(battle.snapshot(), "pawn-1")
         );
     }
@@ -257,7 +257,7 @@ class PawnPathfinderTest {
         // Đi chéo trái tới (2,2) cho đường ngắn hơn.
         // SOUTH không được ưu tiên nếu làm đường dài hơn.
         assertEquals(
-            Direction.SOUTH_WEST,
+            rogueknight.battle.PieceState.Direction.SOUTH_WEST,
             PawnPathfinder.initialDirection(battle.snapshot(), "pawn-1")
         );
     }
@@ -290,21 +290,21 @@ class PawnPathfinderTest {
         BattleState battle = new BattleState(
             rocks,
             Inventory.initial(
-                EquipmentType.CANNON_MOVEMENT,
-                EquipmentType.DIAGONAL_SKEWER
+                rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,
+                rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER
             )
         );
 
         battle.addPiece(
             new PieceState(
-                "knight", PieceType.KNIGHT, 5, 0, 0, 0
+                "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0
             ),
             knightPosition
         );
 
         battle.addPiece(
             new PieceState(
-                "pawn-1", PieceType.PAWN, 1, 2, 2, 1
+                "pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1
             ),
             pawnPosition
         );

@@ -3,8 +3,8 @@ package rogueknight.ai;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Objects;
 import rogueknight.action.ActionRequest;
-import rogueknight.action.EnemyDecision;
 import rogueknight.action.EnemyPolicy;
 import rogueknight.battle.EnemyRules;
 import rogueknight.battle.KnightRules;
@@ -41,26 +41,26 @@ public final class GenericEnemyPolicy implements EnemyPolicy {
             .thenComparingInt(candidate -> candidate.destination().row());
 
     @Override
-    public EnemyDecision choose(StateView view, String enemyId) {
+    public rogueknight.action.EnemyPolicy.EnemyDecision choose(StateView view, String enemyId) {
         Optional<PieceState> enemy = view.pieceState(enemyId);
         if (enemy.isEmpty() || !EnemyRules.isGenericEnemy(enemy.get().type())) {
-            return EnemyDecision.skip("NOT_A_GENERIC_ENEMY");
+            return rogueknight.action.EnemyPolicy.EnemyDecision.skip("NOT_A_GENERIC_ENEMY");
         }
         Optional<Position> knight = EnemyRules.knightPosition(view);
-        if (knight.isEmpty()) return EnemyDecision.skip("NO_KNIGHT");
+        if (knight.isEmpty()) return rogueknight.action.EnemyPolicy.EnemyDecision.skip("NO_KNIGHT");
 
         if (EnemyRules.canAttackKnight(view, enemyId)) {
-            return EnemyDecision.act(ActionRequest.attack(enemyId, knight.get()));
+            return rogueknight.action.EnemyPolicy.EnemyDecision.act(ActionRequest.attack(enemyId, knight.get()));
         }
 
         List<Position> moves = EnemyRules.moveDestinations(view, enemyId);
-        if (moves.isEmpty()) return EnemyDecision.skip("NO_LEGAL_ACTION");
+        if (moves.isEmpty()) return rogueknight.action.EnemyPolicy.EnemyDecision.skip("NO_LEGAL_ACTION");
 
         Candidate best = moves.stream()
                 .map(destination -> evaluate(view, enemy.get(), destination, knight.get()))
                 .min(RANKING)
                 .orElseThrow();
-        return EnemyDecision.act(ActionRequest.move(enemyId, best.destination()));
+        return rogueknight.action.EnemyPolicy.EnemyDecision.act(ActionRequest.move(enemyId, best.destination()));
     }
 
     static Candidate evaluate(StateView view, PieceState enemy, Position destination, Position knight) {
@@ -75,4 +75,54 @@ public final class GenericEnemyPolicy implements EnemyPolicy {
     static int chebyshev(Position a, Position b) {
         return Math.max(Math.abs(a.column() - b.column()), Math.abs(a.row() - b.row()));
     }
+    public static final class HypotheticalView implements StateView {
+
+    private final StateView base;
+    private final String pieceId;
+    private final Position position;
+    private final Position originalPosition;
+
+    public HypotheticalView(StateView base, String pieceId, Position position) {
+        this.base = Objects.requireNonNull(base, "base");
+        this.pieceId = Objects.requireNonNull(pieceId, "pieceId");
+        this.position = Objects.requireNonNull(position, "position");
+        this.originalPosition = base.positionOf(pieceId).orElseThrow(
+                () -> new IllegalArgumentException("Piece is not on the Board: " + pieceId));
+        if (!position.equals(originalPosition) && !base.isEmpty(position)) {
+            throw new IllegalArgumentException("Hypothetical square is not empty: " + position);
+        }
+    }
+
+    @Override
+    public int globalTurn() {
+        return base.globalTurn();
+    }
+
+    @Override
+    public Optional<PieceState> pieceState(String id) {
+        return base.pieceState(id);
+    }
+
+    @Override
+    public Optional<Position> positionOf(String id) {
+        return pieceId.equals(id) ? Optional.of(position) : base.positionOf(id);
+    }
+
+    @Override
+    public Optional<String> pieceAt(Position square) {
+        if (square.equals(position)) return Optional.of(pieceId);
+        if (square.equals(originalPosition)) return Optional.empty();
+        return base.pieceAt(square);
+    }
+
+    @Override
+    public boolean isRock(Position square) {
+        return base.isRock(square);
+    }
+
+    @Override
+    public List<PieceState> livePieces() {
+        return base.livePieces();
+    }
+}
 }

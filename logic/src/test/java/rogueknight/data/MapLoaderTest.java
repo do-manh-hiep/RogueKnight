@@ -2,8 +2,6 @@ package rogueknight.data;
 
 import org.junit.jupiter.api.Test;
 import rogueknight.data.dto.MapData;
-import rogueknight.data.dto.PieceData;
-import rogueknight.data.dto.PositionData;
 
 import java.io.IOException;
 import java.io.ByteArrayInputStream;
@@ -56,7 +54,7 @@ class MapLoaderTest {
         MapData map = new MapLoader().loadMap01();
 
         Set<String> actualRocks = new HashSet<>();
-        for (PositionData rock : map.rocks()) {
+        for (rogueknight.data.dto.MapData.PositionData rock : map.rocks()) {
             actualRocks.add(rock.column() + "," + rock.row());
         }
 
@@ -67,7 +65,7 @@ class MapLoaderTest {
         assertEquals(expectedRocks, actualRocks, "Tọa độ các tảng đá");
 
         Set<String> actualPieces = new HashSet<>();
-        for (PieceData piece : map.pieces()) {
+        for (rogueknight.data.dto.MapData.PieceData piece : map.pieces()) {
             actualPieces.add(
                     piece.id() + ":" + piece.type() + ":" + piece.column() + "," + piece.row()
             );

@@ -1,9 +1,7 @@
 package rogueknight.core.view;
 
 import org.junit.jupiter.api.Test;
-import rogueknight.action.ActionKind;
 import rogueknight.action.BattleEvent;
-import rogueknight.battle.PieceType;
 import rogueknight.board.Position;
 
 import java.util.Arrays;
@@ -45,7 +43,7 @@ class BattlePlaybackTest {
         playback.enqueue(List.of(
             new BattleEvent.ActorActivated("rook-1", Position.fromNotation("e4"), 1),
             new BattleEvent.ActorActivated("rook-1", Position.fromNotation("e4"), 1),
-            new BattleEvent.ActionPerformed(ActionKind.MOVE, "rook-1"),
+            new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "rook-1"),
             new BattleEvent.PieceMoved("rook-1", Position.fromNotation("e4"), Position.fromNotation("e5"))
         ));
 
@@ -66,7 +64,7 @@ class BattlePlaybackTest {
         playback.enqueue(List.of(
             new BattleEvent.PieceDamaged("knight", 5, 0),
             new BattleEvent.PieceRemoved("knight", Position.fromNotation("d4")),
-            new BattleEvent.BattleEnded(rogueknight.battle.BattleResult.DEFEAT)
+            new BattleEvent.BattleEnded(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT)
         ));
 
         assertEquals(1, playback.update(0.1f));
@@ -78,7 +76,7 @@ class BattlePlaybackTest {
         assertTrue(playback.model().result().isEmpty());
 
         assertEquals(1, playback.update(0.1f));
-        assertEquals(rogueknight.battle.BattleResult.DEFEAT,
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT,
             playback.model().result().orElseThrow());
         assertFalse(playback.isPlaying());
     }
@@ -185,9 +183,9 @@ class BattlePlaybackTest {
 
     private static BattleViewSnapshot snapshot() {
         Position knightPos = Position.fromNotation("d4");
-        PresentationPiece knight = new PresentationPiece("knight", PieceType.KNIGHT, 5, knightPos);
-        PresentationPiece rook = new PresentationPiece(
-            "rook-1", PieceType.ROOK, 3, Position.fromNotation("e4"));
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece knight = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, knightPos);
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece rook = new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
+            "rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 3, Position.fromNotation("e4"));
         return new BattleViewSnapshot(
             1, knightPos, Set.of(),
             Map.of("knight", knight, "rook-1", rook)

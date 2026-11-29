@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import rogueknight.action.BattleEvent;
-import rogueknight.battle.BattleResult;
 
 /**
  * Mutable presentation-only projection of a battle.
@@ -15,9 +14,9 @@ import rogueknight.battle.BattleResult;
  * exclusively by the ordered domain events. It never writes to the domain state.</p>
  */
 public final class BattlePresentationModel {
-    private final Map<String, PresentationPiece> piecesById = new LinkedHashMap<>();
+    private final Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> piecesById = new LinkedHashMap<>();
     private int globalTurn;
-    private BattleResult result;
+    private rogueknight.battle.BattleSnapshot.BattleResult result;
 
     private BattlePresentationModel(BattleViewSnapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
@@ -34,15 +33,15 @@ public final class BattlePresentationModel {
         return globalTurn;
     }
 
-    public Map<String, PresentationPiece> piecesById() {
+    public Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> piecesById() {
         return Map.copyOf(piecesById);
     }
 
-    public Optional<PresentationPiece> piece(String pieceId) {
+    public Optional<rogueknight.core.view.BattleViewSnapshot.PresentationPiece> piece(String pieceId) {
         return Optional.ofNullable(piecesById.get(pieceId));
     }
 
-    public Optional<BattleResult> result() {
+    public Optional<rogueknight.battle.BattleSnapshot.BattleResult> result() {
         return Optional.ofNullable(result);
     }
 
@@ -64,7 +63,7 @@ public final class BattlePresentationModel {
             return;
         }
         if (event instanceof BattleEvent.PieceMoved moved) {
-            PresentationPiece piece = requirePiece(moved.pieceId());
+            rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece = requirePiece(moved.pieceId());
             Position from = moved.from();
             if (!piece.position().equals(from)) {
                 throw new IllegalStateException("PieceMoved source mismatch for " + moved.pieceId());
@@ -73,7 +72,7 @@ public final class BattlePresentationModel {
             return;
         }
         if (event instanceof BattleEvent.PieceDamaged damaged) {
-            PresentationPiece piece = requirePiece(damaged.pieceId());
+            rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece = requirePiece(damaged.pieceId());
             if (damaged.amount() <= 0 || damaged.remainingHp() < 0
                     || damaged.remainingHp() >= piece.hp()) {
                 throw new IllegalStateException("Invalid PieceDamaged event: " + damaged);
@@ -87,7 +86,7 @@ public final class BattlePresentationModel {
             return;
         }
         if (event instanceof BattleEvent.PieceRemoved removed) {
-            PresentationPiece piece = requirePiece(removed.pieceId());
+            rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece = requirePiece(removed.pieceId());
             if (!piece.position().equals(removed.at())) {
                 throw new IllegalStateException("PieceRemoved position mismatch for " + removed.pieceId());
             }
@@ -95,7 +94,7 @@ public final class BattlePresentationModel {
             return;
         }
         if (event instanceof BattleEvent.PiecePromoted promoted) {
-            PresentationPiece piece = requirePiece(promoted.pieceId());
+            rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece = requirePiece(promoted.pieceId());
             if (piece.type() != promoted.fromType()
                     || !piece.position().equals(promoted.at())) {
                 throw new IllegalStateException("PiecePromoted state mismatch for " + promoted.pieceId());
@@ -104,7 +103,7 @@ public final class BattlePresentationModel {
             return;
         }
         if (event instanceof BattleEvent.BattleEnded ended) {
-            if (ended.result() == BattleResult.ONGOING) {
+            if (ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.ONGOING) {
                 throw new IllegalStateException("BattleEnded cannot carry ONGOING");
             }
             result = ended.result();
@@ -113,15 +112,15 @@ public final class BattlePresentationModel {
         throw new IllegalArgumentException("Unsupported battle event: " + event.getClass().getName());
     }
 
-    private PresentationPiece requirePiece(String id) {
-        PresentationPiece piece = piecesById.get(id);
+    private rogueknight.core.view.BattleViewSnapshot.PresentationPiece requirePiece(String id) {
+        rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece = piecesById.get(id);
         if (piece == null) throw new IllegalStateException("Unknown presentation piece: " + id);
         return piece;
     }
 
     private void validateInitialPieces(BattleViewSnapshot snapshot) {
-        for (Map.Entry<String, PresentationPiece> entry : piecesById.entrySet()) {
-            PresentationPiece piece = Objects.requireNonNull(entry.getValue(), "presentation piece");
+        for (Map.Entry<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> entry : piecesById.entrySet()) {
+            rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece = Objects.requireNonNull(entry.getValue(), "presentation piece");
             if (!entry.getKey().equals(piece.id())) {
                 throw new IllegalArgumentException("Presentation map key does not match piece id: " + entry.getKey());
             }

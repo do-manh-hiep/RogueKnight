@@ -1,7 +1,5 @@
 package rogueknight.battle;
 
-import rogueknight.action.ActionError;
-import rogueknight.action.ActionKind;
 import rogueknight.action.ActionRequest;
 
 import java.util.ArrayList;
@@ -45,8 +43,8 @@ public final class KnightRules {
     }
 
     /** Legal target squares for MOVE, SWORD, CAPTURE, or equipped items. WAIT has no target square. */
-    static Set<Position> legalTargets(BattleState state, String actorId, ActionKind kind) {
-        if (state == null || kind == null || kind == ActionKind.WAIT) return Set.of();
+    static Set<Position> legalTargets(BattleState state, String actorId, rogueknight.action.ActionRequest.ActionKind kind) {
+        if (state == null || kind == null || kind == rogueknight.action.ActionRequest.ActionKind.WAIT) return Set.of();
         Optional<Position> from = knightPosition(state, actorId);
         if (from.isEmpty()) return Set.of();
 
@@ -63,12 +61,12 @@ public final class KnightRules {
 
     static ValidationOutcome validate(BattleState state, ActionRequest request) {
         if (request == null || request.actorId() == null || request.kind() == null) {
-            return ValidationOutcome.invalid(ActionError.INVALID_PAYLOAD);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_PAYLOAD);
         }
         Optional<PieceState> actor = state.pieceState(request.actorId());
-        if (actor.isEmpty()) return ValidationOutcome.invalid(ActionError.UNKNOWN_ACTOR);
-        if (actor.get().type() != PieceType.KNIGHT) {
-            return ValidationOutcome.invalid(ActionError.NOT_PLAYER_ACTOR);
+        if (actor.isEmpty()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.UNKNOWN_ACTOR);
+        if (actor.get().type() != rogueknight.battle.PieceState.PieceType.KNIGHT) {
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NOT_PLAYER_ACTOR);
         }
         Position from = state.positionOf(request.actorId()).orElseThrow();
 
@@ -80,95 +78,95 @@ public final class KnightRules {
             case CANNON_MOVEMENT -> validateCannonMovement(state, request, from);
             case CANNON_ATTACK -> validateCannonAttack(state, request, from);
             case DIAGONAL_SKEWER -> validateDiagonalSkewer(state, request, from);
-            case ATTACK -> ValidationOutcome.invalid(ActionError.UNSUPPORTED_ACTION); // Enemy-only kind
+            case ATTACK -> ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.UNSUPPORTED_ACTION); // Enemy-only kind
         };
     }
 
     private static ValidationOutcome validateMove(BattleState state, ActionRequest request, Position from) {
-        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS);
         Position to = request.target();
-        if (!isMoveGeometry(from, to)) return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
-        Optional<ActionError> occupied = emptyTargetError(state, to);
+        if (!isMoveGeometry(from, to)) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY);
+        Optional<rogueknight.action.ActionResult.ActionError> occupied = emptyTargetError(state, to);
         if (occupied.isPresent()) return ValidationOutcome.invalid(occupied.get());
-        return ValidationOutcome.valid(new ActionPlan(ActionKind.MOVE, request.actorId(), from, to, null));
+        return ValidationOutcome.valid(new ActionPlan(rogueknight.action.ActionRequest.ActionKind.MOVE, request.actorId(), from, to, null));
     }
 
     private static ValidationOutcome validateSword(BattleState state, ActionRequest request, Position from) {
-        return validateAdjacentEnemyTarget(state, request, from, ActionKind.SWORD, false);
+        return validateAdjacentEnemyTarget(state, request, from, rogueknight.action.ActionRequest.ActionKind.SWORD, false);
     }
 
     private static ValidationOutcome validateCapture(BattleState state, ActionRequest request, Position from) {
-        return validateAdjacentEnemyTarget(state, request, from, ActionKind.CAPTURE, true);
+        return validateAdjacentEnemyTarget(state, request, from, rogueknight.action.ActionRequest.ActionKind.CAPTURE, true);
     }
 
     private static ValidationOutcome validateAdjacentEnemyTarget(
-            BattleState state, ActionRequest request, Position from, ActionKind kind, boolean capture) {
-        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+            BattleState state, ActionRequest request, Position from, rogueknight.action.ActionRequest.ActionKind kind, boolean capture) {
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS);
         Position target = request.target();
         boolean validGeometry = capture ? isCaptureGeometry(from, target) : isSwordGeometry(from, target);
-        if (!validGeometry) return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
-        if (state.isRock(target)) return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
+        if (!validGeometry) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY);
+        if (state.isRock(target)) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_ROCK);
 
         Optional<String> targetId = state.pieceAt(target);
-        if (targetId.isEmpty()) return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
+        if (targetId.isEmpty()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NO_TARGET_PIECE);
         PieceState victim = state.pieceState(targetId.get()).orElseThrow();
-        if (victim.type() == PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
+        if (victim.type() == rogueknight.battle.PieceState.PieceType.KNIGHT) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NOT_ENEMY_TARGET);
         if (capture && victim.hp() > CAPTURE_MAX_TARGET_HP) {
-            return ValidationOutcome.invalid(ActionError.CAPTURE_TARGET_TOO_STRONG);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.CAPTURE_TARGET_TOO_STRONG);
         }
         return ValidationOutcome.valid(new ActionPlan(kind, request.actorId(), from, target, victim.id()));
     }
 
     private static ValidationOutcome validateCannonMovement(
             BattleState state, ActionRequest request, Position from) {
-        return validateCannonRay(state, request, from, EquipmentType.CANNON_MOVEMENT, true);
+        return validateCannonRay(state, request, from, rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, true);
     }
 
     private static ValidationOutcome validateCannonAttack(
             BattleState state, ActionRequest request, Position from) {
-        return validateCannonRay(state, request, from, EquipmentType.CANNON_ATTACK, false);
+        return validateCannonRay(state, request, from, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK, false);
     }
 
     private static ValidationOutcome validateCannonRay(
-            BattleState state, ActionRequest request, Position from, EquipmentType equipment, boolean allowEmpty) {
-        Optional<ActionError> equipmentError = checkEquipmentReady(state, equipment);
+            BattleState state, ActionRequest request, Position from, rogueknight.battle.EquipmentState.EquipmentType equipment, boolean allowEmpty) {
+        Optional<rogueknight.action.ActionResult.ActionError> equipmentError = checkEquipmentReady(state, equipment);
         if (equipmentError.isPresent()) return ValidationOutcome.invalid(equipmentError.get());
-        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS);
 
         Position target = request.target();
         RayScanResult scan = scanOrthogonalRay(state, from, target);
         if (!scan.orthogonal() || scan.obstaclesBeforeTarget() != 1) {
-            return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY);
         }
-        if (state.isRock(target)) return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
+        if (state.isRock(target)) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_ROCK);
 
         Optional<String> targetId = state.pieceAt(target);
         if (targetId.isEmpty()) {
-            if (!allowEmpty) return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
+            if (!allowEmpty) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NO_TARGET_PIECE);
             return ValidationOutcome.valid(new ActionPlan(
-                    ActionKind.CANNON_MOVEMENT, request.actorId(), from, target, equipment, List.of()));
+                    rogueknight.action.ActionRequest.ActionKind.CANNON_MOVEMENT, request.actorId(), from, target, equipment, List.of()));
         }
 
         PieceState victim = state.pieceState(targetId.get()).orElseThrow();
-        if (victim.type() == PieceType.KNIGHT) return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
+        if (victim.type() == rogueknight.battle.PieceState.PieceType.KNIGHT) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NOT_ENEMY_TARGET);
         if (allowEmpty && victim.hp() > CAPTURE_MAX_TARGET_HP) {
-            return ValidationOutcome.invalid(ActionError.CAPTURE_TARGET_TOO_STRONG);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.CAPTURE_TARGET_TOO_STRONG);
         }
         return ValidationOutcome.valid(new ActionPlan(
-                allowEmpty ? ActionKind.CANNON_MOVEMENT : ActionKind.CANNON_ATTACK,
+                allowEmpty ? rogueknight.action.ActionRequest.ActionKind.CANNON_MOVEMENT : rogueknight.action.ActionRequest.ActionKind.CANNON_ATTACK,
                 request.actorId(), from, target, equipment, List.of(victim.id())));
     }
 
     private static ValidationOutcome validateDiagonalSkewer(BattleState state, ActionRequest request, Position from) {
-        Optional<ActionError> eqErr = checkEquipmentReady(state, EquipmentType.DIAGONAL_SKEWER);
+        Optional<rogueknight.action.ActionResult.ActionError> eqErr = checkEquipmentReady(state, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER);
         if (eqErr.isPresent()) return ValidationOutcome.invalid(eqErr.get());
-        if (!request.targetInBounds()) return ValidationOutcome.invalid(ActionError.OUT_OF_BOUNDS);
+        if (!request.targetInBounds()) return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OUT_OF_BOUNDS);
 
         Position target = request.target();
         int dx = target.column() - from.column();
         int dy = target.row() - from.row();
         if (Math.abs(dx) != Math.abs(dy) || (Math.abs(dx) != 1 && Math.abs(dx) != 2)) {
-            return ValidationOutcome.invalid(ActionError.INVALID_GEOMETRY);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.INVALID_GEOMETRY);
         }
 
         // Skewer never moves the Knight (GDD s6) and requires at least one hit (DEC-03).
@@ -188,23 +186,23 @@ public final class KnightRules {
             Optional<String> occupantId = state.pieceAt(cur);
             if (occupantId.isPresent()) {
                 PieceState victim = state.pieceState(occupantId.get()).orElseThrow();
-                if (victim.type() == PieceType.KNIGHT) {
-                    return ValidationOutcome.invalid(ActionError.NOT_ENEMY_TARGET);
+                if (victim.type() == rogueknight.battle.PieceState.PieceType.KNIGHT) {
+                    return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NOT_ENEMY_TARGET);
                 }
                 hitIds.add(victim.id());
             }
         }
 
         if (!traversed.contains(target)) {
-            return ValidationOutcome.invalid(ActionError.OCCUPIED_BY_ROCK);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_ROCK);
         }
         if (!ALLOW_EMPTY_SKEWER && hitIds.isEmpty()) {
-            return ValidationOutcome.invalid(ActionError.NO_TARGET_PIECE);
+            return ValidationOutcome.invalid(rogueknight.action.ActionResult.ActionError.NO_TARGET_PIECE);
         }
 
         return ValidationOutcome.valid(new ActionPlan(
-            ActionKind.DIAGONAL_SKEWER, request.actorId(), from, target,
-            EquipmentType.DIAGONAL_SKEWER, hitIds
+            rogueknight.action.ActionRequest.ActionKind.DIAGONAL_SKEWER, request.actorId(), from, target,
+            rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER, hitIds
         ));
     }
 
@@ -233,26 +231,26 @@ public final class KnightRules {
         return new RayScanResult(true, obstaclesBefore);
     }
 
-    private static Optional<ActionError> checkEquipmentReady(BattleState state, EquipmentType type) {
+    private static Optional<rogueknight.action.ActionResult.ActionError> checkEquipmentReady(BattleState state, rogueknight.battle.EquipmentState.EquipmentType type) {
         if (!state.inventory().contains(type)) {
-            return Optional.of(ActionError.EQUIPMENT_NOT_OWNED);
+            return Optional.of(rogueknight.action.ActionResult.ActionError.EQUIPMENT_NOT_OWNED);
         }
         if (state.inventory().chargesOf(type) <= 0) {
-            return Optional.of(ActionError.NO_EQUIPMENT_CHARGES);
+            return Optional.of(rogueknight.action.ActionResult.ActionError.NO_EQUIPMENT_CHARGES);
         }
         return Optional.empty();
     }
 
-    private static Optional<ActionError> emptyTargetError(BattleState state, Position target) {
-        if (state.isRock(target)) return Optional.of(ActionError.OCCUPIED_BY_ROCK);
-        if (state.pieceAt(target).isPresent()) return Optional.of(ActionError.OCCUPIED_BY_PIECE);
+    private static Optional<rogueknight.action.ActionResult.ActionError> emptyTargetError(BattleState state, Position target) {
+        if (state.isRock(target)) return Optional.of(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_ROCK);
+        if (state.pieceAt(target).isPresent()) return Optional.of(rogueknight.action.ActionResult.ActionError.OCCUPIED_BY_PIECE);
         return Optional.empty();
     }
 
     private static Optional<Position> knightPosition(BattleState state, String actorId) {
         if (actorId == null) return Optional.empty();
         return state.pieceState(actorId)
-                .filter(piece -> piece.type() == PieceType.KNIGHT)
+                .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.KNIGHT)
                 .flatMap(piece -> state.positionOf(actorId));
     }
 }

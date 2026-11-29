@@ -32,22 +32,22 @@ class EnemyTurnRunnerTest {
 
     private static BattleState battle(int knightHp) {
         BattleState state = new BattleState(Set.of(at("b6")),
-                Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.CANNON_ATTACK));
-        state.addPiece(new PieceState(KNIGHT, PieceType.KNIGHT, knightHp, 0, 0, 0), at("d4"));
-        state.addPiece(new PieceState("KG", PieceType.KING, 5, 5, 5, 9), at("h8"));
+                Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
+        state.addPiece(new PieceState(KNIGHT, rogueknight.battle.PieceState.PieceType.KNIGHT, knightHp, 0, 0, 0), at("d4"));
+        state.addPiece(new PieceState("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 9), at("h8"));
         return state;
     }
 
     private static PieceState rook(String id, int nextTurn, int spawnOrder) {
-        return new PieceState(id, PieceType.ROOK, 2, 3, nextTurn, spawnOrder);
+        return new PieceState(id, rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, nextTurn, spawnOrder);
     }
 
     private static PieceState bishop(String id, int nextTurn, int spawnOrder) {
-        return new PieceState(id, PieceType.BISHOP, 2, 3, nextTurn, spawnOrder);
+        return new PieceState(id, rogueknight.battle.PieceState.PieceType.BISHOP, 2, 3, nextTurn, spawnOrder);
     }
 
     private static PieceState pawn(String id, int nextTurn, int spawnOrder) {
-        return new PieceState(id, PieceType.PAWN, 1, 2, nextTurn, spawnOrder);
+        return new PieceState(id, rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, nextTurn, spawnOrder);
     }
 
     /** Stub: attack the Knight when the shared rules allow it, otherwise skip. Records what each Enemy saw. */
@@ -56,9 +56,9 @@ class EnemyTurnRunnerTest {
             int knightHp = view.pieceState(KNIGHT).map(PieceState::hp).orElse(0);
             trace.add(enemyId + "@" + view.globalTurn() + ":hp=" + knightHp);
             if (EnemyRules.canAttackKnight(view, enemyId)) {
-                return EnemyDecision.act(ActionRequest.attack(enemyId, EnemyRules.knightPosition(view).orElseThrow()));
+                return rogueknight.action.EnemyPolicy.EnemyDecision.act(ActionRequest.attack(enemyId, EnemyRules.knightPosition(view).orElseThrow()));
             }
-            return EnemyDecision.skip("STUB");
+            return rogueknight.action.EnemyPolicy.EnemyDecision.skip("STUB");
         };
     }
 
@@ -66,7 +66,7 @@ class EnemyTurnRunnerTest {
     private static EnemyPolicy fixed(ActionRequest request, List<String> trace) {
         return (view, enemyId) -> {
             trace.add(enemyId);
-            return EnemyDecision.act(request);
+            return rogueknight.action.EnemyPolicy.EnemyDecision.act(request);
         };
     }
 
@@ -78,9 +78,9 @@ class EnemyTurnRunnerTest {
     void playerKillingKingWinsWithoutTurnAdvanceOrEnemyQueue() {
         List<String> trace = new ArrayList<>();
         BattleState state = new BattleState(Set.of(),
-                Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.CANNON_ATTACK));
-        state.addPiece(new PieceState(KNIGHT, PieceType.KNIGHT, 5, 0, 0, 0), at("d4"));
-        state.addPiece(new PieceState("KG", PieceType.KING, 1, 5, 2, 1), at("e5"));
+                Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
+        state.addPiece(new PieceState(KNIGHT, rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0), at("d4"));
+        state.addPiece(new PieceState("KG", rogueknight.battle.PieceState.PieceType.KING, 1, 5, 2, 1), at("e5"));
         state.addPiece(rook("R", 2, 2), at("d5"));
         BattleController controller = new BattleController(state, attackOrSkip(trace));
 
@@ -88,29 +88,29 @@ class EnemyTurnRunnerTest {
 
         assertTrue(result.accepted());
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.SWORD, KNIGHT),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.SWORD, KNIGHT),
                 new BattleEvent.PieceDamaged("KG", 1, 0),
                 new BattleEvent.PieceRemoved("KG", at("e5")),
-                new BattleEvent.BattleEnded(BattleResult.VICTORY)), result.events());
+                new BattleEvent.BattleEnded(rogueknight.battle.BattleSnapshot.BattleResult.VICTORY)), result.events());
         assertEquals(1, result.after().globalTurn());
-        assertEquals(BattleResult.VICTORY, result.after().result());
-        assertEquals(BattlePhase.FINISHED, result.after().phase());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.VICTORY, result.after().result());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattlePhase.FINISHED, result.after().phase());
         assertTrue(trace.isEmpty(), "no Enemy may act after the Player ends the battle");
 
         ActionResult late = controller.submit(ActionRequest.waitAction(KNIGHT));
         assertFalse(late.accepted());
-        assertEquals(ActionError.BATTLE_FINISHED, late.error());
+        assertEquals(rogueknight.action.ActionResult.ActionError.BATTLE_FINISHED, late.error());
     }
 
     @Test
     void playerKillingLastNonKingEnemyWins() {
         BattleState state = battle(5);
-        state.addPiece(new PieceState("R", PieceType.ROOK, 1, 3, 2, 1), at("e5"));
+        state.addPiece(new PieceState("R", rogueknight.battle.PieceState.PieceType.ROOK, 1, 3, 2, 1), at("e5"));
         BattleController controller = new BattleController(state, attackOrSkip(new ArrayList<>()));
 
         ActionResult result = controller.submit(ActionRequest.sword(KNIGHT, at("e5")));
 
-        assertEquals(BattleResult.VICTORY, result.after().result());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.VICTORY, result.after().result());
         assertEquals(1, result.after().globalTurn());
         assertEquals(0, count(result.events(), BattleEvent.TurnAdvanced.class));
     }
@@ -130,18 +130,18 @@ class EnemyTurnRunnerTest {
         // Pawn a7 faces SOUTH (a6, b6): the Knight is outside its cone, so the stub skips it.
         assertEquals(List.of("P@2:hp=5", "R@2:hp=5", "B@2:hp=4"), trace, "Bishop must see the Rook's damage");
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.WAIT, KNIGHT),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.WAIT, KNIGHT),
                 new BattleEvent.TurnAdvanced(1, 2),
                 new BattleEvent.ActorActivated("P", at("a7"), 2),
                 new BattleEvent.ActorActivated("R", at("d5"), 2),
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "R"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "R"),
                 new BattleEvent.PieceDamaged(KNIGHT, 1, 4),
                 new BattleEvent.ActorActivated("B", at("e5"), 2),
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "B"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "B"),
                 new BattleEvent.PieceDamaged(KNIGHT, 1, 3)), result.events());
         BattleSnapshot after = result.after();
         assertEquals(2, after.globalTurn());
-        assertEquals(BattlePhase.PLAYER_SELECT, after.phase());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT, after.phase());
         assertEquals(3, after.pieceById(KNIGHT).orElseThrow().hp());
         assertEquals(4, after.pieceById("P").orElseThrow().nextActivationTurn());
         assertEquals(5, after.pieceById("R").orElseThrow().nextActivationTurn());
@@ -162,16 +162,16 @@ class EnemyTurnRunnerTest {
         assertEquals(List.of("R@2:hp=1"), trace, "Bishop must not act after Defeat");
         List<BattleEvent> events = result.events();
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "R"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "R"),
                 new BattleEvent.PieceDamaged(KNIGHT, 1, 0),
                 new BattleEvent.PieceRemoved(KNIGHT, at("d4")),
-                new BattleEvent.BattleEnded(BattleResult.DEFEAT)), events.subList(events.size() - 4, events.size()));
+                new BattleEvent.BattleEnded(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT)), events.subList(events.size() - 4, events.size()));
         assertEquals(1, count(events, BattleEvent.BattleEnded.class));
-        assertEquals(BattleResult.DEFEAT, result.after().result());
-        assertEquals(BattlePhase.FINISHED, result.after().phase());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT, result.after().result());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattlePhase.FINISHED, result.after().phase());
         assertEquals(2, result.after().globalTurn());
         assertEquals(2, result.after().pieceById("B").orElseThrow().nextActivationTurn());
-        assertEquals(ActionError.BATTLE_FINISHED, controller.submit(ActionRequest.waitAction(KNIGHT)).error());
+        assertEquals(rogueknight.action.ActionResult.ActionError.BATTLE_FINISHED, controller.submit(ActionRequest.waitAction(KNIGHT)).error());
     }
 
     @Test
@@ -185,7 +185,7 @@ class EnemyTurnRunnerTest {
         ActionResult turn2 = controller.submit(ActionRequest.waitAction(KNIGHT));
 
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.WAIT, KNIGHT),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.WAIT, KNIGHT),
                 new BattleEvent.TurnAdvanced(1, 2),
                 new BattleEvent.ActorActivated("R", at("a8"), 2)), turn2.events());
         assertEquals(before.pieceById("R").orElseThrow().position(), turn2.after().pieceById("R").orElseThrow().position());
@@ -226,12 +226,12 @@ class EnemyTurnRunnerTest {
 
         assertEquals(List.of("R"), trace, "post-Move Attack is decided by the runner, not by a second choose()");
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.WAIT, KNIGHT),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.WAIT, KNIGHT),
                 new BattleEvent.TurnAdvanced(1, 2),
                 new BattleEvent.ActorActivated("R", at("a5"), 2),
-                new BattleEvent.ActionPerformed(ActionKind.MOVE, "R"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "R"),
                 new BattleEvent.PieceMoved("R", at("a5"), at("d5")),
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "R"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "R"),
                 new BattleEvent.PieceDamaged(KNIGHT, 1, 4)), result.events());
         assertEquals(1, count(result.events(), BattleEvent.TurnAdvanced.class));
         assertEquals(2, result.after().globalTurn());
@@ -248,7 +248,7 @@ class EnemyTurnRunnerTest {
 
         assertEquals(new BattleEvent.PieceMoved("R", at("a5"), at("b5")), result.events().get(result.events().size() - 1));
         assertEquals(0, result.events().stream()
-                .filter(e -> e.equals(new BattleEvent.ActionPerformed(ActionKind.ATTACK, "R"))).count());
+                .filter(e -> e.equals(new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "R"))).count());
         assertEquals(5, result.after().pieceById(KNIGHT).orElseThrow().hp());
     }
 
@@ -285,9 +285,9 @@ class EnemyTurnRunnerTest {
         // Pawn c2 steps to c1 and promotes inside the Move (ActionResolver). The new Queen on c1 is diagonal-adjacent
         // to the Knight on d2, but the activation started as a Pawn, so no post-Move Attack (R-P05).
         BattleState state = new BattleState(Set.of(),
-                Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.CANNON_ATTACK));
-        state.addPiece(new PieceState(KNIGHT, PieceType.KNIGHT, 5, 0, 0, 0), at("d2"));
-        state.addPiece(new PieceState("KG", PieceType.KING, 5, 5, 5, 9), at("h8"));
+                Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
+        state.addPiece(new PieceState(KNIGHT, rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0), at("d2"));
+        state.addPiece(new PieceState("KG", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 9), at("h8"));
         state.addPiece(rook("R", 9, 1), at("a8"));
         state.addPiece(pawn("P", 2, 2), at("c2"));
         BattleController controller = new BattleController(state,
@@ -296,14 +296,14 @@ class EnemyTurnRunnerTest {
         ActionResult result = controller.submit(ActionRequest.waitAction(KNIGHT));
 
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.WAIT, KNIGHT),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.WAIT, KNIGHT),
                 new BattleEvent.TurnAdvanced(1, 2),
                 new BattleEvent.ActorActivated("P", at("c2"), 2),
-                new BattleEvent.ActionPerformed(ActionKind.MOVE, "P"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "P"),
                 new BattleEvent.PieceMoved("P", at("c2"), at("c1")),
-                new BattleEvent.PiecePromoted("P", PieceType.PAWN, PieceType.QUEEN, at("c1"))), result.events());
+                new BattleEvent.PiecePromoted("P", rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, at("c1"))), result.events());
         BattleSnapshot.PieceView queen = result.after().pieceById("P").orElseThrow();
-        assertEquals(PieceType.QUEEN, queen.type());
+        assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, queen.type());
         assertEquals(7, queen.nextActivationTurn(), "T+5 from turn 2 must not get +cycle on top");
         assertEquals(5, result.after().pieceById(KNIGHT).orElseThrow().hp(), "no Queen Attack in the promotion activation");
     }
@@ -321,11 +321,11 @@ class EnemyTurnRunnerTest {
         assertEquals(List.of("P@2:hp=1"), trace, "Rook must not act after the Pawn ended the battle");
         List<BattleEvent> events = result.events();
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "P"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "P"),
                 new BattleEvent.PieceDamaged(KNIGHT, 1, 0),
                 new BattleEvent.PieceRemoved(KNIGHT, at("d4")),
-                new BattleEvent.BattleEnded(BattleResult.DEFEAT)), events.subList(events.size() - 4, events.size()));
-        assertEquals(BattleResult.DEFEAT, result.after().result());
+                new BattleEvent.BattleEnded(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT)), events.subList(events.size() - 4, events.size()));
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT, result.after().result());
     }
 
 }

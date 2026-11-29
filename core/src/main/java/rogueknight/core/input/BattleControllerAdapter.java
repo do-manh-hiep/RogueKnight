@@ -1,16 +1,15 @@
 package rogueknight.core.input;
 
-import rogueknight.action.ActionKind;
+import rogueknight.action.ActionRequest.ActionKind;
 import rogueknight.action.ActionRequest;
 import rogueknight.action.ActionResult;
 import rogueknight.battle.BattleController;
 import rogueknight.action.BattleEvent;
 import rogueknight.battle.BattleSnapshot;
 import rogueknight.battle.EquipmentState;
-import rogueknight.battle.EquipmentType;
+import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.board.Position;
 import rogueknight.core.view.BattleViewSnapshot;
-import rogueknight.core.view.PresentationPiece;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -57,8 +56,8 @@ public final class BattleControllerAdapter implements BattleControllerPort {
 
         Set<Position> positions = new HashSet<>();
         if (mode == ActionMode.MOVE) {
-            positions.addAll(controller.legalTargets(actorId, ActionKind.MOVE));
-            for (Position position : controller.legalTargets(actorId, ActionKind.SWORD)) {
+            positions.addAll(controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.MOVE));
+            for (Position position : controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.SWORD)) {
                 positions.add(position);
             }
         } else {
@@ -77,8 +76,8 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         if (target == null) return UiActionResult.rejected("OUT_OF_BOUNDS", before);
 
         // Default Move/Attack mode interprets an occupied enemy square as a Sword Attack.
-        ActionKind kind = mode == ActionMode.MOVE && before.hasEnemyAt(target)
-            ? ActionKind.SWORD
+        rogueknight.action.ActionRequest.ActionKind kind = mode == ActionMode.MOVE && before.hasEnemyAt(target)
+            ? rogueknight.action.ActionRequest.ActionKind.SWORD
             : toKind(mode);
         ActionResult result = controller.submit(
             new ActionRequest(actorId, kind, target.column(), target.row())
@@ -108,7 +107,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         }
     }
 
-    private static ActionMode toMode(EquipmentType type) {
+    private static ActionMode toMode(rogueknight.battle.EquipmentState.EquipmentType type) {
         return switch (type) {
             case CANNON_MOVEMENT -> ActionMode.CANNON_MOVEMENT;
             case CANNON_ATTACK -> ActionMode.CANNON_ATTACK;
@@ -116,13 +115,13 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         };
     }
 
-    private static ActionKind toKind(ActionMode mode) {
+    private static rogueknight.action.ActionRequest.ActionKind toKind(ActionMode mode) {
         return switch (mode) {
-            case WAIT -> ActionKind.WAIT;
-            case MOVE -> ActionKind.MOVE;
-            case CANNON_MOVEMENT -> ActionKind.CANNON_MOVEMENT;
-            case CANNON_ATTACK -> ActionKind.CANNON_ATTACK;
-            case DIAGONAL_SKEWER -> ActionKind.DIAGONAL_SKEWER;
+            case WAIT -> rogueknight.action.ActionRequest.ActionKind.WAIT;
+            case MOVE -> rogueknight.action.ActionRequest.ActionKind.MOVE;
+            case CANNON_MOVEMENT -> rogueknight.action.ActionRequest.ActionKind.CANNON_MOVEMENT;
+            case CANNON_ATTACK -> rogueknight.action.ActionRequest.ActionKind.CANNON_ATTACK;
+            case DIAGONAL_SKEWER -> rogueknight.action.ActionRequest.ActionKind.DIAGONAL_SKEWER;
         };
     }
 
@@ -143,10 +142,10 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         Set<Position> rocks = new HashSet<>();
         for (Position rock : snapshot.rocks()) rocks.add(rock);
 
-        Map<String, PresentationPiece> piecesById = new HashMap<>();
+        Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> piecesById = new HashMap<>();
         for (BattleSnapshot.PieceView piece : snapshot.pieces()) {
             Position position = piece.position();
-            piecesById.put(piece.id(), new PresentationPiece(
+            piecesById.put(piece.id(), new rogueknight.core.view.BattleViewSnapshot.PresentationPiece(
                 piece.id(), piece.type(), piece.hp(), position
             ));
         }

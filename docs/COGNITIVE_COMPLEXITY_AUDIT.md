@@ -467,3 +467,23 @@ At the new head, the recursive Git tree contains 130 tracked files: 59 productio
 ### Verification boundary
 
 The changes were reviewed against the current source and test contents through repository Git objects. The assistant did not run Gradle or desktop smoke tests. Run the sync and verification commands from the task closeout response before treating the branch as verified.
+
+
+## 19. Mandatory file-count consolidation — production pass
+
+This section supersedes the earlier section 18 inventory and the earlier decision not to consolidate production files. The explicit acceptance thresholds are 35–40 production Java files and 20–22 test Java files.
+
+### Production consolidation
+- Nested action vocabulary under its owning contracts: `ActionRequest.ActionKind`, `ActionResult.ActionError`, and `EnemyPolicy.EnemyDecision`.
+- Nested battle value enums under state/snapshot owners: `BattleSnapshot.BattlePhase/BattleResult`, `PieceState.PieceType/Direction`, and `EquipmentState.EquipmentType`.
+- Grouped balance/map JSON record types under `BalanceData` and `MapData`.
+- Moved package-private `ActionPlan` and `ValidationOutcome` declarations into `ActionResolver.java`; both remain package-private and keep their validated-plan/result contracts.
+- Moved map/balance validation into their respective loader-owned nested validators and folded the shared JSON read boundary into the data loader. The same decoding and validation error boundary is retained.
+- Nested the Pawn-specific strategy under `EnemyAI`, the hypothetical read-only view under `GenericEnemyPolicy`, and presentation-piece value under `BattleViewSnapshot`.
+- Kept the Strategy implementations distinct, the mutable BattleState/Board ownership split intact, and Controller/Resolver/Scheduler/EnemyTurnRunner responsibilities separate.
+
+### Production inventory after this pass
+- 40 production Java files.
+- 31 test Java files before the second commit's test-suite consolidation.
+- 40 non-Java tracked files.
+- Production count target is met. Test count target remains to be completed in commit 2.

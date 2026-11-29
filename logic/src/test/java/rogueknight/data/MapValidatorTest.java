@@ -2,8 +2,6 @@ package rogueknight.data;
 
 import org.junit.jupiter.api.Test;
 import rogueknight.data.dto.MapData;
-import rogueknight.data.dto.PositionData;
-import rogueknight.data.dto.PieceData;
 
 
 import java.util.List;
@@ -16,7 +14,7 @@ class MapValidatorTest {
 
     @Test
     void rejectsNullMapAndMissingDimensions() {
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
         assertTrue(assertThrows(IllegalArgumentException.class, () -> validator.validate(null))
                 .getMessage().contains("MapData is null"));
         assertTrue(assertThrows(IllegalArgumentException.class,
@@ -26,7 +24,7 @@ class MapValidatorTest {
 
     @Test
     void rejectsMissingCollectionsAndNullEntries() {
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
         assertTrue(assertThrows(IllegalArgumentException.class,
                 () -> validator.validate(new MapData(8, 8, null, List.of())))
                 .getMessage().contains("rocks, pieces"));
@@ -41,14 +39,14 @@ class MapValidatorTest {
 
     @Test
     void rejectsNullCoordinatesAndBlankIds() {
-        MapValidator validator = new MapValidator();
-        MapData missingCoordinate = new MapData(8, 8, List.of(new PositionData(null, 2)), List.of());
+        MapLoader.Validator validator = new MapLoader.Validator();
+        MapData missingCoordinate = new MapData(8, 8, List.of(new rogueknight.data.dto.MapData.PositionData(null, 2)), List.of());
         assertTrue(assertThrows(IllegalArgumentException.class,
                 () -> validator.validate(missingCoordinate))
                 .getMessage().contains("thieu column, row"));
 
         MapData blankId = new MapData(8, 8, List.of(),
-                List.of(new PieceData(" ", "PAWN", 2, 3, 1)));
+                List.of(new rogueknight.data.dto.MapData.PieceData(" ", "PAWN", 2, 3, 1)));
         assertTrue(assertThrows(IllegalArgumentException.class,
                 () -> validator.validate(blankId))
                 .getMessage().contains("id không rỗng"));
@@ -57,19 +55,19 @@ class MapValidatorTest {
     @Test
     void rejectsNullPieceType() {
         MapData map = new MapData(8, 8, List.of(),
-                List.of(new PieceData("pawn-1", null, 2, 3, 1)));
+                List.of(new rogueknight.data.dto.MapData.PieceData("pawn-1", null, 2, 3, 1)));
         assertTrue(assertThrows(IllegalArgumentException.class,
-                () -> new MapValidator().validate(map))
+                () -> new MapLoader.Validator().validate(map))
                 .getMessage().contains("type không hợp lệ: null"));
     }
 
     @Test
     void acceptsEightByEightBoard() {
         MapData map = new MapData(8, 8, List.of(), List.of(                       
-                new PieceData("knight", "KNIGHT", 3, 0, 0),
-                new PieceData("king-1", "KING", 3, 7, 1)
+                new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 3, 0, 0),
+                new rogueknight.data.dto.MapData.PieceData("king-1", "KING", 3, 7, 1)
         ));
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         assertDoesNotThrow(() -> validator.validate(map));
     }
@@ -77,7 +75,7 @@ class MapValidatorTest {
     @Test
     void rejectsNineByEightBoard() {
         MapData map = new MapData(9, 8, List.of(), List.of());
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         IllegalArgumentException error = assertThrows(
                 IllegalArgumentException.class,
@@ -89,18 +87,18 @@ class MapValidatorTest {
 
     @Test 
     void acceptRock(){
-        MapData map = new MapData(8,8, List.of(new PositionData(7,0)), List.of(                      
-                new PieceData("knight", "KNIGHT", 3, 0, 0),
-                new PieceData("king-1", "KING", 3, 7, 1)
+        MapData map = new MapData(8,8, List.of(new rogueknight.data.dto.MapData.PositionData(7,0)), List.of(                      
+                new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 3, 0, 0),
+                new rogueknight.data.dto.MapData.PieceData("king-1", "KING", 3, 7, 1)
         ));
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
         assertDoesNotThrow(()-> validator.validate(map));
     }
 
     @Test 
     void rejectRock(){
-        MapData map = new MapData(8, 8, List.of(new PositionData(8,0)), List.of());
-        MapValidator validator = new MapValidator();
+        MapData map = new MapData(8, 8, List.of(new rogueknight.data.dto.MapData.PositionData(8,0)), List.of());
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
@@ -117,11 +115,11 @@ class MapValidatorTest {
     void rejectsPieceOnRock() {
         MapData map = new MapData(
             8, 8,
-            List.of(new PositionData(2,3)),
-            List.of(new PieceData("knight", "KNIGHT", 2, 3, 0))
+            List.of(new rogueknight.data.dto.MapData.PositionData(2,3)),
+            List.of(new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 2, 3, 0))
         );
 
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
@@ -140,12 +138,12 @@ class MapValidatorTest {
             8, 8,
             List.of(),
             List.of(
-                new PieceData("pawn-1","PAWN", 2, 3, 1),
-                new PieceData("pawn-1", "PAWN", 1, 2, 2)
+                new rogueknight.data.dto.MapData.PieceData("pawn-1","PAWN", 2, 3, 1),
+                new rogueknight.data.dto.MapData.PieceData("pawn-1", "PAWN", 1, 2, 2)
             )
         );
 
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
@@ -164,11 +162,11 @@ class MapValidatorTest {
             8, 8,
             List.of(),
             List.of(
-                new PieceData("pawn-1","PAWNN", 2, 3, 1)
+                new rogueknight.data.dto.MapData.PieceData("pawn-1","PAWNN", 2, 3, 1)
             )
         );
 
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
@@ -186,10 +184,10 @@ class MapValidatorTest {
         MapData map = new MapData(
                 8, 8,
                 List.of(),
-                List.of(new PieceData("knight", "KNIGHT", 3, 0, null))
+                List.of(new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 3, 0, null))
         );
 
-        MapValidator validator = new MapValidator();
+        MapLoader.Validator validator = new MapLoader.Validator();
 
         IllegalArgumentException error = assertThrows(
                 IllegalArgumentException.class,
@@ -207,12 +205,12 @@ class MapValidatorTest {
         MapData map = new MapData(
                 8, 8,
                 List.of(),
-                List.of(new PieceData("king-1", "KING", 3, 7, 1))
+                List.of(new rogueknight.data.dto.MapData.PieceData("king-1", "KING", 3, 7, 1))
         );
 
         IllegalArgumentException error = assertThrows(
                 IllegalArgumentException.class,
-                () -> new MapValidator().validate(map)
+                () -> new MapLoader.Validator().validate(map)
         );
 
         assertTrue(
@@ -226,12 +224,12 @@ class MapValidatorTest {
         MapData map = new MapData(
                 8, 8,
                 List.of(),
-                List.of(new PieceData("knight", "KNIGHT", 3, 0, 0))
+                List.of(new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 3, 0, 0))
         );
 
         IllegalArgumentException error = assertThrows(
                 IllegalArgumentException.class,
-                () -> new MapValidator().validate(map)
+                () -> new MapLoader.Validator().validate(map)
         );
 
         assertTrue(
@@ -247,14 +245,14 @@ class MapValidatorTest {
             8,
             List.of(),
             List.of(
-                new PieceData("hero", "KNIGHT", 3, 0, 0),
-                new PieceData("king-1", "KING", 3, 7, 1)
+                new rogueknight.data.dto.MapData.PieceData("hero", "KNIGHT", 3, 0, 0),
+                new rogueknight.data.dto.MapData.PieceData("king-1", "KING", 3, 7, 1)
             )
         );
 
         assertThrows(
             IllegalArgumentException.class,
-            () -> new MapValidator().validate(map)
+            () -> new MapLoader.Validator().validate(map)
         );
     }
 
@@ -265,14 +263,14 @@ class MapValidatorTest {
             8,
             List.of(),
             List.of(
-                new PieceData("knight", "PAWN", 3, 0, 0),
-                new PieceData("king-1", "KING", 3, 7, 1)
+                new rogueknight.data.dto.MapData.PieceData("knight", "PAWN", 3, 0, 0),
+                new rogueknight.data.dto.MapData.PieceData("king-1", "KING", 3, 7, 1)
             )
         );
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
-            () -> new MapValidator().validate(map)
+            () -> new MapLoader.Validator().validate(map)
         );
 
         org.junit.jupiter.api.Assertions.assertTrue(

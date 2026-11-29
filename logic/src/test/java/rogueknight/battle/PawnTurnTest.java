@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import rogueknight.action.ActionKind;
 import rogueknight.action.ActionRequest;
 import rogueknight.action.ActionResult;
 import rogueknight.action.BattleEvent;
@@ -33,14 +32,14 @@ class PawnTurnTest {
 
     private static BattleState battle(Set<Position> rocks, Position knight, int knightHp) {
         BattleState state = new BattleState(rocks,
-                Inventory.initial(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER));
-        state.addPiece(new PieceState("knight", PieceType.KNIGHT, knightHp, 0, 0, 0), knight);
-        state.addPiece(new PieceState("king-1", PieceType.KING, 5, 5, 99, 9), at("h8"));
+                Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER));
+        state.addPiece(new PieceState("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, knightHp, 0, 0, 0), knight);
+        state.addPiece(new PieceState("king-1", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 99, 9), at("h8"));
         return state;
     }
 
-    private static PieceState pawn(String id, Direction facing, int nextTurn, int spawnOrder) {
-        return new PieceState(id, PieceType.PAWN, 1, 2, nextTurn, spawnOrder, facing);
+    private static PieceState pawn(String id, rogueknight.battle.PieceState.Direction facing, int nextTurn, int spawnOrder) {
+        return new PieceState(id, rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, nextTurn, spawnOrder, facing);
     }
 
     private static BattleController controller(BattleState state) {
@@ -56,32 +55,32 @@ class PawnTurnTest {
     @Test
     void pawnStepsStraightSouthAndSchedulesItsNextCycle() {
         BattleState state = battle(Set.of(), at("d1"), 5);
-        state.addPiece(pawn("pawn-1", Direction.SOUTH, 2, 1), at("d7"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.SOUTH, 2, 1), at("d7"));
 
         ActionResult result = waitOneTurn(controller(state));
 
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.WAIT, "knight"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.WAIT, "knight"),
                 new BattleEvent.TurnAdvanced(1, 2),
                 new BattleEvent.ActorActivated("pawn-1", at("d7"), 2),
-                new BattleEvent.ActionPerformed(ActionKind.MOVE, "pawn-1"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "pawn-1"),
                 new BattleEvent.PieceMoved("pawn-1", at("d7"), at("d6"))), result.events());
         BattleSnapshot.PieceView pawn = result.after().pieceById("pawn-1").orElseThrow();
         assertEquals(4, pawn.nextActivationTurn());
-        assertEquals(Direction.SOUTH, pawn.currentDirection());
+        assertEquals(rogueknight.battle.PieceState.Direction.SOUTH, pawn.currentDirection());
     }
 
     @Test
     void pawnAttacksKnightInsideItsConeWithoutMoving() {
         BattleState state = battle(Set.of(), at("d2"), 5);
-        state.addPiece(pawn("pawn-1", Direction.SOUTH, 2, 1), at("d3"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.SOUTH, 2, 1), at("d3"));
 
         ActionResult result = waitOneTurn(controller(state));
 
         List<BattleEvent> events = result.events();
         assertEquals(List.of(
                 new BattleEvent.ActorActivated("pawn-1", at("d3"), 2),
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "pawn-1"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "pawn-1"),
                 new BattleEvent.PieceDamaged("knight", 1, 4)), events.subList(2, events.size()));
         BattleSnapshot.PieceView pawn = result.after().pieceById("pawn-1").orElseThrow();
         assertEquals(at("d3"), pawn.position());
@@ -92,7 +91,7 @@ class PawnTurnTest {
     void pawnDoesNotAttackAfterMovingIntoRange() {
         // FX-10: Pawn d7 -> d6; its new cone (d5, c5, e5) holds the Knight on c5, but no Attack after Move.
         BattleState state = battle(Set.of(), at("c5"), 5);
-        state.addPiece(pawn("pawn-1", Direction.SOUTH, 2, 1), at("d7"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.SOUTH, 2, 1), at("d7"));
 
         ActionResult result = waitOneTurn(controller(state));
 
@@ -107,13 +106,13 @@ class PawnTurnTest {
         // R-P06: d4 is on a shortest path but holds the Knight, so the first step is c4 or e4 (3 steps each);
         // without a straight SOUTH step the column/row tie-break picks c4.
         BattleState state = battle(Set.of(), at("d4"), 5);
-        state.addPiece(pawn("pawn-1", Direction.EAST, 2, 1), at("d5"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.EAST, 2, 1), at("d5"));
 
         ActionResult result = waitOneTurn(controller(state));
 
         BattleSnapshot.PieceView pawn = result.after().pieceById("pawn-1").orElseThrow();
         assertEquals(at("c4"), pawn.position());
-        assertEquals(Direction.SOUTH_WEST, pawn.currentDirection());
+        assertEquals(rogueknight.battle.PieceState.Direction.SOUTH_WEST, pawn.currentDirection());
         assertEquals(5, result.after().pieceById("knight").orElseThrow().hp());
     }
 
@@ -122,7 +121,7 @@ class PawnTurnTest {
         // IT-05 / FX-12: Pawn a2 -> a1 at Turn 6 becomes a Queen (same ID, HP 2, cycle 4, next 11). The Queen on a1
         // is next to the Knight on b2 but does not attack in the promotion activation, nor on 7..10.
         BattleState state = battle(Set.of(), at("b2"), 5);
-        state.addPiece(pawn("pawn-1", Direction.SOUTH, 6, 1), at("a2"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.SOUTH, 6, 1), at("a2"));
         for (int turn = 1; turn < 5; turn++) state.advanceTurn(); // fixture starts at Turn 5
         BattleController controller = controller(state);
 
@@ -130,12 +129,12 @@ class PawnTurnTest {
 
         assertEquals(List.of(
                 new BattleEvent.ActorActivated("pawn-1", at("a2"), 6),
-                new BattleEvent.ActionPerformed(ActionKind.MOVE, "pawn-1"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "pawn-1"),
                 new BattleEvent.PieceMoved("pawn-1", at("a2"), at("a1")),
-                new BattleEvent.PiecePromoted("pawn-1", PieceType.PAWN, PieceType.QUEEN, at("a1"))),
+                new BattleEvent.PiecePromoted("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, at("a1"))),
                 turn6.events().subList(2, turn6.events().size()));
         BattleSnapshot.PieceView queen = turn6.after().pieceById("pawn-1").orElseThrow();
-        assertEquals(PieceType.QUEEN, queen.type());
+        assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, queen.type());
         assertEquals(2, queen.hp());
         assertEquals(4, queen.cycle());
         assertEquals(11, queen.nextActivationTurn());
@@ -158,33 +157,33 @@ class PawnTurnTest {
     @Test
     void pawnAttackKillingTheKnightIsDefeatAndLaterEnemiesDoNotAct() {
         BattleState state = battle(Set.of(), at("d2"), 1);
-        state.addPiece(pawn("pawn-1", Direction.SOUTH, 2, 1), at("d3"));
-        state.addPiece(pawn("pawn-2", Direction.SOUTH, 2, 2), at("e7"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.SOUTH, 2, 1), at("d3"));
+        state.addPiece(pawn("pawn-2", rogueknight.battle.PieceState.Direction.SOUTH, 2, 2), at("e7"));
 
         ActionResult result = waitOneTurn(controller(state));
 
         List<BattleEvent> events = result.events();
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.ATTACK, "pawn-1"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.ATTACK, "pawn-1"),
                 new BattleEvent.PieceDamaged("knight", 1, 0),
                 new BattleEvent.PieceRemoved("knight", at("d2")),
-                new BattleEvent.BattleEnded(BattleResult.DEFEAT)), events.subList(events.size() - 4, events.size()));
+                new BattleEvent.BattleEnded(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT)), events.subList(events.size() - 4, events.size()));
         assertTrue(activationTurns(result, "pawn-2").isEmpty());
         BattleSnapshot after = result.after();
-        assertEquals(BattleResult.DEFEAT, after.result());
-        assertEquals(BattlePhase.FINISHED, after.phase());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT, after.result());
+        assertEquals(rogueknight.battle.BattleSnapshot.BattlePhase.FINISHED, after.phase());
         assertEquals(at("e7"), after.pieceById("pawn-2").orElseThrow().position());
     }
 
     @Test
     void trappedPawnSkipsItsActivationButTheScheduleStillAdvances() {
         BattleState state = battle(Set.of(at("a8"), at("b8"), at("b7"), at("b6"), at("a6")), at("h1"), 5);
-        state.addPiece(pawn("pawn-1", Direction.SOUTH, 2, 1), at("a7"));
+        state.addPiece(pawn("pawn-1", rogueknight.battle.PieceState.Direction.SOUTH, 2, 1), at("a7"));
 
         ActionResult result = waitOneTurn(controller(state));
 
         assertEquals(List.of(
-                new BattleEvent.ActionPerformed(ActionKind.WAIT, "knight"),
+                new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.WAIT, "knight"),
                 new BattleEvent.TurnAdvanced(1, 2),
                 new BattleEvent.ActorActivated("pawn-1", at("a7"), 2)), result.events());
         assertEquals(4, result.after().pieceById("pawn-1").orElseThrow().nextActivationTurn());
