@@ -1,0 +1,413 @@
+# RogueKnight — Cognitive Complexity & TD Compliance Audit
+
+- **Audit revision:** f81332b12b16636564a492271f97a89e075dd74f
+- **Branch:** refactor/architecture-cleanup-7119
+- **Repository:** do-manh-hiep/RogueKnight
+- **Audit date:** 2026-11-29
+- **Scope:** logic, core, lwjgl3; BR-01–BR-04; production Java và test Java.
+- **Status:** Audit snapshot. Không sửa source trong commit audit. Refactoring proposals require explicit user approval.
+- **Authority order:** GDD defines gameplay behavior; TD defines architecture/ownership/contracts; implementation guide supports workflow/testing; repository source describes actual implementation. Disagreements are recorded, not silently reconciled.
+
+## Executive summary
+
+The repository has a compact three-module dependency structure (lwjgl3 → core → logic), one authoritative mutable battle aggregate, immutable snapshots, read-only AI input, a centralized action resolver, deterministic enemy scheduling, and presentation-only event playback. Most architecture boundaries are already recognizable and should be preserved.
+
+The largest current cognitive/contract risks are not excessive class count. They are:
+1. UI does not expose all implemented Knight action kinds, notably Capture.
+2. Pawn no-promotion-path fallback in code is Skip, while the GDD specifies fallback to generic AI priority.
+3. Promotion duplicates Queen HP/cycle values in ActionResolver instead of using the same balance source as BattleFactory.
+4. EnemyTurnRunner commits nextActivationTurn directly, while TD assigns schedule mutation through Controller.
+5. Test inventory has stale names, an overpowered UI fake, overlapping test responsibilities, and inconsistent formatting.
+6. Documentation has drifted from current source and includes historical inventory statements.
+
+No source change is included in this audit.
+
+## 1. Baseline and repository integrity
+
+| Metric | Value | Evidence/status |
+|---|---:|---|
+| Local/remote branch | refactor/architecture-cleanup-7119 | User local fetch + fast-forward reported Already up to date |
+| HEAD | f81332b12b16636564a492271f97a89e075dd74f | User local rev-parse; remote commit checked |
+| Working tree | clean | User git status --short emitted no lines |
+| Ahead/behind main | +182 / -0 | Remote compare at audit revision |
+| Production Java | 59 files | User git ls-files inventory |
+| Test Java | 37 files | User git ls-files inventory |
+| Total Java | 96 files | Derived from counts |
+| Production Java LOC | 3,806 | User PowerShell line count |
+| Test Java LOC | 4,578 | User PowerShell line count |
+| Total Java LOC | 8,384 | Derived |
+| Gradle tasks | :logic:test, test, build invoked | User terminal returned to prompt without visible error text; no task summary/exit codes captured, so NOT recorded as verified PASS |
+| CI | No status check/workflow run returned for audited SHA | Remote status lookup; absence of returned checks is not proof that no CI exists |
+| Local uncommitted diff | None reported | git status --short empty |
+
+Non-Java tracked inventory includes build scripts/wrapper, JSON balance/map data, one JSON test fixture, assets/icons/licenses, README, CODEBASE_OVERVIEW, LOGIC_AUDIT, and decision records. The user-provided listing contains two separate DEC-04 files; this audit merges them into one canonical DEC-04 record.
+
+## 2. Module and dependency compliance
+
+| Module | Actual responsibility | Audit |
+|---|---|---|
+| logic | Pure Java domain state, board, rules, action resolution, scheduler, AI, loaders/validators/factory | KEEP |
+| core | libGDX application, input, adapter, snapshots/events, presentation model/playback, projection/rendering | KEEP |
+| lwjgl3 | Desktop launcher and backend configuration | KEEP |
+
+Dependency direction is lwjgl3 → core → logic. No reverse dependency was found in the inspected source. logic has no libGDX imports in the audited domain paths. BoardProjection and Position are kept separate: Position is a domain coordinate; projection converts world coordinates.
+
+The six logic subsystems in TD are packages/responsibilities, not separate Gradle modules. Do not split the logic Gradle module by package.
+
+## 3. State ownership and mutation audit
+
+### 3.1 Authoritative state
+
+BattleState is the authoritative mutable aggregate. It owns Board, PieceState map, Inventory, globalTurn, phase and result. Board owns rock/occupancy/position indexes. PieceState owns HP/type/cycle/nextActivationTurn/currentDirection but not position. This avoids duplicate mutable position state.
+
+BattleSnapshot is detached immutable data. StateView is the read-only query surface used by rules/AI. BattleViewSnapshot is a UI-facing projection; BattlePresentationModel is a separate mutable playback projection and is not a gameplay authority.
+
+**Decision: KEEP this structure.** Do not merge BattleSnapshot with BattleViewSnapshot or BattlePresentationModel; their ownership and lifecycle differ.
+
+### 3.2 Mutation points
+
+| Mutation | Current owner/path | Audit |
+|---|---|---|
+| Board place/move/remove | Board via Factory/Resolver | Correct boundary |
+| HP/type/direction/promotion | ActionResolver / BattleState | Centralized |
+| Equipment charge | ActionResolver → BattleState/Inventory | Centralized |
+| globalTurn | BattleController | Correct |
+| phase/result | BattleController | Correct |
+| nextActivationTurn after normal activation/Skip | EnemyTurnRunner → TurnScheduler.completeActivation → BattleState | TD ownership deviation; P1 |
+| promotion schedule T+5 | ActionResolver | Correct timing, but stats source duplicated |
+
+The schedule path is the clearest state ownership mismatch. TD §§4.1–4.2 and C-05 state that TurnScheduler updates activation schedule through Controller. Current EnemyTurnRunner calls completeActivation directly. Keep EnemyTurnRunner as sequencing coordinator and TurnScheduler as schedule calculator; route the state commit through the Controller-owned lifecycle rather than moving the entire runner into Controller.
+
+### 3.3 Invariants
+
+Existing protections include:
+- Board prevents duplicate IDs, occupied tile and rock overlap.
+- BattleState prevents missing/zero-HP piece mutation and preserves stable spawnOrder.
+- Rules are read-only.
+- Invalid Player requests return before ActionResolver.
+- Resolver applies ordered action effects and returns immutable event lists.
+- Controller advances Global Turn once after a valid non-terminal Player action.
+- AI receives StateView and returns a decision; it does not mutate BattleState.
+- Snapshot collections are defensive/immutable.
+
+Keep these invariants and tests. Do not simplify by bypassing the aggregate or by merging Rules and Resolver.
+
+## 4. Gameplay flow traces
+
+### 4.1 Knight Move
+
+BoardInputHandler converts world click to Position, then submits through BattleControllerAdapter. Adapter maps UI mode to ActionKind. BattleController checks result/phase/payload, KnightRules validates bounds, geometry and occupancy, then ActionResolver moves Knight and emits ActionPerformed + PieceMoved. Controller checks terminal. If ongoing, it advances globalTurn exactly once, emits TurnAdvanced, runs EnemyTurnRunner and restores PLAYER_SELECT if still ongoing. Adapter returns before/after snapshots and ordered events; input handler buffers events; playback updates presentation projection.
+
+Invalid Move is rejected before Resolver; state and event stream remain unchanged.
+
+### 4.2 Sword Attack
+
+The UI Move/Attack mode inspects whether the clicked tile has an Enemy and maps that target to SWORD. KnightRules checks adjacent-8 geometry, target existence/type and occupancy. ActionResolver applies 1 damage; if HP reaches zero it removes the target. Controller performs terminal check and the normal Turn+1/Enemy phase if ongoing.
+
+Risk: UI mode conflates Move and Sword Attack. It is locally understandable but should be expressed as a clear mapping rather than hidden in a mode label if more action types are exposed.
+
+### 4.3 Capture
+
+Logic supports ActionKind.CAPTURE. KnightRules validates L-shape geometry, Enemy target and HP ≤ 2; ActionResolver applies 2 damage, removes the target, then moves Knight into the target tile, emitting ordered damage/removal/move events.
+
+**Integration gap:** ActionMode has no CAPTURE entry. BoardInputHandler's MOVE mode maps Enemy-occupied targets to SWORD, not CAPTURE. Thus Capture is implemented in logic but has no player input route through the current core adapter. GDD requires UI to distinguish Move / Attack / Capture / Equipment / Wait. P1 functional boundary gap; not an architecture-only concern.
+
+### 4.4 Equipment
+
+Cannon Movement and Cannon Attack share orthogonal ray scanning. Exactly one obstacle must precede the target; Movement may land on an empty tile after the screen or kill a weak Enemy, Attack requires an Enemy. Diagonal Skewer scans up to two diagonal tiles, stops at Rock, rejects Knight, requires at least one hit and damages each hit Enemy. Equipment ownership/charges are validated before resolution and consumed only in valid Resolver execution.
+
+All three equipment validations live in KnightRules. This is cohesive with the single Knight action validation pipeline and does not justify adding EquipmentRule + three one-line strategy classes unless targeting behavior gains independent consumers. Keep grouped; extract only if class size/independent reuse materially increases.
+
+### 4.5 Wait
+
+BoardInputHandler submits Wait immediately. Controller validates the Knight/phase, ActionResolver emits ActionPerformed(WAIT) without board effects, then Controller advances Global Turn once and runs Enemy phase. Wait is not a target selection mode and remains available in current UI.
+
+### 4.6 Invalid Action
+
+Controller rejects terminal battle, wrong phase, null payload, unknown actor, non-Knight actor or Rules validation error before calling Resolver. Rejected ActionResult contains unchanged before/after snapshot and no events. UI displays reason and does not enqueue playback events. This is a strong contract; preserve it.
+
+### 4.7 Enemy activation lifecycle
+
+Controller increments Turn and enters ENEMY_RESOLVE. EnemyTurnRunner snapshots due IDs once from TurnScheduler, in deterministic type rank → spawnOrder → ID order. It re-reads each ID from current state; dead/removed IDs are skipped. ActorActivated is emitted before policy decision. EnemyPolicy returns Skip or Act. Act is validated by EnemyRules; invalid AI request throws IllegalStateException per DEC-12. ActionResolver applies the action; terminal is checked after each resolved action. Generic Enemy Move may be followed by Attack on post-Move state; Pawn and Pawn-promoted-to-Queen do not receive that follow-up. Skip advances schedule. Promotion schedule T+5 is not overwritten because type changed during activation.
+
+**P1:** schedule mutation currently originates in EnemyTurnRunner, not Controller-owned flow per TD §4.2.  
+**P2:** BattleController performs a second terminal check after runner returns. Runner already checks after each action and stops on terminal. The extra check is a safety net for injected test policies/alternate runners; retain unless the boundary contract is narrowed and test fixtures are adjusted.
+
+### 4.8 Pawn path and promotion
+
+PawnPolicy checks attack cone using currentDirection. If no attack, PawnPathfinder finds the next step along shortest route to promotion row, with deterministic tie-breaking. Knight is ignored while planning but cannot be occupied as the actual next tile; the pathfinder recalculates. ActionResolver updates direction after movement and promotes on row 0 in this implementation, preserving ID/spawnOrder and assigning Queen HP=2, cycle=4, nextActivationTurn=globalTurn+5. The GDD/TD row numbering must remain consistent with the code's zero-based row representation.
+
+**P1 gameplay discrepancy:** GDD says if there is truly no promotion path, Pawn falls back to generic AI priority. Current PawnPolicy returns Skip when findNextMove is empty. TD §5.5 describes a fallback proposal (Pawn Move 1 tile and attack only by current direction, no post-Move Attack) and DEC-01 says the fallback geometry requires confirmation. The GDD is the gameplay baseline; current Skip does not implement the GDD fallback. Add a focused fixture where promotion path is impossible but legal Pawn moves remain, then implement the approved fallback. Do not treat the fully boxed-in Skip test as evidence against fallback.
+
+## 5. TD compliance matrix
+
+| TD/GDD area | Source status | Finding |
+|---|---|---|
+| 3.1–3.2 modules/dependency | Compliant | Three modules, correct direction |
+| 3.3 UI legal options + submit revalidation | Partially compliant | Live legalTargets is queried and submit revalidates; TD also says read snapshot in §6.4, reconcile wording |
+| 3.4 subsystem/file proposal | Partial | No EquipmentRule/targeting-rule classes, no PieceCatalog; DEC-15 permits avoiding unnecessary abstractions |
+| 4.1 single state authority | Compliant | BattleState, Board, immutable snapshots |
+| 4.2 mutation ownership | Partial | Normal activation schedule is committed from EnemyTurnRunner |
+| 4.7–4.8 request/resolve/scheduler contracts | Mostly compliant | Capture UI gap; schedule commit ownership mismatch |
+| 5.4 generic Enemy priority | Implemented | Candidate ranking and hypothetical state; add direct threat-specific test |
+| 5.5 Pawn BFS/fallback | Partial | No-path fallback mismatch with GDD |
+| 5.11 Player turn flow | Implemented | Valid non-terminal action advances once; invalid no mutation |
+| 6.5–6.6 DEC-15 OOP direction | Decision made | Composition + Type Object + Strategy; no subclass hierarchy |
+| DEC-12 fail-stop | Partial/implemented at desktop loop | Main catches RuntimeException, stops playback/input and displays failure; tests should prove queue stops and valid prior actions retained |
+
+## 6. DEC-15 resolution
+
+DEC-15 is resolved in docs/decisions/DEC-15-composition-strategy-type-object.md.
+
+Chosen: Composition + Type Object + Strategy. PieceState + PieceType remain; EnemyPolicy, PawnPolicy, GenericEnemyPolicy, EnemyAI and HypotheticalView remain. No inheritance hierarchy. Do not add MovementRule/AttackPattern without a proven independent consumer. Do not restore PieceCatalog/PieceSpec merely as DTO wrappers.
+
+One separate data defect remains: ActionResolver hard-codes Queen HP/cycle, while balance.json and BattleFactory already own PieceStatsData. Promotion must use the same immutable stats source as factory setup. This is not a reason to restore the old wrapper classes wholesale.
+
+## 7. Cognitive complexity evidence
+
+| Dimension | Evidence | Assessment |
+|---|---|---|
+| Trace depth | Player flow: InputHandler → Adapter → Controller → Rules → Resolver → Controller → EnemyRunner → Policy/Rules/Resolver → Adapter/UI Playback | Necessary boundary layers mostly justified; avoid adding more forwarding facades |
+| Indirection | ActionRequest/ActionPlan/ValidationOutcome/ActionResult | Distinct contracts; keep |
+| State ownership | BattleState + Board + PieceState + snapshot/read view | Clear; keep |
+| Change locality | KnightRules holds Player validation including Equipment; ActionResolver holds mutation | Good local change points |
+| AI responsibility | Policy chooses; Runner sequences; Rules validate; Resolver mutates | Good separation |
+| Duplication | Queen promotion stats duplicated; snapshot rocks copied more than once in adapter | Fix |
+| Data flow | DTO records → loader/validator → BalanceData/MapData → Factory | Mostly direct; no catalog wrapper needed except promotion stats access |
+| UI flow | Adapter owns ActionKind/UI conversion; BoardInputHandler owns selection/feedback/event buffer | Appropriate but missing Capture mode |
+| Test readability | Some test files have stale names/formatting; StubBattleController reimplements domain behavior | Needs cleanup |
+| Debuggability | Ordered events and DEC-12 error context | Useful; AI invalid request exception should retain request, enemy, turn and error code |
+
+### Indirection decisions
+
+KEEP ActionPlan: validated execution contract distinct from raw ActionRequest.  
+KEEP ValidationOutcome: typed valid/invalid result avoids exceptions for normal input rejection.  
+KEEP EnemyDecision: Act/Skip is a real policy output.  
+KEEP BattleControllerAdapter: owns domain/UI conversion, snapshot mapping and last-known Knight presentation data.  
+KEEP BattlePlayback and BattlePresentationModel: separate queue timing from projection state.  
+Do not merge BattleSnapshot and BattleViewSnapshot: one is domain read model, one is UI projection.  
+Do not merge TurnScheduler and EnemyTurnRunner: due/order calculation differs from activation sequencing.
+
+## 8. Production file-level decisions (59 files)
+
+Decision labels: KEEP, SIMPLIFY, INVESTIGATE, REWRITE, MOVE, MERGE, REMOVE. These are audit recommendations, not edits.
+
+| File | Actual responsibility | Decision | Finding / action |
+|---|---|---|---|
+| core/Main.java | Desktop lifecycle, input polling, playback, runtime failure boundary | SIMPLIFY | Responsibilities are application orchestration; retain, consider extracting input polling only if more screens are added |
+| core/input/ActionMode.java | UI action modes/labels | REWRITE | Add explicit Capture route and make Move/Attack/Capture mapping unambiguous |
+| core/input/BattleControllerAdapter.java | Domain/UI adapter, snapshots, events, action mapping | KEEP/SIMPLIFY | Preserve boundary; remove redundant copy and ensure Capture mapping |
+| core/input/BattleControllerPort.java | UI-facing controller contract | KEEP | Stable port used by production adapter and test double |
+| core/input/BoardInputHandler.java | Click/action selection, feedback, event buffering | SIMPLIFY | Keep UI-only; expose Capture; avoid hidden Move→Sword branch |
+| core/input/UiActionResult.java | Immutable UI result with rejection invariants | KEEP | Distinct UI snapshot contract |
+| core/view/BattlePlayback.java | FIFO event timing and playback speed | KEEP | Queue owned directly; no wrapper needed |
+| core/view/BattlePresentationModel.java | Mutable presentation projection | KEEP | Separate from gameplay state |
+| core/view/BattleViewSnapshot.java | Immutable UI-facing snapshot | KEEP | No legal-target cache; correct |
+| core/view/BoardProjection.java | World/board coordinate conversion | KEEP | Domain-independent projection |
+| core/view/BoardRenderer.java | Board, pieces, highlights, HUD, runtime error render | SIMPLIFY | Keep cohesive renderer; defer screen split until screen flow exists |
+| core/view/PresentationPiece.java | Immutable UI piece record | KEEP | Stable identity and presentation state |
+| logic/action/ActionError.java | Domain rejection codes | KEEP | Shared error contract |
+| logic/action/ActionKind.java | Domain action kinds | KEEP | Includes Capture; UI currently fails to expose it |
+| logic/action/ActionRequest.java | Immutable action input | KEEP | Public request contract |
+| logic/action/ActionResult.java | Immutable domain result | KEEP | Preserves before/after/events |
+| logic/action/BattleEvent.java | Ordered domain event schema | KEEP | Presentation consumes; preserve event ordering |
+| logic/action/EnemyDecision.java | Act/Skip policy result | KEEP | Real semantic contract |
+| logic/action/EnemyPolicy.java | Read-only AI strategy interface | KEEP | Strategy boundary |
+| logic/ai/EnemyAI.java | Dispatches Pawn vs generic policy | KEEP | Thin but owns type-to-policy dispatch |
+| logic/ai/GenericEnemyPolicy.java | Generic Enemy candidate generation/ranking | KEEP | Keep comparator and Candidate; add threat-focused test |
+| logic/ai/HypotheticalView.java | Read-only hypothetical state for ranking | KEEP | Prevents temporary mutation of real state |
+| logic/ai/PawnPathfinder.java | Initial direction and per-activation BFS | SIMPLIFY | Keep one pathfinding owner; implement no-path fallback contract |
+| logic/ai/PawnPolicy.java | Pawn activation decision | REWRITE | Add GDD generic-priority fallback when no promotion path truly exists |
+| logic/battle/ActionPlan.java | Validated execution plan | KEEP | Distinct from request; internal |
+| logic/battle/ActionResolver.java | Applies mutation and emits events | SIMPLIFY | Replace hard-coded Queen stats with shared balance data; retain mutation-only scope |
+| logic/battle/BattleController.java | Public facade, validation/lifecycle/turn/result | SIMPLIFY | Keep; route schedule commit through Controller; assess duplicate terminal safety check |
+| logic/battle/BattlePhase.java | Lifecycle phase enum | KEEP | Small domain state |
+| logic/battle/BattleResult.java | Victory/Defeat/ongoing enum | KEEP | Domain result contract |
+| logic/battle/BattleSnapshot.java | Immutable domain snapshot | KEEP | Detached read model |
+| logic/battle/BattleState.java | Mutable authoritative aggregate | KEEP | Package-private; do not expose |
+| logic/battle/Board.java | Occupancy and position indexes | KEEP | Single source of position truth |
+| logic/battle/Direction.java | Pawn direction/vector | KEEP | Shared geometry value |
+| logic/battle/EnemyRules.java | Enemy move/attack geometry and validation | KEEP | Single rule source for AI and resolver validation |
+| logic/battle/EnemyTurnRunner.java | Sequential activation orchestration | SIMPLIFY | Keep distinct from Scheduler; route schedule mutation through Controller-owned operation |
+| logic/battle/EquipmentState.java | Equipment charge state | KEEP | Small value object |
+| logic/battle/EquipmentType.java | Equipment identity | KEEP | Domain enum |
+| logic/battle/Inventory.java | Selected equipment and charges | KEEP | Owns inventory invariants |
+| logic/battle/KnightRules.java | Knight action validation/legal targets incl equipment | KEEP/SIMPLIFY | Cohesive validation pipeline; do not split into wrappers without reuse |
+| logic/battle/PieceState.java | Runtime piece stats/type/schedule/direction | KEEP | Stable identity, immutable state replacement |
+| logic/battle/PieceType.java | Type Object enum | KEEP | Chosen DEC-15 model |
+| logic/battle/ResultEvaluator.java | Terminal result calculation | KEEP | Separate pure responsibility |
+| logic/battle/StateView.java | Read-only domain view | KEEP | AI/rules boundary |
+| logic/battle/TurnScheduler.java | Due IDs, ordering and schedule calculation | KEEP/SIMPLIFY | Keep calculation separate; mutation commit must follow Controller ownership |
+| logic/battle/ValidationOutcome.java | Valid plan or error | KEEP | Typed validation contract |
+| logic/board/Position.java | Immutable board coordinate | KEEP | Canonical coordinate type shared by logic/core |
+| logic/data/BalanceLoader.java | Load/validate balance resource | KEEP | Domain-specific loader API |
+| logic/data/BalanceValidator.java | Balance schema/invariant validation | KEEP | Separate from JSON decoding |
+| logic/data/BattleFactory.java | Creates initial battle/controller | KEEP | Bootstrap boundary |
+| logic/data/JsonResourceLoader.java | Shared JSON decode/validation wrapper | KEEP | Removes duplicate decoding code |
+| logic/data/MapLoader.java | Load/validate map resource | KEEP | Domain-specific loader API |
+| logic/data/MapValidator.java | Map schema/occupancy/identity validation | KEEP | Setup invariants |
+| logic/data/dto/BalanceData.java | Immutable balance DTO record | KEEP | Direct configuration data |
+| logic/data/dto/MapData.java | Immutable map DTO record | KEEP | Direct configuration data |
+| logic/data/dto/PieceData.java | Immutable piece DTO record | KEEP | Direct configuration data |
+| logic/data/dto/PieceStatsData.java | Immutable stats DTO record | KEEP | Source for configured stats |
+| logic/data/dto/PositionData.java | Immutable coordinate DTO record | KEEP | Loader boundary |
+| lwjgl3/desktop/Lwjgl3Launcher.java | LWJGL3 desktop bootstrap | KEEP | Module entry point |
+| lwjgl3/desktop/StartupHelper.java | Platform startup helper | KEEP | Framework/platform utility; not gameplay abstraction |
+
+## 9. Test file-level decisions (37 files)
+
+| Test file | Responsibility | Decision | Action |
+|---|---|---|---|
+| core/input/BattleControllerAdapterEnemyTurnTest.java | Enemy event/snapshot conversion through adapter | KEEP | Preserve integration coverage |
+| core/input/BattleControllerAdapterTest.java | Adapter equipment/result conversion | RENAME/SIMPLIFY | Test class name currently differs from file name; align names and format |
+| core/input/BoardInputHandlerTest.java | UI selection, click, feedback, events | KEEP/ADD | Add Capture interaction and mode mapping tests |
+| core/input/StubBattleController.java | Fake UI port | REWRITE | Replace rules-rich fake with deterministic fake that records requests and returns configured results |
+| core/view/BattlePlaybackTest.java | FIFO timing/speed/stop behavior | KEEP | Preserve atomic enqueue and ordering tests |
+| core/view/BattlePresentationModelTest.java | Event application to presentation state | KEEP | Preserve stable ID/promotion/removal cases |
+| core/view/BattleViewSnapshotTest.java | Snapshot immutability/value behavior | KEEP | Preserve |
+| core/view/BoardProjectionTest.java | Coordinate round-trip | KEEP | Preserve |
+| logic/ai/GenericEnemyPolicyRankingTest.java | Comparator ordering | MERGE/SIMPLIFY | Merge into GenericEnemyPolicyTest if same package and no independent suite value; improve formatting |
+| logic/battle/BattleControllerTest.java | Controller lifecycle/invalid atomicity/turn | KEEP | Strong contract suite |
+| logic/battle/BattleStateTest.java | Aggregate invariants/snapshot detachment | KEEP | Strong invariant suite |
+| logic/battle/BoardTest.java | Occupancy/index invariants | KEEP | Strong focused suite |
+| logic/battle/EnemyRulesTest.java | Enemy geometry/validation | KEEP | Keep hand-authored expected sets |
+| logic/battle/EnemyTurnIntegrationTest.java | Full enemy flow and event ordering | KEEP | Preserve end-to-end queue cases |
+| logic/battle/EnemyTurnRunnerTest.java | Runner sequencing, skip, terminal, fail-stop | KEEP | Keep separate from policy tests |
+| logic/battle/EquipmentActionIntegrationTest.java | Equipment validation/resolution/turn | KEEP | Add all invalid charge/target and event-order edges if missing |
+| logic/battle/GenericEnemyPolicyTest.java | Generic policy behavior/determinism/purity | KEEP | Add isolated threat-positive/threat-negative tests |
+| logic/battle/InventoryTest.java | Loadout/charge invariants | KEEP | Preserve |
+| logic/battle/KnightMoveTest.java | Knight move geometry/options | KEEP | Rename to KnightRulesTest only if broadened to all Knight actions; otherwise retain |
+| logic/battle/PawnDirectionResolverTest.java | Tests PawnPathfinder.initialDirection | RENAME | Rename file/class to PawnInitialDirectionTest or move into PawnPathfinderTest |
+| logic/battle/PawnPathfinderTest.java | Pawn next-step BFS | KEEP/MERGE | Merge with initial-direction tests only if one cohesive pathfinding suite remains readable |
+| logic/battle/PawnTurnTest.java | Pawn policy/activation/promotion | KEEP/ADD | Add no-promotion-path fallback case with legal adjacent move remaining |
+| logic/battle/PieceDirectionStateTest.java | Direction preservation/update | KEEP | Preserve |
+| logic/battle/PieceStateTest.java | Piece immutable state invariants | KEEP | Preserve |
+| logic/battle/ResultEvaluatorTest.java | Victory/Defeat evaluation | KEEP | Preserve precedence and terminal cases |
+| logic/battle/TurnSchedulerTest.java | Due IDs/order/cycle schedule | KEEP | Add schedule mutation ownership test through Controller |
+| logic/board/PositionTest.java | Coordinate notation/bounds | KEEP | Preserve |
+| logic/data/BalanceLoaderTest.java | JSON balance loading | KEEP | Preserve valid/malformed resource cases |
+| logic/data/BalanceValidatorTest.java | Balance schema checks | KEEP | Preserve null/missing/range cases |
+| logic/data/BattleFactoryTest.java | Initial state/config/schedule construction | KEEP | Add promotion stats source parity assertion |
+| logic/data/MapLoaderTest.java | Map JSON decoding | KEEP | Preserve |
+| logic/data/MapValidatorTest.java | Map structural/occupancy validation | KEEP | Preserve null entries and error details |
+| logic/data/dto/BalanceDataTest.java | Balance DTO mapping | KEEP/INVESTIGATE | Remove if it tests only generated record accessors; retain if it tests JSON schema mapping |
+| logic/data/dto/MapDataTest.java | Map DTO mapping | KEEP/INVESTIGATE | Same criterion |
+| logic/data/dto/PieceDataTest.java | Piece DTO mapping | KEEP/INVESTIGATE | Same criterion |
+| logic/data/dto/PositionDataTest.java | Position DTO mapping | KEEP/INVESTIGATE | Same criterion |
+| logic/logic/JsonInfrastructureTest.java | Shared JSON infrastructure | KEEP | Keep resource/decoder error contract |
+
+## 10. Test architecture and invariant coverage
+
+### Strong existing coverage
+
+- Invalid Player requests preserve full snapshot and emit no events.
+- Controller turn increments once after valid non-terminal Player action.
+- Board occupancy and stable IDs are protected.
+- Snapshot is detached and immutable.
+- Generic AI ranking order and deterministic selection are tested.
+- Hypothetical AI evaluation is checked for non-mutation.
+- Enemy queue order, removed actors, Skip schedule and post-Move Attack are covered.
+- Promotion stable identity and T+5 schedule have integration coverage.
+- Equipment actions are tested through controller/resolver rather than isolated resolver calls.
+
+### Gaps or weak protection
+
+1. Capture has no core/input integration test and no ActionMode path.
+2. Pawn no-path generic fallback lacks a test with legal moves still available.
+3. Candidate.threat has no clearly isolated positive/negative test.
+4. Schedule mutation ownership is not enforced by tests.
+5. StubBattleController duplicates domain movement/occupancy logic, risking tests that validate the fake rather than production rules.
+6. Test naming drift: PawnDirectionResolverTest no longer tests a resolver class; BattleControllerAdapterTest contains a differently named class.
+7. Some tests have compressed formatting and duplicate imports/blank lines, reducing reviewability.
+8. DTO record tests need a value check: generated record accessors/equality do not need hand-written tests unless they protect serialization/mapping contracts.
+
+## 11. Refactoring plan — proposed groups after approval
+
+Do not execute before user approval. Highest-value groups:
+
+### Group A — Gameplay contract gaps (P1)
+- Add Capture to UI action mode/adapter/input mapping.
+- Implement Pawn no-promotion-path fallback per GDD/DEC-01 with a dedicated fixture.
+- Add tests for both before modifying behavior.
+- Risk: visible gameplay behavior changes; use GDD as behavior authority.
+
+### Group B — Ownership and data-source integrity (P1)
+- Move schedule commit to Controller-owned lifecycle while preserving EnemyTurnRunner sequencing.
+- Make promotion Queen stats derive from the same balance source used by BattleFactory.
+- Add tests for normal activation schedule, Skip schedule, promotion T+5 and config changes.
+- Risk: queue timing and promotion timing; no change to event ordering.
+
+### Group C — Test architecture/readability (P2)
+- Replace StubBattleController with deterministic recording fake.
+- Rename/merge stale test files.
+- Merge comparator test into GenericEnemyPolicyTest if cohesion improves.
+- Remove DTO tests that only test compiler-generated record behavior.
+- Normalize formatting and remove unused imports.
+- Risk: low if assertions and fixture semantics remain unchanged.
+
+No minimum diff target. Changes should be coherent and justified; no padding.
+
+## 12. Technical debt register
+
+| ID | Debt | Priority | Why it matters |
+|---|---|---|---|
+| TD-01 | Capture unavailable from core UI | P1 | GDD action set not fully reachable |
+| TD-02 | Pawn no-path fallback mismatch | P1 | Enemy behavior differs from GDD |
+| TD-03 | Queen promotion stats duplicated | P1 | Balance changes can diverge after promotion |
+| TD-04 | EnemyTurnRunner commits schedule mutation | P1 | TD state ownership boundary |
+| TD-05 | StubBattleController duplicates rules | P2 | Test double can hide production defects |
+| TD-06 | Test naming/formatting drift | P2 | Harder navigation/review |
+| TD-07 | DTO record tests may be redundant | P3 | Test count without meaningful contract |
+| TD-08 | Docs drift | P2 | Historical audit statements conflict with current source |
+| TD-09 | Generic threat ranking lacks focused test | P2 | Important ranking criterion under-protected |
+| TD-10 | Core adapter duplicate snapshot/rocks copy | P3 | Avoidable allocation/copy layer |
+
+## 13. TD traceability and acceptance mapping
+
+| Requirement/contract | Source | Test evidence | Status |
+|---|---|---|---|
+| Single state owner / immutable snapshot | BattleState, Board, BattleSnapshot, StateView | BattleStateTest, BattleControllerTest | Implemented; preserve |
+| Invalid action no mutation | Controller → KnightRules → Resolver gate | BattleControllerTest, KnightMoveTest | Implemented |
+| Move/Sword/Capture | KnightRules, ActionResolver | KnightMoveTest, EquipmentActionIntegrationTest; Capture core test missing | Partial |
+| Equipment ray/charge | KnightRules, Inventory, ActionResolver | EquipmentActionIntegrationTest, InventoryTest | Implemented; verify all edge cases |
+| Turn +1 and Enemy queue | BattleController, EnemyTurnRunner, TurnScheduler | BattleControllerTest, EnemyTurnRunnerTest, EnemyTurnIntegrationTest | Implemented; schedule owner mismatch |
+| Generic Enemy ranking | GenericEnemyPolicy, HypotheticalView | GenericEnemyPolicyTest, GenericEnemyPolicyRankingTest | Implemented; threat-focused gap |
+| Pawn BFS/promotion | PawnPolicy, PawnPathfinder, ActionResolver | PawnPathfinderTest, PawnTurnTest, PawnDirectionResolverTest | Partial; fallback mismatch |
+| Data validation | loaders/validators/DTOs/Factory | BalanceLoaderTest, MapLoaderTest, validators, BattleFactoryTest | Implemented; promotion stats source gap |
+| UI snapshot/event playback | Adapter, BoardInputHandler, BattlePlayback, PresentationModel | core test suite | Implemented; Capture gap |
+| Runtime fail-stop | EnemyTurnRunner, Main | EnemyTurnRunnerTest; runtime boundary needs integration test | Partial |
+
+## 14. Metrics and expected impact
+
+| Metric | Baseline | Audit commit | After future refactor |
+|---|---:|---:|---|
+| Production Java files | 59 | 59 | Not estimated before approved scope |
+| Test Java files | 37 | 37 | May decrease if duplicate/redundant test files are merged |
+| Production Java LOC | 3,806 | 3,806 | Not estimated |
+| Test Java LOC | 4,578 | 4,578 | May decrease; test protection must not decrease |
+| Source behavior changes | — | 0 | Only approved changes |
+| Documentation changes | — | Decision records + audit | Keep synchronized |
+
+Audit commit will not alter source metrics. Do not use line-count reduction as success criterion. Primary success criteria are trace depth, state ownership, change locality, test readability, and gameplay contract fidelity.
+
+## 15. Verification report
+
+- Static source inspection performed at exact revision f81332b.
+- Remote branch/commit compared with main; branch reported +182/-0.
+- User reported clean working tree and invoked :logic:test, test, build.
+- No Gradle task summary or exit code was included in terminal output; baseline tests/build are therefore unverified in this report.
+- No CI status/workflow run was returned by the remote status lookup.
+- No desktop manual playtest result was provided.
+- This audit has not changed source and does not claim runtime verification.
+
+## 16. Scope limitations and open decisions
+
+- No course rubric was provided. DEC-15 is decided for repository architecture; reopen only if the official rubric contains a concrete conflicting requirement.
+- Full UI screen flow (Main Menu, Map Preview, Equipment Selection, Result/Restart) and asset integration are outside the BR-01–BR-04 audit scope.
+- TD's legalOptions snapshot wording in §6.4 needs reconciliation with §3.3, which requires UI query plus submit revalidation. Current core asks live legalTargets from controller.
+- Existing decision records DEC-01/DEC-02 and GDD/TD fallback details need to be made consistent before implementing Pawn fallback.
+- The uploaded Review-&-Refactor.txt was not present in the current repository file inventory; this audit does not claim to have reconciled that absent file.
+
+## 17. Approval gate
+
+This report completes the audit recommendation stage for the listed 59 production and 37 test Java files. **No source refactor is authorized by this commit.** Wait for explicit approval before Groups A–C. If approved, implement 1–3 coherent groups, run tests after each group, then report source diff, TD traceability, test/build result and final metrics.
