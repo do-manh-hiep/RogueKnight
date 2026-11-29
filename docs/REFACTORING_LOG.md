@@ -54,6 +54,6 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 
 ### Verification
 
-- Reviewed the merged test source and preserved all nine Pawn initial-direction test cases and the DEC-02 ranking-order assertion.
+- Reviewed the merged test source and preserved all nine Pawn initial-direction test cases (verified in follow-up source check) and the DEC-02 ranking-order assertion.
 - Automated Gradle tests were **not run by the assistant**.
 - This batch requires user-side `:logic:test` and `test` execution before it is considered verified.
