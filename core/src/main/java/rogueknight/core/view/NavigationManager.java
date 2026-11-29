@@ -32,7 +32,7 @@ public final class NavigationManager {
     public interface Actions {
         void startBattle(EquipmentType first, EquipmentType second);
         void restartBattle();
-        void applyPlaybackSpeed(float stepSeconds);
+        void applyPlaybackSpeed(BattlePlayback.Speed speed);
         void exitGame();
     }
 
@@ -41,13 +41,14 @@ public final class NavigationManager {
 
     private Screen currentScreen = Screen.MAIN_MENU;
     private Overlay activeOverlay = Overlay.NONE;
+    private Overlay settingsReturnOverlay = Overlay.NONE;
 
-    // Lobby loadout state (always 2 distinct items)
-    private EquipmentType slotOne = EquipmentType.CANNON_MOVEMENT;
-    private EquipmentType slotTwo = EquipmentType.DIAGONAL_SKEWER;
+    // Lobby loadout state: starts empty (0/2) and allows toggling each item individually
+    private final List<EquipmentType> selectedEquipment = new ArrayList<>();
+    private String lobbyWarning = "";
 
-    // Settings state
-    private int speedPresetIndex = 1; // 0 = Slow (0.30s), 1 = Normal (0.18s), 2 = Fast (0.08s)
+    // Settings state: Playback Speed has 3 levels: NORMAL, FAST, INSTANT
+    private BattlePlayback.Speed playbackSpeed = BattlePlayback.Speed.NORMAL;
     private boolean showBoardCoords = true;
 
     // End-game state
@@ -59,6 +60,7 @@ public final class NavigationManager {
     private final Color backdropColor = new Color(0.06f, 0.07f, 0.11f, 0.94f);
     private final Color modalBgColor = new Color(0.11f, 0.13f, 0.19f, 0.98f);
     private final Color btnBgColor = new Color(0.17f, 0.21f, 0.30f, 1f);
+    private final Color btnDisabledColor = new Color(0.13f, 0.15f, 0.20f, 0.85f);
     private final Color btnHoverColor = new Color(0.24f, 0.32f, 0.46f, 1f);
     private final Color btnSelectedColor = new Color(0.20f, 0.38f, 0.56f, 1f);
     private final Color borderNormal = new Color(0.36f, 0.43f, 0.56f, 1f);
@@ -67,7 +69,7 @@ public final class NavigationManager {
     private final Color accentCyan = new Color(0.35f, 0.88f, 0.96f, 1f);
     private final Color mutedText = new Color(0.72f, 0.76f, 0.84f, 1f);
 
-    private record NavButton(String id, String title, String subtitle, Rectangle bounds, boolean selected) { }
+    private record NavButton(String id, String title, String subtitle, Rectangle bounds, boolean selected, boolean enabled) { }
 
     public Screen currentScreen() {
         return currentScreen;
@@ -81,21 +83,23 @@ public final class NavigationManager {
         return showBoardCoords;
     }
 
-    public float playbackStepSeconds() {
-        return switch (speedPresetIndex) {
-            case 0 -> 0.30f;
-            case 2 -> 0.08f;
-            default -> 0.18f;
-        };
+    public BattlePlayback.Speed playbackSpeed() {
+        return playbackSpeed;
     }
 
-    public void openSettings() {
-        activeOverlay = Overlay.SETTINGS;
+    public void syncPlaybackSpeed(BattlePlayback.Speed speed) {
+        if (speed != null) {
+            this.playbackSpeed = speed;
+        }
     }
 
     public void togglePauseMenu() {
         if (currentScreen != Screen.BATTLE) return;
         if (activeOverlay == Overlay.BATTLE_OVER) return;
+        if (activeOverlay == Overlay.SETTINGS) {
+            activeOverlay = Overlay.PAUSE_RESTART;
+            return;
+        }
         activeOverlay = (activeOverlay == Overlay.PAUSE_RESTART) ? Overlay.NONE : Overlay.PAUSE_RESTART;
     }
 
@@ -120,25 +124,44 @@ public final class NavigationManager {
         switch (id) {
             case "MENU_PLAY" -> {
                 activeOverlay = Overlay.NONE;
+                lobbyWarning = "";
                 currentScreen = Screen.LOBBY;
             }
-            case "MENU_SETTINGS", "HUD_SETTINGS" -> activeOverlay = Overlay.SETTINGS;
+            case "MENU_SETTINGS" -> {
+                settingsReturnOverlay = Overlay.NONE;
+                activeOverlay = Overlay.SETTINGS;
+            }
+            case "PAUSE_SETTINGS" -> {
+                settingsReturnOverlay = Overlay.PAUSE_RESTART;
+                activeOverlay = Overlay.SETTINGS;
+            }
             case "MENU_EXIT" -> actions.exitGame();
-            case "OVERLAY_CLOSE", "PAUSE_RESUME" -> activeOverlay = Overlay.NONE;
+            case "OVERLAY_CLOSE" -> activeOverlay = settingsReturnOverlay;
+            case "PAUSE_RESUME" -> activeOverlay = Overlay.NONE;
             case "SPEED_CYCLE" -> {
-                speedPresetIndex = (speedPresetIndex + 1) % 3;
-                actions.applyPlaybackSpeed(playbackStepSeconds());
+                playbackSpeed = switch (playbackSpeed) {
+                    case NORMAL -> BattlePlayback.Speed.FAST;
+                    case FAST -> BattlePlayback.Speed.INSTANT;
+                    case INSTANT -> BattlePlayback.Speed.NORMAL;
+                };
+                actions.applyPlaybackSpeed(playbackSpeed);
             }
             case "COORDS_TOGGLE" -> showBoardCoords = !showBoardCoords;
             case "LOBBY_BACK" -> {
                 activeOverlay = Overlay.NONE;
+                lobbyWarning = "";
                 currentScreen = Screen.MAIN_MENU;
             }
             case "LOBBY_START" -> {
+                if (selectedEquipment.size() != 2) {
+                    lobbyWarning = "Please select exactly 2 equipment items before starting!";
+                    return;
+                }
+                lobbyWarning = "";
                 terminalResult = null;
                 activeOverlay = Overlay.NONE;
                 currentScreen = Screen.BATTLE;
-                actions.startBattle(slotOne, slotTwo);
+                actions.startBattle(selectedEquipment.get(0), selectedEquipment.get(1));
             }
             case "EQ_CANNON_MOVEMENT" -> toggleEquipment(EquipmentType.CANNON_MOVEMENT);
             case "EQ_CANNON_ATTACK" -> toggleEquipment(EquipmentType.CANNON_ATTACK);
@@ -152,6 +175,7 @@ public final class NavigationManager {
             case "GOTO_LOBBY" -> {
                 terminalResult = null;
                 activeOverlay = Overlay.NONE;
+                lobbyWarning = "";
                 currentScreen = Screen.LOBBY;
             }
             case "GOTO_MAIN_MENU" -> {
@@ -164,11 +188,17 @@ public final class NavigationManager {
     }
 
     private void toggleEquipment(EquipmentType clicked) {
-        if (clicked == slotOne || clicked == slotTwo) {
-            return; // Keep 2 distinct items equipped at all times
+        if (selectedEquipment.contains(clicked)) {
+            selectedEquipment.remove(clicked);
+            lobbyWarning = "";
+            return;
         }
-        slotOne = slotTwo;
-        slotTwo = clicked;
+        if (selectedEquipment.size() >= 2) {
+            lobbyWarning = "Maximum 2 items! Deselect one item first.";
+            return;
+        }
+        selectedEquipment.add(clicked);
+        lobbyWarning = "";
     }
 
     public void render(
@@ -196,15 +226,17 @@ public final class NavigationManager {
         }
         if (activeOverlay != Overlay.NONE) {
             shapeRenderer.setColor(modalBgColor);
-            shapeRenderer.rect(140f, 80f, 360f, 320f);
+            shapeRenderer.rect(140f, 70f, 360f, 340f);
         } else if (currentScreen == Screen.LOBBY) {
             shapeRenderer.setColor(modalBgColor);
-            shapeRenderer.rect(40f, 40f, 560f, 400f);
+            shapeRenderer.rect(40f, 36f, 560f, 408f);
         }
 
         for (NavButton btn : buttons) {
             boolean hovered = btn.bounds.contains(hoverWorldX, hoverWorldY);
-            if (btn.selected) {
+            if (!btn.enabled) {
+                shapeRenderer.setColor(btnDisabledColor);
+            } else if (btn.selected) {
                 shapeRenderer.setColor(btnSelectedColor);
             } else if (hovered) {
                 shapeRenderer.setColor(btnHoverColor);
@@ -219,14 +251,14 @@ public final class NavigationManager {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         if (activeOverlay != Overlay.NONE) {
             shapeRenderer.setColor(borderGold);
-            shapeRenderer.rect(140f, 80f, 360f, 320f);
+            shapeRenderer.rect(140f, 70f, 360f, 340f);
         } else if (currentScreen == Screen.LOBBY) {
             shapeRenderer.setColor(borderNormal);
-            shapeRenderer.rect(40f, 40f, 560f, 400f);
+            shapeRenderer.rect(40f, 36f, 560f, 408f);
         }
         for (NavButton btn : buttons) {
             boolean hovered = btn.bounds.contains(hoverWorldX, hoverWorldY);
-            shapeRenderer.setColor((btn.selected || hovered) ? borderGold : borderNormal);
+            shapeRenderer.setColor((btn.enabled && (btn.selected || hovered)) ? borderGold : borderNormal);
             shapeRenderer.rect(btn.bounds.x, btn.bounds.y, btn.bounds.width, btn.bounds.height);
         }
         shapeRenderer.end();
@@ -245,76 +277,77 @@ public final class NavigationManager {
     private void rebuildButtons() {
         buttons.clear();
         if (activeOverlay == Overlay.SETTINGS) {
-            String speedText = switch (speedPresetIndex) {
-                case 0 -> "Animation Speed: SLOW (0.30s)";
-                case 2 -> "Animation Speed: FAST (0.08s)";
-                default -> "Animation Speed: NORMAL (0.18s)";
-            };
-            buttons.add(new NavButton("SPEED_CYCLE", speedText, "Click to cycle playback speed", new Rectangle(175f, 265f, 290f, 46f), false));
-            buttons.add(new NavButton("COORDS_TOGGLE", "Board Coordinates: " + (showBoardCoords ? "ON" : "OFF"), "Show a-h / 1-8 labels around board", new Rectangle(175f, 205f, 290f, 46f), showBoardCoords));
-            buttons.add(new NavButton("OVERLAY_CLOSE", "DONE / BACK", "Return to previous screen", new Rectangle(215f, 105f, 210f, 42f), false));
+            String speedText = "Playback Speed: " + playbackSpeed.name();
+            buttons.add(new NavButton("SPEED_CYCLE", speedText, "Cycle NORMAL / FAST / INSTANT", new Rectangle(175f, 265f, 290f, 46f), false, true));
+            buttons.add(new NavButton("COORDS_TOGGLE", "Board Coordinates: " + (showBoardCoords ? "ON" : "OFF"), "Show a-h / 1-8 labels around board", new Rectangle(175f, 205f, 290f, 46f), showBoardCoords, true));
+            buttons.add(new NavButton("OVERLAY_CLOSE", "DONE / BACK", "Return to previous menu", new Rectangle(215f, 95f, 210f, 42f), false, true));
             return;
         }
 
         if (activeOverlay == Overlay.PAUSE_RESTART) {
-            buttons.add(new NavButton("PAUSE_RESUME", "RESUME BATTLE", "Continue current match", new Rectangle(185f, 275f, 270f, 42f), false));
-            buttons.add(new NavButton("BATTLE_RESTART", "RESTART MATCH", "Reset board with current loadout", new Rectangle(185f, 223f, 270f, 42f), false));
-            buttons.add(new NavButton("GOTO_LOBBY", "CHANGE LOADOUT (LOBBY)", "Pick different equipment", new Rectangle(185f, 171f, 270f, 42f), false));
-            buttons.add(new NavButton("GOTO_MAIN_MENU", "MAIN MENU", "Leave current battle", new Rectangle(185f, 119f, 270f, 42f), false));
+            buttons.add(new NavButton("PAUSE_RESUME", "RESUME BATTLE", "Continue current match", new Rectangle(185f, 295f, 270f, 38f), false, true));
+            buttons.add(new NavButton("PAUSE_SETTINGS", "SETTINGS", "Playback speed & board display", new Rectangle(185f, 249f, 270f, 38f), false, true));
+            buttons.add(new NavButton("BATTLE_RESTART", "RESTART MATCH", "Reset board with current loadout", new Rectangle(185f, 203f, 270f, 38f), false, true));
+            buttons.add(new NavButton("GOTO_LOBBY", "CHANGE LOADOUT (LOBBY)", "Pick different equipment", new Rectangle(185f, 157f, 270f, 38f), false, true));
+            buttons.add(new NavButton("GOTO_MAIN_MENU", "MAIN MENU", "Leave current battle", new Rectangle(185f, 111f, 270f, 38f), false, true));
             return;
         }
 
         if (activeOverlay == Overlay.BATTLE_OVER) {
-            buttons.add(new NavButton("BATTLE_RESTART", "PLAY AGAIN (RESTART)", "Retry Map 01 immediately", new Rectangle(185f, 245f, 270f, 44f), true));
-            buttons.add(new NavButton("GOTO_LOBBY", "LOBBY (LOADOUT)", "Adjust 2 equipped items", new Rectangle(185f, 188f, 270f, 44f), false));
-            buttons.add(new NavButton("GOTO_MAIN_MENU", "MAIN MENU", "Return to title screen", new Rectangle(185f, 131f, 270f, 44f), false));
+            buttons.add(new NavButton("BATTLE_RESTART", "PLAY AGAIN (RESTART)", "Retry Map 01 immediately", new Rectangle(185f, 245f, 270f, 44f), true, true));
+            buttons.add(new NavButton("GOTO_LOBBY", "LOBBY (LOADOUT)", "Adjust equipped items", new Rectangle(185f, 188f, 270f, 44f), false, true));
+            buttons.add(new NavButton("GOTO_MAIN_MENU", "MAIN MENU", "Return to title screen", new Rectangle(185f, 131f, 270f, 44f), false, true));
             return;
         }
 
         if (currentScreen == Screen.MAIN_MENU) {
-            buttons.add(new NavButton("MENU_PLAY", "PLAY", "Enter Lobby & select equipment", new Rectangle(200f, 235f, 240f, 48f), true));
-            buttons.add(new NavButton("MENU_SETTINGS", "SETTINGS", "Configure speed & board display", new Rectangle(200f, 173f, 240f, 48f), false));
-            buttons.add(new NavButton("MENU_EXIT", "EXIT", "Close RogueKnight", new Rectangle(200f, 111f, 240f, 48f), false));
+            buttons.add(new NavButton("MENU_PLAY", "PLAY", "Enter Lobby & select equipment", new Rectangle(200f, 235f, 240f, 48f), true, true));
+            buttons.add(new NavButton("MENU_SETTINGS", "SETTINGS", "Configure playback speed & display", new Rectangle(200f, 173f, 240f, 48f), false, true));
+            buttons.add(new NavButton("MENU_EXIT", "EXIT", "Close RogueKnight", new Rectangle(200f, 111f, 240f, 48f), false, true));
         } else if (currentScreen == Screen.LOBBY) {
             buttons.add(new NavButton(
                 "EQ_CANNON_MOVEMENT",
                 "1. Cannon Movement",
-                "Jump orthogonally over 1 blocker",
+                "Jump orthogonally over 1 blocker (Click to select/deselect)",
                 new Rectangle(65f, 255f, 510f, 46f),
-                isEquipped(EquipmentType.CANNON_MOVEMENT)
+                isEquipped(EquipmentType.CANNON_MOVEMENT),
+                true
             ));
             buttons.add(new NavButton(
                 "EQ_CANNON_ATTACK",
                 "2. Cannon Attack",
-                "Ranged orthogonal shot over 1 blocker",
+                "Ranged orthogonal shot over 1 blocker (Click to select/deselect)",
                 new Rectangle(65f, 199f, 510f, 46f),
-                isEquipped(EquipmentType.CANNON_ATTACK)
+                isEquipped(EquipmentType.CANNON_ATTACK),
+                true
             ));
             buttons.add(new NavButton(
                 "EQ_DIAGONAL_SKEWER",
                 "3. Diagonal Skewer",
-                "Dash up to 2 diagonal tiles & pierce",
+                "Dash up to 2 diagonal tiles & pierce (Click to select/deselect)",
                 new Rectangle(65f, 143f, 510f, 46f),
-                isEquipped(EquipmentType.DIAGONAL_SKEWER)
+                isEquipped(EquipmentType.DIAGONAL_SKEWER),
+                true
             ));
-            buttons.add(new NavButton("LOBBY_BACK", "BACK", "Return to Main Menu", new Rectangle(65f, 62f, 160f, 44f), false));
-            buttons.add(new NavButton("LOBBY_START", "START BATTLE ->", "Deploy on Map 01", new Rectangle(355f, 62f, 220f, 44f), true));
+            boolean ready = selectedEquipment.size() == 2;
+            buttons.add(new NavButton("LOBBY_BACK", "BACK", "Return to Main Menu", new Rectangle(65f, 58f, 160f, 44f), false, true));
+            buttons.add(new NavButton("LOBBY_START", "START BATTLE ->", ready ? "Deploy on Map 01" : "Select 2 items first", new Rectangle(355f, 58f, 220f, 44f), ready, ready));
         }
     }
 
     private void renderHeaders(SpriteBatch batch, BitmapFont font) {
         if (activeOverlay == Overlay.SETTINGS) {
             font.setColor(accentGold);
-            drawCentered(batch, font, "SETTINGS", SCREEN_W / 2f, 378f);
+            drawCentered(batch, font, "SETTINGS", SCREEN_W / 2f, 386f);
             font.setColor(mutedText);
-            drawCentered(batch, font, "Gameplay & Display Preferences", SCREEN_W / 2f, 355f);
+            drawCentered(batch, font, "Gameplay & Display Preferences", SCREEN_W / 2f, 363f);
             return;
         }
         if (activeOverlay == Overlay.PAUSE_RESTART) {
             font.setColor(accentGold);
-            drawCentered(batch, font, "BATTLE PAUSED", SCREEN_W / 2f, 378f);
+            drawCentered(batch, font, "BATTLE MENU", SCREEN_W / 2f, 386f);
             font.setColor(mutedText);
-            drawCentered(batch, font, "Press ESC or Resume to continue", SCREEN_W / 2f, 355f);
+            drawCentered(batch, font, "Press ESC or Resume to continue", SCREEN_W / 2f, 363f);
             return;
         }
         if (activeOverlay == Overlay.BATTLE_OVER) {
@@ -341,30 +374,33 @@ public final class NavigationManager {
             drawCentered(batch, font, "Select PLAY to prepare your Knight loadout", SCREEN_W / 2f, 325f);
         } else if (currentScreen == Screen.LOBBY) {
             font.setColor(accentGold);
-            drawCentered(batch, font, "BATTLE LOBBY - MAP 01", SCREEN_W / 2f, 422f);
+            drawCentered(batch, font, "BATTLE LOBBY - MAP 01", SCREEN_W / 2f, 424f);
             font.setColor(accentCyan);
-            drawCentered(
-                batch,
-                font,
-                "Equipped (2/2): " + shortLabel(slotOne) + "  +  " + shortLabel(slotTwo),
-                SCREEN_W / 2f,
-                396f
-            );
-            font.setColor(mutedText);
-            drawCentered(batch, font, "Click any item below to swap into your 2-slot loadout:", SCREEN_W / 2f, 332f);
+            String loadoutText = selectedEquipment.isEmpty()
+                ? "Equipped (0/2): None"
+                : "Equipped (" + selectedEquipment.size() + "/2): "
+                    + String.join(" + ", selectedEquipment.stream().map(NavigationManager::shortLabel).toList());
+            drawCentered(batch, font, loadoutText, SCREEN_W / 2f, 398f);
+            if (!lobbyWarning.isEmpty()) {
+                font.setColor(Color.SALMON);
+                drawCentered(batch, font, lobbyWarning, SCREEN_W / 2f, 330f);
+            } else {
+                font.setColor(mutedText);
+                drawCentered(batch, font, "Click items below to select or deselect (2 required):", SCREEN_W / 2f, 330f);
+            }
         }
     }
 
     private void renderButtonText(SpriteBatch batch, BitmapFont font, NavButton btn, boolean hovered) {
         if (btn.subtitle == null || btn.subtitle.isEmpty()) {
-            font.setColor((btn.selected || hovered) ? accentGold : Color.WHITE);
+            font.setColor(!btn.enabled ? mutedText : ((btn.selected || hovered) ? accentGold : Color.WHITE));
             drawCentered(batch, font, btn.title, btn.bounds.x + btn.bounds.width / 2f, btn.bounds.y + btn.bounds.height / 2f + 5f);
             return;
         }
         float leftX = btn.bounds.x + 14f;
-        font.setColor((btn.selected || hovered) ? accentGold : Color.WHITE);
+        font.setColor(!btn.enabled ? mutedText : ((btn.selected || hovered) ? accentGold : Color.WHITE));
         String prefix = (currentScreen == Screen.LOBBY && btn.id.startsWith("EQ_"))
-            ? (btn.selected ? "[EQUIPPED] " : "[SELECT]   ")
+            ? (btn.selected ? "[EQUIPPED] " : "[EMPTY]    ")
             : "";
         font.draw(batch, prefix + btn.title, leftX, btn.bounds.y + btn.bounds.height - 10f);
         font.setColor(btn.selected ? accentCyan : mutedText);
@@ -372,7 +408,7 @@ public final class NavigationManager {
     }
 
     private boolean isEquipped(EquipmentType type) {
-        return slotOne == type || slotTwo == type;
+        return selectedEquipment.contains(type);
     }
 
     private static String shortLabel(EquipmentType type) {

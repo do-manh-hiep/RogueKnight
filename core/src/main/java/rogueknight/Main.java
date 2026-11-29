@@ -83,11 +83,13 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                     || keycode == Input.Keys.PLUS
                     || keycode == Input.Keys.NUMPAD_ADD) {
                     playback.faster();
+                    navigation.syncPlaybackSpeed(playback.speed());
                     return true;
                 }
                 if (keycode == Input.Keys.MINUS
                     || keycode == Input.Keys.NUMPAD_SUBTRACT) {
                     playback.slower();
+                    navigation.syncPlaybackSpeed(playback.speed());
                     return true;
                 }
                 return false;
@@ -110,8 +112,9 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         inputHandler = new BoardInputHandler(projection, controller);
         playback = new BattlePlayback(
             BattlePresentationModel.from(inputHandler.getCurrentSnapshot()),
-            navigation.playbackStepSeconds()
+            0.18f
         );
+        playback.setSpeed(navigation.playbackSpeed());
     }
 
     @Override
@@ -125,9 +128,9 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     }
 
     @Override
-    public void applyPlaybackSpeed(float stepSeconds) {
-        if (playback != null && inputHandler != null) {
-            playback = new BattlePlayback(playback.model(), stepSeconds);
+    public void applyPlaybackSpeed(BattlePlayback.Speed speed) {
+        if (playback != null && speed != null) {
+            playback.setSpeed(speed);
         }
     }
 
@@ -199,10 +202,6 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         touchPoint.set(Gdx.input.getX(), Gdx.input.getY(), 0);
         viewport.unproject(touchPoint);
         String hudAction = renderer.handleHudClickAction(touchPoint.x, touchPoint.y, inputHandler);
-        if ("HUD_SETTINGS".equals(hudAction)) {
-            navigation.openSettings();
-            return;
-        }
         if ("HUD_MENU".equals(hudAction)) {
             navigation.togglePauseMenu();
             return;

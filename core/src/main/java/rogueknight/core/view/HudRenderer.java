@@ -27,8 +27,7 @@ public final class HudRenderer {
     private static final Rectangle BOTTOM_BAR = new Rectangle(6f, 4f, SCREEN_W - 12f, 36f);
     private static final Rectangle LEFT_PANEL = new Rectangle(6f, 46f, 114f, 386f);
     private static final Rectangle RIGHT_PANEL = new Rectangle(520f, 46f, 114f, 386f);
-    private static final Rectangle TOP_SETTINGS_BTN = new Rectangle(552f, 443f, 38f, 26f);
-    private static final Rectangle TOP_MENU_BTN = new Rectangle(594f, 443f, 38f, 26f);
+    private static final Rectangle TOP_MENU_BTN = new Rectangle(578f, 443f, 54f, 26f);
 
     private final Color panelBg = new Color(0.10f, 0.12f, 0.17f, 0.92f);
     private final Color panelBorder = new Color(0.32f, 0.38f, 0.50f, 1f);
@@ -46,11 +45,8 @@ public final class HudRenderer {
 
     private record ActionButtonSlot(int index, ActionMode mode, Rectangle bounds) { }
 
-    /** Handles HUD clicks. Returns "HUD_SETTINGS", "HUD_MENU", "HUD_ACTION", or null if not consumed. */
+    /** Handles HUD clicks. Returns "HUD_MENU", "HUD_ACTION", or null if not consumed. */
     public String handleClickAction(float worldX, float worldY, BoardInputHandler inputHandler) {
-        if (TOP_SETTINGS_BTN.contains(worldX, worldY)) {
-            return "HUD_SETTINGS";
-        }
         if (TOP_MENU_BTN.contains(worldX, worldY)) {
             return "HUD_MENU";
         }
@@ -98,9 +94,8 @@ public final class HudRenderer {
         drawPanelFill(shapeRenderer, LEFT_PANEL);
         drawPanelFill(shapeRenderer, RIGHT_PANEL);
 
-        // Top Bar action buttons
+        // Top Bar Menu button
         shapeRenderer.setColor(cardBg);
-        shapeRenderer.rect(TOP_SETTINGS_BTN.x, TOP_SETTINGS_BTN.y, TOP_SETTINGS_BTN.width, TOP_SETTINGS_BTN.height);
         shapeRenderer.rect(TOP_MENU_BTN.x, TOP_MENU_BTN.y, TOP_MENU_BTN.width, TOP_MENU_BTN.height);
 
         // Knight HP bar inside Top Bar
@@ -144,7 +139,6 @@ public final class HudRenderer {
         drawPanelBorder(shapeRenderer, LEFT_PANEL, panelBorder);
         drawPanelBorder(shapeRenderer, RIGHT_PANEL, panelBorder);
         drawPanelBorder(shapeRenderer, new Rectangle(hpBarX, hpBarY, hpBarW, hpBarH), Color.WHITE);
-        drawPanelBorder(shapeRenderer, TOP_SETTINGS_BTN, accentCyan);
         drawPanelBorder(shapeRenderer, TOP_MENU_BTN, accentGold);
 
         for (ActionButtonSlot slot : actionButtons) {
@@ -166,14 +160,12 @@ public final class HudRenderer {
         font.draw(batch, "TURN " + presentation.globalTurn(), TOP_BAR.x + 128f, TOP_BAR.y + 24f);
         font.draw(batch, "HP " + knightHp + "/" + KNIGHT_MAX_HP + " (" + knightPos.toNotation() + ")", hpBarX + hpBarW + 8f, TOP_BAR.y + 24f);
 
-        String outcomeLabel = presentation.result().map(Enum::name).orElse(playback.speedLabel());
+        String outcomeLabel = presentation.result().map(Enum::name).orElse("Speed: " + playback.speedLabel());
         font.setColor(presentation.result().isPresent() ? accentGold : accentCyan);
-        font.draw(batch, outcomeLabel, TOP_BAR.x + 425f, TOP_BAR.y + 24f);
+        font.draw(batch, outcomeLabel, TOP_BAR.x + 432f, TOP_BAR.y + 24f);
 
-        font.setColor(accentCyan);
-        font.draw(batch, "SET", TOP_SETTINGS_BTN.x + 7f, TOP_SETTINGS_BTN.y + 18f);
         font.setColor(accentGold);
-        font.draw(batch, "MENU", TOP_MENU_BTN.x + 3f, TOP_MENU_BTN.y + 18f);
+        font.draw(batch, "MENU", TOP_MENU_BTN.x + 9f, TOP_MENU_BTN.y + 18f);
 
         // Left Panel: Clickable Actions & Equipment
         font.setColor(accentGold);
