@@ -36,6 +36,10 @@ public final class BoardRenderer {
         font.getData().setScale(1.0f);
     }
 
+    public String handleHudClickAction(float worldX, float worldY, BoardInputHandler inputHandler) {
+        return hudRenderer.handleClickAction(worldX, worldY, inputHandler);
+    }
+
     public boolean handleHudClick(float worldX, float worldY, BoardInputHandler inputHandler) {
         return hudRenderer.handleClick(worldX, worldY, inputHandler);
     }
@@ -45,7 +49,7 @@ public final class BoardRenderer {
         BoardInputHandler inputHandler,
         BattlePlayback playback
     ) {
-        render(camera, inputHandler, playback, -1f, -1f);
+        render(camera, inputHandler, playback, -1f, -1f, true);
     }
 
     public void render(
@@ -54,6 +58,17 @@ public final class BoardRenderer {
         BattlePlayback playback,
         float hoverWorldX,
         float hoverWorldY
+    ) {
+        render(camera, inputHandler, playback, hoverWorldX, hoverWorldY, true);
+    }
+
+    public void render(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback,
+        float hoverWorldX,
+        float hoverWorldY,
+        boolean showCoords
     ) {
         Objects.requireNonNull(camera, "camera must not be null");
         Objects.requireNonNull(inputHandler, "inputHandler must not be null");
@@ -126,18 +141,20 @@ public final class BoardRenderer {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        font.setColor(Color.WHITE);
-        for (int col = 0; col < Position.BOARD_SIZE; col++) {
-            String label = String.valueOf((char) ('a' + col));
-            float x = projection.getCellCenterX(col) - 4;
-            font.draw(batch, label, x, projection.getOriginY() - 6);
-            font.draw(batch, label, x, projection.getOriginY() + projection.getBoardHeight() + 14);
-        }
-        for (int row = 0; row < Position.BOARD_SIZE; row++) {
-            String label = String.valueOf(row + 1);
-            float y = projection.getCellCenterY(row) + 5;
-            font.draw(batch, label, projection.getOriginX() - 14, y);
-            font.draw(batch, label, projection.getOriginX() + projection.getBoardWidth() + 6, y);
+        if (showCoords) {
+            font.setColor(Color.WHITE);
+            for (int col = 0; col < Position.BOARD_SIZE; col++) {
+                String label = String.valueOf((char) ('a' + col));
+                float x = projection.getCellCenterX(col) - 4;
+                font.draw(batch, label, x, projection.getOriginY() - 6);
+                font.draw(batch, label, x, projection.getOriginY() + projection.getBoardHeight() + 14);
+            }
+            for (int row = 0; row < Position.BOARD_SIZE; row++) {
+                String label = String.valueOf(row + 1);
+                float y = projection.getCellCenterY(row) + 5;
+                font.draw(batch, label, projection.getOriginX() - 14, y);
+                font.draw(batch, label, projection.getOriginX() + projection.getBoardWidth() + 6, y);
+            }
         }
 
         font.setColor(rockTextColor);

@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
@@ -13,7 +12,6 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import rogueknight.battle.BattleSnapshot;
 import rogueknight.board.Position;
 import rogueknight.core.input.ActionMode;
 import rogueknight.core.input.BoardInputHandler;
@@ -29,6 +27,8 @@ public final class HudRenderer {
     private static final Rectangle BOTTOM_BAR = new Rectangle(6f, 4f, SCREEN_W - 12f, 36f);
     private static final Rectangle LEFT_PANEL = new Rectangle(6f, 46f, 114f, 386f);
     private static final Rectangle RIGHT_PANEL = new Rectangle(520f, 46f, 114f, 386f);
+    private static final Rectangle TOP_SETTINGS_BTN = new Rectangle(552f, 443f, 38f, 26f);
+    private static final Rectangle TOP_MENU_BTN = new Rectangle(594f, 443f, 38f, 26f);
 
     private final Color panelBg = new Color(0.10f, 0.12f, 0.17f, 0.92f);
     private final Color panelBorder = new Color(0.32f, 0.38f, 0.50f, 1f);
@@ -43,20 +43,30 @@ public final class HudRenderer {
     private final Color mutedText = new Color(0.72f, 0.76f, 0.84f, 1f);
 
     private final List<ActionButtonSlot> actionButtons = new ArrayList<>();
-    private final GlyphLayout glyphLayout = new GlyphLayout();
 
     private record ActionButtonSlot(int index, ActionMode mode, Rectangle bounds) { }
 
-    /** Handles HUD clicks (e.g. selecting action/equipment cards). Returns true if click was consumed. */
-    public boolean handleClick(float worldX, float worldY, BoardInputHandler inputHandler) {
-        if (inputHandler == null) return false;
-        for (ActionButtonSlot slot : actionButtons) {
-            if (slot.bounds.contains(worldX, worldY)) {
-                inputHandler.selectAction(slot.index);
-                return true;
+    /** Handles HUD clicks. Returns "HUD_SETTINGS", "HUD_MENU", "HUD_ACTION", or null if not consumed. */
+    public String handleClickAction(float worldX, float worldY, BoardInputHandler inputHandler) {
+        if (TOP_SETTINGS_BTN.contains(worldX, worldY)) {
+            return "HUD_SETTINGS";
+        }
+        if (TOP_MENU_BTN.contains(worldX, worldY)) {
+            return "HUD_MENU";
+        }
+        if (inputHandler != null) {
+            for (ActionButtonSlot slot : actionButtons) {
+                if (slot.bounds.contains(worldX, worldY)) {
+                    inputHandler.selectAction(slot.index);
+                    return "HUD_ACTION";
+                }
             }
         }
-        return false;
+        return null;
+    }
+
+    public boolean handleClick(float worldX, float worldY, BoardInputHandler inputHandler) {
+        return handleClickAction(worldX, worldY, inputHandler) != null;
     }
 
     public void render(
@@ -88,6 +98,11 @@ public final class HudRenderer {
         drawPanelFill(shapeRenderer, LEFT_PANEL);
         drawPanelFill(shapeRenderer, RIGHT_PANEL);
 
+        // Top Bar action buttons
+        shapeRenderer.setColor(cardBg);
+        shapeRenderer.rect(TOP_SETTINGS_BTN.x, TOP_SETTINGS_BTN.y, TOP_SETTINGS_BTN.width, TOP_SETTINGS_BTN.height);
+        shapeRenderer.rect(TOP_MENU_BTN.x, TOP_MENU_BTN.y, TOP_MENU_BTN.width, TOP_MENU_BTN.height);
+
         // Knight HP bar inside Top Bar
         float hpBarX = 210f;
         float hpBarY = TOP_BAR.y + 11f;
@@ -108,18 +123,19 @@ public final class HudRenderer {
         }
 
         // Enemy HP mini-bars inside Right Panel
-      List<BattleViewSnapshot.PresentationPiece> enemies = collectEnemies(presentation);
-      float enemyStartTop = RIGHT_PANEL.y + RIGHT_PANEL.height - 28f;
-      for (int i = 0; i < Math.min(enemies.size(), 5); i++) {
-          BattleViewSnapshot.PresentationPiece enemy = enemies.get(i);
-          float rowTop = enemyStartTop - i * 42f;
-          float barY = rowTop - 32f;
-          shapeRenderer.setColor(hpBgColor);
-          shapeRenderer.rect(RIGHT_PANEL.x + 8f, barY, RIGHT_PANEL.width - 16f, 4f);
-          float eRatio = Math.min(1f, Math.max(0f, enemy.hp() / 5f));
-          shapeRenderer.setColor(hpFillLow);
-          shapeRenderer.rect(RIGHT_PANEL.x + 8f, barY, (RIGHT_PANEL.width - 16f) * eRatio, 4f);
-      }
+        List<BattleViewSnapshot.PresentationPiece> enemies = collectEnemies(presentation);
+        float enemyStartTop = RIGHT_PANEL.y + RIGHT_PANEL.height - 28f;
+        for (int i = 0; i < Math.min(enemies.size(), 5); i++) {
+            BattleViewSnapshot.PresentationPiece enemy = enemies.get(i);
+            float rowTop = enemyStartTop - i * 42f;
+            float barY = rowTop - 32f;
+            shapeRenderer.setColor(hpBgColor);
+            shapeRenderer.rect(RIGHT_PANEL.x + 8f, barY, RIGHT_PANEL.width - 16f, 4f);
+            float eRatio = Math.min(1f, Math.max(0f, enemy.hp() / 5f));
+            shapeRenderer.setColor(hpFillLow);
+            shapeRenderer.rect(RIGHT_PANEL.x + 8f, barY, (RIGHT_PANEL.width - 16f) * eRatio, 4f);
+        }
+        shapeRenderer.end();
 
         // 2. Draw crisp HUD borders
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
@@ -128,6 +144,8 @@ public final class HudRenderer {
         drawPanelBorder(shapeRenderer, LEFT_PANEL, panelBorder);
         drawPanelBorder(shapeRenderer, RIGHT_PANEL, panelBorder);
         drawPanelBorder(shapeRenderer, new Rectangle(hpBarX, hpBarY, hpBarW, hpBarH), Color.WHITE);
+        drawPanelBorder(shapeRenderer, TOP_SETTINGS_BTN, accentCyan);
+        drawPanelBorder(shapeRenderer, TOP_MENU_BTN, accentGold);
 
         for (ActionButtonSlot slot : actionButtons) {
             boolean active = slot.mode == currentMode;
@@ -148,9 +166,14 @@ public final class HudRenderer {
         font.draw(batch, "TURN " + presentation.globalTurn(), TOP_BAR.x + 128f, TOP_BAR.y + 24f);
         font.draw(batch, "HP " + knightHp + "/" + KNIGHT_MAX_HP + " (" + knightPos.toNotation() + ")", hpBarX + hpBarW + 8f, TOP_BAR.y + 24f);
 
-        String outcomeLabel = presentation.result().map(Enum::name).orElse("PLAYER TURN");
+        String outcomeLabel = presentation.result().map(Enum::name).orElse(playback.speedLabel());
         font.setColor(presentation.result().isPresent() ? accentGold : accentCyan);
-        font.draw(batch, outcomeLabel + " | " + playback.speedLabel(), TOP_BAR.x + 435f, TOP_BAR.y + 24f);
+        font.draw(batch, outcomeLabel, TOP_BAR.x + 425f, TOP_BAR.y + 24f);
+
+        font.setColor(accentCyan);
+        font.draw(batch, "SET", TOP_SETTINGS_BTN.x + 7f, TOP_SETTINGS_BTN.y + 18f);
+        font.setColor(accentGold);
+        font.draw(batch, "MENU", TOP_MENU_BTN.x + 3f, TOP_MENU_BTN.y + 18f);
 
         // Left Panel: Clickable Actions & Equipment
         font.setColor(accentGold);
@@ -168,14 +191,14 @@ public final class HudRenderer {
         font.setColor(accentGold);
         font.draw(batch, "ENEMIES (" + enemies.size() + ")", RIGHT_PANEL.x + 8f, RIGHT_PANEL.y + RIGHT_PANEL.height - 10f);
 
-       for (int i = 0; i < Math.min(enemies.size(), 5); i++) {
-          BattleViewSnapshot.PresentationPiece enemy = enemies.get(i);
-          float rowTop = RIGHT_PANEL.y + RIGHT_PANEL.height - 28f - i * 42f;
-          font.setColor(Color.WHITE);
-          font.draw(batch, enemy.type().name() + " @" + enemy.position().toNotation(), RIGHT_PANEL.x + 8f, rowTop);
-          font.setColor(mutedText);
-          font.draw(batch, "HP: " + enemy.hp(), RIGHT_PANEL.x + 8f, rowTop - 13f);
-      }
+        for (int i = 0; i < Math.min(enemies.size(), 5); i++) {
+            BattleViewSnapshot.PresentationPiece enemy = enemies.get(i);
+            float rowTop = RIGHT_PANEL.y + RIGHT_PANEL.height - 28f - i * 42f;
+            font.setColor(Color.WHITE);
+            font.draw(batch, enemy.type().name() + " @" + enemy.position().toNotation(), RIGHT_PANEL.x + 8f, rowTop);
+            font.setColor(mutedText);
+            font.draw(batch, "HP: " + enemy.hp(), RIGHT_PANEL.x + 8f, rowTop - 13f);
+        }
 
         // Tile Inspector at bottom of Right Panel
         float inspectTop = RIGHT_PANEL.y + 115f;
@@ -188,7 +211,7 @@ public final class HudRenderer {
         font.setColor(accentCyan);
         font.draw(batch, "STATUS: " + safeFeedback, BOTTOM_BAR.x + 10f, BOTTOM_BAR.y + 25f);
         font.setColor(mutedText);
-        font.draw(batch, "Click Action Card or [0-9] | Click Board Tile | [+/-] Playback Speed", BOTTOM_BAR.x + 10f, BOTTOM_BAR.y + 11f);
+        font.draw(batch, "Click Action Card or [0-9] | Click Board Tile | [ESC] Menu", BOTTOM_BAR.x + 10f, BOTTOM_BAR.y + 11f);
 
         batch.end();
     }
