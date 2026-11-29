@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** T-04.01 / T-04.02 UI slice: equipment modes go through the same port and rules as Move. */
-class BattleControllerAdapterEquipmentTest {
+class BattleControllerAdapterTest {
  private static BattleController controller(BattleSnapshot.PieceView... pieces){return BattleController.fromSnapshot(new BattleSnapshot(1,BattlePhase.PLAYER_SELECT,BattleResult.ONGOING,Set.of(),List.of(pieces),Inventory.initial(EquipmentType.CANNON_MOVEMENT,EquipmentType.DIAGONAL_SKEWER)),new EnemyAI());}
 
 

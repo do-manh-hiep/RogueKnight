@@ -35,3 +35,25 @@ Existing regression coverage relevant to this batch:
 - Source diff reviewed against base revision.
 - Automated Gradle tests were **not run by the assistant**; this environment has repository write/read tools but no local checkout or Gradle execution.
 - Awaiting user execution of the sync/test commands before treating this batch as verified.
+
+
+## Batch 2 — Consolidate test ownership and names
+
+- **Base:** `339a0324550fb7db857d46afb057f909ca3e0bfc`
+- **Scope:** test sources only; production code and runtime behavior unchanged.
+
+### Changes
+
+- Merged the nine initial-direction tests from the stale `PawnDirectionResolverTest` into `PawnPathfinderTest`, where the implementation now lives; removed the obsolete test file.
+- Merged the standalone DEC-02 ranking comparator test into `GenericEnemyPolicyTest`; removed the one-test `GenericEnemyPolicyRankingTest` file.
+- Renamed the test class inside `BattleControllerAdapterTest.java` to match its filename.
+
+### Intent
+
+Keep tests adjacent to the production behavior they specify, avoid one-test files where the suite already has a natural owner, and eliminate stale names left by production moves.
+
+### Verification
+
+- Reviewed the merged test source and preserved all nine Pawn initial-direction test cases and the DEC-02 ranking-order assertion.
+- Automated Gradle tests were **not run by the assistant**.
+- This batch requires user-side `:logic:test` and `test` execution before it is considered verified.

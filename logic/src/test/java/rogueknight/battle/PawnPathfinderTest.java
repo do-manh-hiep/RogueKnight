@@ -3,6 +3,7 @@ package rogueknight.battle;
 import rogueknight.ai.PawnPathfinder;
 
 
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
