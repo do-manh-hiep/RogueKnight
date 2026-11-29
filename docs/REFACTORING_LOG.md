@@ -45,7 +45,7 @@ Existing regression coverage relevant to this batch:
 ### Changes
 
 - Merged the nine initial-direction tests from the stale `PawnDirectionResolverTest` into `PawnPathfinderTest`, where the implementation now lives; removed the obsolete test file.
-- Merged the standalone DEC-02 ranking comparator test into `GenericEnemyPolicyTest`; removed the one-test `GenericEnemyPolicyRankingTest` file.
+- Kept `GenericEnemyPolicyRankingTest` as a separate test in package `rogueknight.ai`. Its package-private `Candidate` and `RANKING` are intentionally testable only from that package; merging it into the battle package breaks Java access control.
 - Renamed the test class inside `BattleControllerAdapterTest.java` to match its filename.
 
 ### Intent
@@ -54,6 +54,6 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 
 ### Verification
 
-- Reviewed the merged test source and preserved all nine Pawn initial-direction test cases (verified in follow-up source check) and the DEC-02 ranking-order assertion.
+- The first consolidation commit had compile errors: the ranking test crossed a package-private boundary, and the merged Pawn suite lacked the `assertThrows` import. Both are corrected in the follow-up fix; all nine Pawn initial-direction cases remain in `PawnPathfinderTest`.
 - Automated Gradle tests were **not run by the assistant**.
 - This batch requires user-side `:logic:test` and `test` execution before it is considered verified.
