@@ -38,7 +38,7 @@ The largest current cognitive/contract risks are not excessive class count. They
 | CI | No status check/workflow run returned for audited SHA | Remote status lookup; absence of returned checks is not proof that no CI exists |
 | Local uncommitted diff | None reported | git status --short empty |
 
-Non-Java tracked inventory includes build scripts/wrapper, JSON balance/map data, one JSON test fixture, assets/icons/licenses, README, CODEBASE_OVERVIEW, LOGIC_AUDIT, and decision records. The user-provided listing contains two separate DEC-04 files; this audit merges them into one canonical DEC-04 record.
+Non-Java tracked inventory includes build scripts/wrapper, JSON balance/map data, one JSON test fixture, assets/icons/licenses, README, CODEBASE_OVERVIEW, LOGIC_AUDIT, decision records. The re-uploaded Review-&-Refactor.txt is a conversation attachment used as task guidance; it is not a tracked repository file.
 
 ## 2. Module and dependency compliance
 
@@ -251,7 +251,7 @@ Decision labels: KEEP, SIMPLIFY, INVESTIGATE, REWRITE, MOVE, MERGE, REMOVE. Thes
 | lwjgl3/desktop/Lwjgl3Launcher.java | LWJGL3 desktop bootstrap | KEEP | Module entry point |
 | lwjgl3/desktop/StartupHelper.java | Platform startup helper | KEEP | Framework/platform utility; not gameplay abstraction |
 
-## 9. Test file-level decisions (36 files at 78f6b76)
+## 9. Test file-level decisions (36 files at 78f6b76; 35 at closeout head)
 
 | Test file | Responsibility | Decision | Action |
 |---|---|---|---|
@@ -318,28 +318,25 @@ Decision labels: KEEP, SIMPLIFY, INVESTIGATE, REWRITE, MOVE, MERGE, REMOVE. Thes
 7. Some tests have compressed formatting and duplicate imports/blank lines, reducing reviewability.
 8. DTO record tests need a value check: generated record accessors/equality do not need hand-written tests unless they protect serialization/mapping contracts.
 
-## 11. Refactoring plan — proposed groups after approval
+## 11. Refactoring plan — closeout decisions
 
-Do not execute before user approval. Highest-value groups:
+### Completed in this two-commit closeout
+- Synchronized the audit and refactoring log against branch source and the re-uploaded 18-hour scope guidance.
+- Removed the rules-rich StubBattleController test fake and moved BoardInputHandler tests onto the production BattleControllerAdapter + BattleController path.
+- Kept a small counting decorator only for asserting exactly-once submission; it contains no gameplay rules.
+- Preserved all production Java files and gameplay behavior.
 
-### Group A — Gameplay contract gaps (P1)
-- Add Capture to UI action mode/adapter/input mapping.
-- Implement Pawn no-promotion-path fallback per GDD/DEC-01 with a dedicated fixture.
-- Add tests for both before modifying behavior.
-- Risk: visible gameplay behavior changes; use GDD as behavior authority.
+### Deliberately not changed
+- Capture UI mode/input mapping: BR-05/UI integration, explicitly outside this task's BR-01–BR-04 scope.
+- Pawn no-promotion-path fallback: behavior remains blocked until GDD, TD §5.5 and DEC-01/DEC-02 are reconciled. Do not change the currently shipped decision from Skip to another action without that decision.
+- Queen promotion HP/cycle configuration: a correct fix requires battle-scoped immutable balance configuration; do not add a global mutable lookup or restore redundant PieceCatalog/PieceSpec wrappers.
+- TD §6.4 snapshot/legal-target wording: reconcile with §3.3 before changing the live query contract.
 
-### Group B — Ownership and data-source integrity (P1)
-- Move schedule commit to Controller-owned lifecycle while preserving EnemyTurnRunner sequencing.
-- Make promotion Queen stats derive from the same balance source used by BattleFactory.
-- Add tests for normal activation schedule, Skip schedule, promotion T+5 and config changes.
-- Risk: queue timing and promotion timing; no change to event ordering.
+### Closed earlier in this branch
+- Enemy activation schedule mutation is committed by BattleController through TurnScheduler; EnemyTurnRunner remains the activation sequencer.
+- Duplicate BoardPosition and other forwarding wrappers were removed in earlier commits and are recorded in the refactoring log.
 
-### Group C — Test architecture/readability (P2)
-- Replace StubBattleController with deterministic recording fake.
-- Rename/merge stale test files.
-- Merge comparator test into GenericEnemyPolicyTest if cohesion improves.
-- Remove DTO tests that only test compiler-generated record behavior.
-- Normalize formatting and remove unused imports.
+These remaining items are technical debt, not silently accepted behavior changes. The two-commit limit is satisfied; further code changes require a separately scoped task.
 - Risk: low if assertions and fixture semantics remain unchanged.
 
 No minimum diff target. Changes should be coherent and justified; no padding.
@@ -374,40 +371,41 @@ No minimum diff target. Changes should be coherent and justified; no padding.
 | UI snapshot/event playback | Adapter, BoardInputHandler, BattlePlayback, PresentationModel | core test suite | Implemented; Capture gap |
 | Runtime fail-stop | EnemyTurnRunner, Main | EnemyTurnRunnerTest; runtime boundary needs integration test | Partial |
 
-## 14. Metrics and expected impact
+## 14. Final metrics
 
-| Metric | Baseline | Audit commit | After future refactor |
+| Metric | Audit base 78f6b76 | Closeout head | Evidence / limitation |
 |---|---:|---:|---|
-| Production Java files | 59 | 59 | Not estimated before approved scope |
-| Test Java files | 37 | 37 | May decrease if duplicate/redundant test files are merged |
-| Production Java LOC | 3,806 | 3,806 | Not estimated |
-| Test Java LOC | 4,578 | 4,578 | May decrease; test protection must not decrease |
-| Source behavior changes | — | 0 | Only approved changes |
-| Documentation changes | — | Decision records + audit | Keep synchronized |
+| Production Java files | 59 | 59 | Exact recursive Git trees |
+| Test Java files | 36 | 35 | Exact recursive Git trees; removed StubBattleController.java |
+| Total Java files | 95 | 94 | Derived |
+| Non-Java tracked files | 40 | 40 | Exact recursive Git trees |
+| Total tracked files | 135 | 134 | Derived |
+| Production LOC | Not measured | Not measured | Historical 3,806 at f81332b is not current |
+| Test LOC | Not measured | Not measured | Historical 4,578 at f81332b is not current |
+| Production source changes | — | 0 | Test-only simplification; no production Java changed |
+| Test files removed | — | 1 | Rules-rich StubBattleController fixture |
 
-Audit commit will not alter source metrics. Do not use line-count reduction as success criterion. Primary success criteria are trace depth, state ownership, change locality, test readability, and gameplay contract fidelity.
+File-count reduction is incidental. The value is that BoardInputHandler tests now exercise real validation, turn lifecycle, snapshot conversion and event behavior instead of a second implementation of Knight rules.
 
 ## 15. Verification report
 
-- Static source inspection performed at exact revision f81332b.
-- Remote branch/commit compared with main; branch reported +182/-0.
-- User reported clean working tree and invoked :logic:test, test, build.
-- No Gradle task summary or exit code was included in terminal output; baseline tests/build are therefore unverified in this report.
-- No CI status/workflow run was returned by the remote status lookup.
-- No desktop manual playtest result was provided.
-- This audit has not changed source and does not claim runtime verification.
+- Audit and source were inspected on the PR head through GitHub repository APIs; assistant has no local checkout and did not run Gradle.
+- User invoked clean, :logic:test, test and build at 78f6b76; the captured output had no visible failure text but omitted Gradle success summaries/exit codes. This is not recorded as a verified PASS.
+- The closeout source change is test-only and leaves production Java unchanged.
+- Gradle verification at final closeout head f727f80ea3cba076772aa022f54a3760b4ec1542 is pending user execution; do not treat it as passed until exit codes or BUILD SUCCESSFUL output are supplied.
+- Desktop smoke test was not run as part of this closeout because no production input/presentation code changed.
 
 ## 16. Scope limitations and open decisions
 
 - No course rubric was provided. DEC-15 is decided for repository architecture; reopen only if the official rubric contains a concrete conflicting requirement.
-- Full UI screen flow (Main Menu, Map Preview, Equipment Selection, Result/Restart) and asset integration are outside the BR-01–BR-04 audit scope.
+- Full UI screen flow (Main Menu, Map Preview, Equipment Selection, Result/Restart), Capture UI mode and asset integration are outside the BR-01–BR-04 audit scope.
 - TD's legalOptions snapshot wording in §6.4 needs reconciliation with §3.3, which requires UI query plus submit revalidation. Current core asks live legalTargets from controller.
 - Existing decision records DEC-01/DEC-02 and GDD/TD fallback details need to be made consistent before implementing Pawn fallback.
-- The uploaded Review-&-Refactor.txt was not present in the current repository file inventory; this audit does not claim to have reconciled that absent file.
+- Review-&-Refactor.txt has been re-added by the user and reviewed for its 18-hour timebox and targeted scope; it recommends BR-01–BR-04 focus and explicitly excludes BR-05 UI/assets/integration.
 
-## 17. Approval gate
+## 17. Closeout status
 
-This report completes the audit recommendation stage for the listed 59 production and 37 test Java files. **No source refactor is authorized by this commit.** Wait for explicit approval before Groups A–C. If approved, implement 1–3 coherent groups, run tests after each group, then report source diff, TD traceability, test/build result and final metrics.
+The user authorized completion within two commits: one audit/documentation update and one coherent source/test cleanup. Both commits are present on refactor/architecture-cleanup-7119. The source/test commit removes the rules-rich test fake and routes BoardInputHandler scenarios through the production BattleControllerAdapter and real BattleController. No production gameplay code or behavior was changed. The remaining blocked items (Pawn fallback semantics, Queen promotion configuration ownership, TD §6.4 wording, Capture UI outside BR-05) are explicitly recorded as technical debt rather than silently changed.
 
 
 ## Closeout addendum — source refresh and final scope (2026-11-29)
@@ -416,7 +414,7 @@ This report completes the audit recommendation stage for the listed 59 productio
 
 The recursive Git tree contains 135 tracked blobs: 59 production Java files, 36 test Java files and 40 non-Java files. Production distribution: logic 45, core 12, lwjgl3 2. The prior 3,806 production / 4,578 test LOC values belong to f81332b and were not remeasured at 78f6b76; they are not current metrics.
 
-The user has re-added `Review-&-Refactor.txt`. Its stated time budget is 3 days × 6 hours (18 hours), prioritizing module dependency, State/Board ownership, action validation/resolution, Controller/Enemy AI, and Equipment/Promotion. It explicitly excludes BR5 UI/assets/integration and recommends targeted refactoring rather than a whole-codebase rewrite. This closeout follows that scope and does not claim every class has been independently behavior-verified.
+The user re-uploaded `Review-&-Refactor.txt` as a conversation attachment (not a tracked repository file). Its stated time budget is 3 days × 6 hours (18 hours), prioritizing module dependency, State/Board ownership, action validation/resolution, Controller/Enemy AI, and Equipment/Promotion. It explicitly excludes BR5 UI/assets/integration and recommends targeted refactoring rather than a whole-codebase rewrite. This closeout follows that scope and does not claim every class has been independently behavior-verified.
 
 ### Corrected decisions
 
@@ -428,10 +426,19 @@ The user has re-added `Review-&-Refactor.txt`. Its stated time budget is 3 days 
 - GenericEnemyPolicyRankingTest: KEEP in rogueknight.ai to preserve package-private test access without widening production API.
 - DTO tests: KEEP pending individual assertion/serialization review; record-generated behavior alone may not justify a test, but no test is removed without inspecting its purpose.
 
-### Two-commit completion constraint
+### Two-commit completion result
 
-This documentation update is commit 1. Commit 2 is a coherent test simplification: delete StubBattleController and migrate BoardInputHandlerTest scenarios to the production BattleControllerAdapter backed by a deterministic BattleController snapshot. Keep a small counting decorator only for the assertion that input submits exactly once. No production gameplay behavior or public API changes are required.
+Commit 1 synchronized this audit and the refactoring log. Commit 2 deleted StubBattleController and migrated BoardInputHandlerTest scenarios to the production BattleControllerAdapter backed by a deterministic BattleController snapshot. A small counting decorator remains only to assert exactly-once submission. No production gameplay behavior or public API changes were required.
 
 ### Verification boundary
 
-At 78f6b76, user invoked `clean`, `:logic:test`, `test`, and `build`; terminal output returned to prompt without visible failure text but omitted Gradle success summaries/exit codes. Record as invoked/no visible error, not verified PASS. Assistant did not run Gradle or desktop smoke tests. Re-run the same tasks after commit 2 and capture exit status/output.
+At 78f6b76, user invoked `clean`, `:logic:test`, `test`, and `build`; terminal output returned to prompt without visible failure text but omitted Gradle success summaries/exit codes. Record as invoked/no visible error, not verified PASS. Assistant did not run Gradle or desktop smoke tests. Re-run the same tasks at the final closeout commit and capture exit status/output.
+
+
+### Final source change — commit 2 of 2
+
+- Deleted `core/src/test/java/rogueknight/core/input/StubBattleController.java` (rules-rich fake with duplicate Knight geometry, occupancy and turn advancement).
+- Reworked `BoardInputHandlerTest` to use `BattleControllerAdapter` + `BattleController.fromSnapshot` with a deterministic BattleSnapshot. Tests now pass through real KnightRules, ActionResolver, controller turn lifecycle, adapter snapshot conversion and actual enemy events.
+- Retained only a small counting decorator around the real adapter to assert exactly one submission; it contains no gameplay rules.
+- The final Git tree has 59 production Java, 35 test Java and 40 non-Java files (134 tracked blobs). No production source file changed.
+- Final Gradle verification is pending user execution; no PASS claim is made.

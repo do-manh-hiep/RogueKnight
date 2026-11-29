@@ -63,8 +63,19 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 
 - Base: `78f6b769c8a54915070e64f78dad79597f78a3a4`.
 - Source inventory: 59 production Java, 36 test Java, 40 non-Java tracked files (135 total blobs); logic 45 / core 12 / lwjgl3 2.
-- Applied the user's re-added `Review-&-Refactor.txt` as scope guidance: 18-hour targeted audit/refactor, BR-01–BR-04; BR-05 UI/assets/integration excluded.
+- Applied the user's re-uploaded conversation attachment `Review-&-Refactor.txt` as scope guidance: 18-hour targeted audit/refactor, BR-01–BR-04; BR-05 UI/assets/integration excluded. This file is not tracked in the repository.
 - Corrected stale audit statements: Controller now owns enemy activation schedule commit; Pawn fallback remains unresolved; Capture UI is BR-05; ranking test stays in its package; test fake is slated for removal.
 - LOC at this base is not measured. Historical counts from f81332b are explicitly labeled historical.
 - Verification at base: user invoked clean, :logic:test, test and build but did not capture success summaries/exit codes. Not recorded as PASS.
 - Commit 2 will remove the rules-rich StubBattleController and exercise BoardInputHandler against the real BattleControllerAdapter; no gameplay behavior changes.
+
+
+## Batch 3 — remove rules-rich UI test fake (commit 2 of 2)
+
+- **Base:** documentation closeout commit `94655155b1dde70ca5cb69b58bb117bd8fd8b2fd`.
+- **Change:** deleted `core/src/test/java/rogueknight/core/input/StubBattleController.java`.
+- **Test migration:** `BoardInputHandlerTest` now constructs deterministic `BattleSnapshot` state and uses the production `BattleControllerAdapter` / `BattleController`. The only retained decorator counts calls; it does not emulate movement, occupancy, validation or turn behavior.
+- **Coverage retained:** valid click and one submission, outside-board click does not submit, rock rejection preserves snapshot, Wait executes immediately, clicking Knight selects without action, current equipment index compaction, invalid action index, and event drain is ordered/one-shot.
+- **Production behavior:** unchanged; no production Java files modified.
+- **Final inventory:** 59 production Java, 35 test Java, 40 non-Java tracked files; 134 tracked files total.
+- **Verification:** assistant did not run Gradle. User must run `clean`, `:logic:test`, `test`, `build` at final head before considering this batch verified.
