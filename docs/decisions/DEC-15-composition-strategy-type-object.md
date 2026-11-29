@@ -29,7 +29,7 @@ Không chọn Piece → Enemy → Pawn/Rook/Bishop/King/Queen vì:
 ## 3. Quyết định về abstraction
 
 | Abstraction | Quyết định | Lý do |
-|---|---|---|
+| --- | --- | --- |
 | PieceState + PieceType | KEEP | Runtime state tập trung, stable identity, promotion đổi type |
 | EnemyPolicy | KEEP | Strategy boundary thực sự được EnemyAI/Runner sử dụng |
 | PawnPolicy | KEEP | Pawn có activation/BFS/fallback khác generic Enemy |

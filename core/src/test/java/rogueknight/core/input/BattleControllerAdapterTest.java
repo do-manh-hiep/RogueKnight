@@ -3,13 +3,11 @@ package rogueknight.core.input;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.List; import java.util.Set;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import rogueknight.ai.EnemyAI;
 import rogueknight.battle.BattleController;
-import rogueknight.battle.BattleController; import rogueknight.ai.EnemyAI;
 import rogueknight.battle.BattleSnapshot;
 import rogueknight.battle.Inventory;
 import rogueknight.board.Position;

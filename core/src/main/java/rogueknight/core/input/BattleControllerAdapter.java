@@ -1,13 +1,11 @@
 package rogueknight.core.input;
 
-import rogueknight.action.ActionRequest.ActionKind;
 import rogueknight.action.ActionRequest;
 import rogueknight.action.ActionResult;
 import rogueknight.battle.BattleController;
 import rogueknight.action.BattleEvent;
 import rogueknight.battle.BattleSnapshot;
 import rogueknight.battle.EquipmentState;
-import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.board.Position;
 import rogueknight.core.view.BattleViewSnapshot;
 

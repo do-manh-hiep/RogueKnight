@@ -10,7 +10,6 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import rogueknight.ai.EnemyAI;
-import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.input.BattleControllerAdapter;
 import rogueknight.core.input.BattleControllerPort;

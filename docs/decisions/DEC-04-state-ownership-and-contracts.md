@@ -46,7 +46,7 @@ Dùng **Java package boundary + public facade**, không thêm JPMS chỉ cho ref
 ## 5. Ranh giới ownership chi tiết
 
 | State | Owner | Quyền sửa |
-|---|---|---|
+| --- | --- | --- |
 | globalTurn | BattleState | BattleController sau Player Action hợp lệ, non-terminal |
 | phase | BattleState | BattleController trong lifecycle |
 | result | BattleState | Controller từ ResultEvaluator/terminal flow |
