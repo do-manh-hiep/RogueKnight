@@ -57,7 +57,7 @@ public class Main extends ApplicationAdapter {
                 )
             );
         } catch (IOException | IllegalArgumentException exception) {
-            throw new IllegalStateException("Không thể khởi tạo trận Map01", exception);
+            throw new IllegalStateException("Khong the khoi tao tran tren Map01", exception);
         }
 
         inputHandler = new BoardInputHandler(projection, controller);
@@ -108,10 +108,13 @@ public class Main extends ApplicationAdapter {
             }
         }
 
-        ScreenUtils.clear(0.12f, 0.12f, 0.16f, 1f);
+        touchPoint.set(Gdx.input.getX(), Gdx.input.getY(), 0);
+        viewport.unproject(touchPoint);
+
+        ScreenUtils.clear(0.08f, 0.09f, 0.13f, 1f);
         viewport.apply();
         camera.update();
-        renderer.render(camera, inputHandler, playback);
+        renderer.render(camera, inputHandler, playback, touchPoint.x, touchPoint.y);
         if (runtimeFailure != null) renderer.renderRuntimeFailure(camera, runtimeFailure);
     }
 
@@ -133,6 +136,9 @@ public class Main extends ApplicationAdapter {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) return;
         touchPoint.set(Gdx.input.getX(), Gdx.input.getY(), 0);
         viewport.unproject(touchPoint);
+        if (renderer.handleHudClick(touchPoint.x, touchPoint.y, inputHandler)) {
+            return;
+        }
         inputHandler.handleWorldClick(touchPoint.x, touchPoint.y);
     }
 
