@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import rogueknight.board.Position;
 
 /*
@@ -36,8 +37,9 @@ final class EnemyTurnRunner {
         this.policy = Objects.requireNonNull(policy, "policy");
     }
 
-    List<BattleEvent> run(BattleState state) {
+    List<BattleEvent> run(BattleState state, BiConsumer<String, PieceType> completeActivation) {
         Objects.requireNonNull(state, "state");
+        Objects.requireNonNull(completeActivation, "completeActivation");
         if (state.result() != BattleResult.ONGOING) return List.of();
 
         List<BattleEvent> events = new ArrayList<>();
@@ -52,7 +54,7 @@ final class EnemyTurnRunner {
             events.add(new BattleEvent.ActorActivated(enemyId, at, state.globalTurn()));
 
             if (activate(state, enemyId, typeAtStart, events)) break; // a finished battle needs no schedule update
-            completeSchedule(state, enemyId, typeAtStart);
+            completeActivation.accept(enemyId, typeAtStart);
         }
         return List.copyOf(events);
     }
@@ -90,11 +92,4 @@ final class EnemyTurnRunner {
         return BattleController.endIfTerminal(state, events);
     }
 
-    private static void completeSchedule(BattleState state, String enemyId, PieceType typeAtStart) {
-        Optional<PieceState> after = state.pieceState(enemyId);
-        if (after.isEmpty()) return;
-        // Promotion already set the new T+5 schedule inside the same Action (DEC-05); never overwrite it.
-        if (after.get().type() != typeAtStart) return;
-        TurnScheduler.completeActivation(state, enemyId);
-    }
 }

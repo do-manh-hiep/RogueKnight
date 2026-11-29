@@ -79,11 +79,18 @@ public final class BattleController {
         state.advanceTurn();
         events.add(new BattleEvent.TurnAdvanced(oldTurn, state.globalTurn()));
         state.setPhase(BattlePhase.ENEMY_RESOLVE);
-        events.addAll(enemyTurnRunner.run(state));
+        events.addAll(enemyTurnRunner.run(state, this::completeEnemyActivation));
         // Safety net for phases (e.g. test stubs) that change the state without ending the battle themselves.
         endIfTerminal(state, events);
         if (state.result() == BattleResult.ONGOING) state.setPhase(BattlePhase.PLAYER_SELECT);
         return ActionResult.accepted(before, state.snapshot(), events);
+    }
+
+    /** Commits a completed/ skipped Enemy activation's next schedule through the Controller-owned lifecycle. */
+    private void completeEnemyActivation(String enemyId, PieceType typeAtStart) {
+        PieceState enemy = state.pieceState(enemyId).orElse(null);
+        if (enemy == null || enemy.type() != typeAtStart) return;
+        TurnScheduler.completeActivation(state, enemyId);
     }
 
     /**
