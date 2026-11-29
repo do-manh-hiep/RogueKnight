@@ -80,8 +80,6 @@ public final class BattleController {
         events.add(new BattleEvent.TurnAdvanced(oldTurn, state.globalTurn()));
         state.setPhase(BattlePhase.ENEMY_RESOLVE);
         events.addAll(enemyTurnRunner.run(state, this::completeEnemyActivation));
-        // Safety net for phases (e.g. test stubs) that change the state without ending the battle themselves.
-        endIfTerminal(state, events);
         if (state.result() == BattleResult.ONGOING) state.setPhase(BattlePhase.PLAYER_SELECT);
         return ActionResult.accepted(before, state.snapshot(), events);
     }
