@@ -487,3 +487,29 @@ This section supersedes the earlier section 18 inventory and the earlier decisio
 - 31 test Java files before the second commit's test-suite consolidation.
 - 40 non-Java tracked files.
 - Production count target is met. Test count target remains to be completed in commit 2.
+
+
+## 20. Mandatory file-count consolidation — test pass (commit 2 of 2)
+
+### Test suite grouping
+The remaining test classes were grouped into cohesive JUnit 5 `@Nested` suites. Test methods and assertions were moved, not deleted:
+
+- `BalanceLoaderTest`: nested balance-validation contracts.
+- `MapLoaderTest`: nested map-validation contracts.
+- `BattleControllerAdapterTest`: nested enemy-turn/terminal UI outcome contracts.
+- `BattlePresentationModelTest`: nested immutable view-snapshot contracts.
+- `BoardTest`: nested `Position` coordinate/notation contracts.
+- `BattleControllerTest`: nested terminal-result evaluation contracts.
+- `EnemyTurnRunnerTest`: nested full enemy-turn integration contracts.
+- `PawnPathfinderTest`: nested Pawn turn lifecycle contracts.
+- `BattleStateTest`: nested PieceState value/direction/snapshot contracts.
+
+The package-private AI ranking test remains in `rogueknight.ai` so it can inspect `GenericEnemyPolicy.Candidate` and `RANKING` without widening production visibility.
+
+### Final inventory
+- Production Java: **40**.
+- Test Java: **22**.
+- Non-Java tracked files: **40**.
+- Total tracked files: **102**.
+
+Both requested file-count ranges are met. The source and test trees were inspected through Git objects; Gradle was not run by the assistant. Final build/test verification remains required on the synchronized local checkout.

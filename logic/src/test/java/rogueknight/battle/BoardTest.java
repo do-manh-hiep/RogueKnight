@@ -1,11 +1,14 @@
 package rogueknight.battle;
 
+
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import rogueknight.board.Position;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BoardTest {
+
     @Test void placesAndQueriesPieceByIdAndTile() {
         Board board = new Board(Set.of());
         Position d4 = Position.fromNotation("d4");
@@ -56,5 +59,31 @@ class BoardTest {
         assertEquals(Set.of("K1"), idsBefore);
         assertEquals(Set.of("K1", "E1"), board.pieceIds());
         assertThrows(UnsupportedOperationException.class, () -> idsBefore.add("E2"));
+    }
+
+    @Nested
+    class PositionCoordinates {
+        
+            @Test void acceptsBoardCorners() {
+                assertEquals(new Position(0, 0), Position.fromNotation("a1"));
+                assertEquals(new Position(7, 7), Position.fromNotation("h8"));
+            }
+            @Test void notationRoundTrips() {
+                for (int row = 0; row < 8; row++)
+                    for (int col = 0; col < 8; col++) {
+                        Position p = new Position(col, row);
+                        assertEquals(p, Position.fromNotation(p.toNotation()));
+                    }
+            }
+            @Test void rejectsOutOfBoundsCoordinates() {
+                assertThrows(IllegalArgumentException.class, () -> new Position(-1, 0));
+                assertThrows(IllegalArgumentException.class, () -> new Position(8, 0));
+                assertThrows(IllegalArgumentException.class, () -> new Position(0, -1));
+                assertThrows(IllegalArgumentException.class, () -> new Position(0, 8));
+            }
+            @Test void rejectsMalformedNotation() {
+                for (String value : new String[]{null, "", "a", "a10", "A1", "i1", "a0", "z9"})
+                    assertThrows(IllegalArgumentException.class, () -> Position.fromNotation(value), String.valueOf(value));
+            }
     }
 }

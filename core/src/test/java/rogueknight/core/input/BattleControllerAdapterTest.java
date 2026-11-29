@@ -1,24 +1,28 @@
 package rogueknight.core.input;
 
+
+import java.io.IOException;
+import java.util.List;
+import java.util.List; import java.util.Set;
+import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import rogueknight.battle.BattleController;
 import rogueknight.ai.EnemyAI;
+import rogueknight.battle.BattleController;
+import rogueknight.battle.BattleController; import rogueknight.ai.EnemyAI;
 import rogueknight.battle.BattleSnapshot;
 import rogueknight.battle.Inventory;
 import rogueknight.board.Position;
-import java.util.List;
-import java.util.Set;
 import rogueknight.core.view.BattleViewSnapshot;
 import rogueknight.data.BattleFactory;
-
-import java.io.IOException;
-
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** T-04.01 / T-04.02 UI slice: equipment modes go through the same port and rules as Move. */
 class BattleControllerAdapterTest {
+
  private static BattleController controller(BattleSnapshot.PieceView... pieces){return BattleController.fromSnapshot(new BattleSnapshot(1,rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,Set.of(),List.of(pieces),Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER)),new EnemyAI());}
 
 
@@ -198,5 +202,23 @@ class BattleControllerAdapterTest {
             ),
             result.events()
         );
+    }
+
+    @Nested
+    class EnemyTurnOutcome {
+        
+         @Test void knightKilledByEnemyTurnShowsDefeatWithoutCrashing(){
+          BattleSnapshot setup=new BattleSnapshot(1,rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,Set.of(),List.of(
+           new BattleSnapshot.PieceView("knight",rogueknight.battle.PieceState.PieceType.KNIGHT,1,0,0,0,Position.fromNotation("d4")),
+           new BattleSnapshot.PieceView("rook-1",rogueknight.battle.PieceState.PieceType.ROOK,2,3,2,1,Position.fromNotation("d6")),
+           new BattleSnapshot.PieceView("king-1",rogueknight.battle.PieceState.PieceType.KING,5,5,5,2,Position.fromNotation("h8"))
+          ),Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
+          BattleControllerAdapter adapter=new BattleControllerAdapter(BattleController.fromSnapshot(setup,new EnemyAI()));
+          UiActionResult result=adapter.submitAction("knight",ActionMode.MOVE,Position.fromNotation("d3"));
+          assertTrue(result.accepted()); assertEquals(Position.fromNotation("d3"),result.after().knightPosition());
+          assertFalse(result.after().piecesById().containsKey("knight"));
+          assertTrue(result.events().stream().anyMatch(event -> event instanceof rogueknight.action.BattleEvent.BattleEnded ended && ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT));
+          assertTrue(adapter.legalTargets("knight",ActionMode.MOVE).isEmpty()); assertDoesNotThrow(adapter::snapshot);
+         }
     }
 }

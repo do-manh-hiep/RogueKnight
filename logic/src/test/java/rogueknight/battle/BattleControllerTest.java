@@ -1,17 +1,16 @@
 package rogueknight.battle;
 
-import rogueknight.action.*;
-
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import rogueknight.action.*;
 import rogueknight.board.Position;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
  * BattleControllerTest  |  T-02.01
@@ -19,6 +18,7 @@ import rogueknight.board.Position;
  * Fixture: Knight K1 (HP3) ở d4, King KG ở h8, Rook R1 ở a8; loadout đã dùng một charge.
  */
 class BattleControllerTest {
+
 
     private static final String KNIGHT = "K1";
 
@@ -226,5 +226,89 @@ class BattleControllerTest {
                 new BattleEvent.ActorActivated("R1", at("a8"), 2)), result.events());
         assertEquals(List.of("R1@2"), trace);
         assertEquals(at("a8"), result.after().pieceById("R1").orElseThrow().position());
+    }
+
+    @Nested
+    class TerminalEvaluation {
+        
+        
+            private static Position at(String notation) {
+                return Position.fromNotation(notation);
+            }
+        
+            private static BattleState emptyBattle() {
+                return new BattleState(Set.of(), Inventory.initial(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK));
+            }
+        
+            private static PieceState piece(String id, rogueknight.battle.PieceState.PieceType type, int spawnOrder) {
+                return new PieceState(id, type, 2, 3, 3, spawnOrder);
+            }
+        
+            @Test
+            void knightKingAndNonKingEnemyAliveIsOngoing() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 0), at("d1"));
+                state.addPiece(piece("KG", rogueknight.battle.PieceState.PieceType.KING, 1), at("d8"));
+                state.addPiece(piece("R", rogueknight.battle.PieceState.PieceType.ROOK, 2), at("h8"));
+        
+                assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.ONGOING, ResultEvaluator.evaluate(state));
+            }
+        
+            @Test
+            void kingDeadIsVictoryEvenWithRookAlive() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 0), at("d1"));
+                state.addPiece(piece("R", rogueknight.battle.PieceState.PieceType.ROOK, 2), at("h8"));
+        
+                assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(state));
+            }
+        
+            @Test
+            void onlyKingLeftIsVictory() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 0), at("d1"));
+                state.addPiece(piece("KG", rogueknight.battle.PieceState.PieceType.KING, 1), at("d8"));
+        
+                assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(state));
+            }
+        
+            @Test
+            void promotedQueenCountsAsNonKingEnemy() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 0), at("d1"));
+                state.addPiece(piece("KG", rogueknight.battle.PieceState.PieceType.KING, 1), at("d8"));
+                state.addPiece(new PieceState("pawn-1", rogueknight.battle.PieceState.PieceType.QUEEN, 2, 4, 11, 2, null), at("a1"));
+        
+                assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.ONGOING, ResultEvaluator.evaluate(state));
+            }
+        
+            @Test
+            void knightGoneIsDefeat() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("KG", rogueknight.battle.PieceState.PieceType.KING, 1), at("d8"));
+                state.addPiece(piece("R", rogueknight.battle.PieceState.PieceType.ROOK, 2), at("h8"));
+        
+                assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT, ResultEvaluator.evaluate(state));
+            }
+        
+            @Test
+            void knightAndKingBothGoneIsDefeatByDec11() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("R", rogueknight.battle.PieceState.PieceType.ROOK, 2), at("h8"));
+        
+                assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT, ResultEvaluator.evaluate(state));
+            }
+        
+            @Test
+            void evaluateDoesNotMutateState() {
+                BattleState state = emptyBattle();
+                state.addPiece(piece("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 0), at("d1"));
+                state.addPiece(piece("R", rogueknight.battle.PieceState.PieceType.ROOK, 2), at("h8"));
+                BattleSnapshot before = state.snapshot();
+        
+                ResultEvaluator.evaluate(state);
+        
+                assertEquals(before, state.snapshot());
+            }
     }
 }

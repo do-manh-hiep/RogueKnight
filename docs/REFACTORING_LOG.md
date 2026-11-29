@@ -109,3 +109,13 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 - Kept mutable state ownership and lifecycle boundaries intact: `BattleState`/ `Board`, `BattleController`, `ActionResolver`, `TurnScheduler`, `EnemyTurnRunner`.
 - **Inventory after commit 1:** 40 production Java, 31 test Java, 40 non-Java files. Commit 2 must reduce test Java to 20–22 without deleting regression coverage.
 - **Verification:** source/tree inspection only; no Gradle run by the assistant.
+
+
+## Mandatory file-count consolidation — test pass (commit 2 of 2)
+
+- Grouped nine closely related test classes into existing suites with JUnit 5 `@Nested` classes; all test methods and assertions were moved.
+- Groupings: BalanceLoader + BalanceValidator; MapLoader + MapValidator; BattleControllerAdapter + adapter enemy-turn; BattlePresentationModel + BattleViewSnapshot; Board + Position; BattleController + ResultEvaluator; EnemyTurnRunner + EnemyTurnIntegration; PawnPathfinder + PawnTurn; BattleState + PieceDirectionState.
+- Kept `GenericEnemyPolicyRankingTest` in `rogueknight.ai` because it intentionally tests package-private ranking members.
+- **Final inventory:** 40 production Java, 22 test Java, 40 non-Java tracked files; 102 tracked files total.
+- **Acceptance:** production target 35–40 and test target 20–22 are both met.
+- **Verification:** repository tree/diff and test source structure inspected; assistant did not run Gradle. Run clean, logic tests, full tests and build after syncing this commit.
