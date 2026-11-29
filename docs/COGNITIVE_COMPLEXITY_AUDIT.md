@@ -1,11 +1,11 @@
 # RogueKnight — Cognitive Complexity & TD Compliance Audit
 
-- **Audit revision:** f81332b12b16636564a492271f97a89e075dd74f
+- **Audit revision:** 78f6b769c8a54915070e64f78dad79597f78a3a4
 - **Branch:** refactor/architecture-cleanup-7119
 - **Repository:** do-manh-hiep/RogueKnight
 - **Audit date:** 2026-11-29
 - **Scope:** logic, core, lwjgl3; BR-01–BR-04; production Java và test Java.
-- **Status:** Audit snapshot. Không sửa source trong commit audit. Refactoring proposals require explicit user approval.
+- **Status:** Living audit; updated at closeout commit. Refactoring authorization and remaining blockers are recorded in the closeout addendum.
 - **Authority order:** GDD defines gameplay behavior; TD defines architecture/ownership/contracts; implementation guide supports workflow/testing; repository source describes actual implementation. Disagreements are recorded, not silently reconciled.
 
 ## Executive summary
@@ -13,29 +13,27 @@
 The repository has a compact three-module dependency structure (lwjgl3 → core → logic), one authoritative mutable battle aggregate, immutable snapshots, read-only AI input, a centralized action resolver, deterministic enemy scheduling, and presentation-only event playback. Most architecture boundaries are already recognizable and should be preserved.
 
 The largest current cognitive/contract risks are not excessive class count. They are:
-1. UI does not expose all implemented Knight action kinds, notably Capture.
-2. Pawn no-promotion-path fallback in code is Skip, while the GDD specifies fallback to generic AI priority.
-3. Promotion duplicates Queen HP/cycle values in ActionResolver instead of using the same balance source as BattleFactory.
-4. EnemyTurnRunner commits nextActivationTurn directly, while TD assigns schedule mutation through Controller.
-5. Test inventory has stale names, an overpowered UI fake, overlapping test responsibilities, and inconsistent formatting.
-6. Documentation has drifted from current source and includes historical inventory statements.
-
-No source change is included in this audit.
+1. Capture has no UI mode in core; this is a BR-05/UI integration gap and is not changed in this BR-01–BR-04 closeout.
+2. Pawn no-promotion-path fallback remains unresolved across GDD, TD and DEC-01; no behavior change is authorized without reconciliation.
+3. Queen promotion HP/cycle remain hard-coded in ActionResolver rather than flowing from the battle's immutable balance configuration.
+4. Enemy activation schedule commit is now routed through BattleController; the earlier ownership finding is closed.
+5. BoardInputHandlerTest still uses a rules-rich fake for several scenarios; this closeout removes that duplicate and tests through the production adapter.
+6. Current file inventory and verification boundaries are recorded below.
 
 ## 1. Baseline and repository integrity
 
 | Metric | Value | Evidence/status |
 |---|---:|---|
-| Local/remote branch | refactor/architecture-cleanup-7119 | User local fetch + fast-forward reported Already up to date |
-| HEAD | f81332b12b16636564a492271f97a89e075dd74f | User local rev-parse; remote commit checked |
+| Branch | refactor/architecture-cleanup-7119 | PR #17 head ref |
+| HEAD | 78f6b769c8a54915070e64f78dad79597f78a3a4 | Exact PR head and recursive Git tree inspected |
 | Working tree | clean | User git status --short emitted no lines |
 | Ahead/behind main | +182 / -0 | Remote compare at audit revision |
 | Production Java | 59 files | User git ls-files inventory |
-| Test Java | 37 files | User git ls-files inventory |
-| Total Java | 96 files | Derived from counts |
-| Production Java LOC | 3,806 | User PowerShell line count |
-| Test Java LOC | 4,578 | User PowerShell line count |
-| Total Java LOC | 8,384 | Derived |
+| Test Java | 36 files | Exact recursive Git tree at 78f6b76 |
+| Total Java | 95 files | Derived from exact counts |
+| Production Java LOC | Not remeasured at 78f6b76 | Historical 3,806 at f81332b only |
+| Test Java LOC | Not remeasured at 78f6b76 | Historical 4,578 at f81332b only |
+| Total Java LOC | Not remeasured at 78f6b76 | Do not reuse historical total |
 | Gradle tasks | :logic:test, test, build invoked | User terminal returned to prompt without visible error text; no task summary/exit codes captured, so NOT recorded as verified PASS |
 | CI | No status check/workflow run returned for audited SHA | Remote status lookup; absence of returned checks is not proof that no CI exists |
 | Local uncommitted diff | None reported | git status --short empty |
@@ -73,10 +71,10 @@ BattleSnapshot is detached immutable data. StateView is the read-only query surf
 | Equipment charge | ActionResolver → BattleState/Inventory | Centralized |
 | globalTurn | BattleController | Correct |
 | phase/result | BattleController | Correct |
-| nextActivationTurn after normal activation/Skip | EnemyTurnRunner → TurnScheduler.completeActivation → BattleState | TD ownership deviation; P1 |
+| nextActivationTurn after normal activation/Skip | BattleController completion callback → TurnScheduler.completeActivation → BattleState | Controller owns schedule commit; compliant with TD ownership |
 | promotion schedule T+5 | ActionResolver | Correct timing, but stats source duplicated |
 
-The schedule path is the clearest state ownership mismatch. TD §§4.1–4.2 and C-05 state that TurnScheduler updates activation schedule through Controller. Current EnemyTurnRunner calls completeActivation directly. Keep EnemyTurnRunner as sequencing coordinator and TurnScheduler as schedule calculator; route the state commit through the Controller-owned lifecycle rather than moving the entire runner into Controller.
+The schedule ownership correction is implemented in Batch 1 of the Refactoring Log: EnemyTurnRunner sequences activations and reports completion; BattleController commits the schedule through TurnScheduler. Keep the runner and scheduler separate.
 
 ### 3.3 Invariants
 
@@ -130,7 +128,6 @@ Controller rejects terminal battle, wrong phase, null payload, unknown actor, no
 
 Controller increments Turn and enters ENEMY_RESOLVE. EnemyTurnRunner snapshots due IDs once from TurnScheduler, in deterministic type rank → spawnOrder → ID order. It re-reads each ID from current state; dead/removed IDs are skipped. ActorActivated is emitted before policy decision. EnemyPolicy returns Skip or Act. Act is validated by EnemyRules; invalid AI request throws IllegalStateException per DEC-12. ActionResolver applies the action; terminal is checked after each resolved action. Generic Enemy Move may be followed by Attack on post-Move state; Pawn and Pawn-promoted-to-Queen do not receive that follow-up. Skip advances schedule. Promotion schedule T+5 is not overwritten because type changed during activation.
 
-**P1:** schedule mutation currently originates in EnemyTurnRunner, not Controller-owned flow per TD §4.2.  
 **P2:** BattleController performs a second terminal check after runner returns. Runner already checks after each action and stops on terminal. The extra check is a safety net for injected test policies/alternate runners; retain unless the boundary contract is narrowed and test fixtures are adjusted.
 
 ### 4.8 Pawn path and promotion
@@ -147,7 +144,7 @@ PawnPolicy checks attack cone using currentDirection. If no attack, PawnPathfind
 | 3.3 UI legal options + submit revalidation | Partially compliant | Live legalTargets is queried and submit revalidates; TD also says read snapshot in §6.4, reconcile wording |
 | 3.4 subsystem/file proposal | Partial | No EquipmentRule/targeting-rule classes, no PieceCatalog; DEC-15 permits avoiding unnecessary abstractions |
 | 4.1 single state authority | Compliant | BattleState, Board, immutable snapshots |
-| 4.2 mutation ownership | Partial | Normal activation schedule is committed from EnemyTurnRunner |
+| 4.2 mutation ownership | Compliant | Controller commits activation completion through TurnScheduler |
 | 4.7–4.8 request/resolve/scheduler contracts | Mostly compliant | Capture UI gap; schedule commit ownership mismatch |
 | 5.4 generic Enemy priority | Implemented | Candidate ranking and hypothetical state; add direct threat-specific test |
 | 5.5 Pawn BFS/fallback | Partial | No-path fallback mismatch with GDD |
@@ -254,19 +251,19 @@ Decision labels: KEEP, SIMPLIFY, INVESTIGATE, REWRITE, MOVE, MERGE, REMOVE. Thes
 | lwjgl3/desktop/Lwjgl3Launcher.java | LWJGL3 desktop bootstrap | KEEP | Module entry point |
 | lwjgl3/desktop/StartupHelper.java | Platform startup helper | KEEP | Framework/platform utility; not gameplay abstraction |
 
-## 9. Test file-level decisions (37 files)
+## 9. Test file-level decisions (36 files at 78f6b76)
 
 | Test file | Responsibility | Decision | Action |
 |---|---|---|---|
 | core/input/BattleControllerAdapterEnemyTurnTest.java | Enemy event/snapshot conversion through adapter | KEEP | Preserve integration coverage |
 | core/input/BattleControllerAdapterTest.java | Adapter equipment/result conversion | RENAME/SIMPLIFY | Test class name currently differs from file name; align names and format |
 | core/input/BoardInputHandlerTest.java | UI selection, click, feedback, events | KEEP/ADD | Add Capture interaction and mode mapping tests |
-| core/input/StubBattleController.java | Fake UI port | REWRITE | Replace rules-rich fake with deterministic fake that records requests and returns configured results |
+| core/input/StubBattleController.java | Rules-rich fake UI port | REMOVE | Reimplementing Knight geometry/occupancy/turn changes duplicates production behavior; input tests should exercise BattleControllerAdapter |
 | core/view/BattlePlaybackTest.java | FIFO timing/speed/stop behavior | KEEP | Preserve atomic enqueue and ordering tests |
 | core/view/BattlePresentationModelTest.java | Event application to presentation state | KEEP | Preserve stable ID/promotion/removal cases |
 | core/view/BattleViewSnapshotTest.java | Snapshot immutability/value behavior | KEEP | Preserve |
 | core/view/BoardProjectionTest.java | Coordinate round-trip | KEEP | Preserve |
-| logic/ai/GenericEnemyPolicyRankingTest.java | Comparator ordering | MERGE/SIMPLIFY | Merge into GenericEnemyPolicyTest if same package and no independent suite value; improve formatting |
+| logic/ai/GenericEnemyPolicyRankingTest.java | Comparator ordering | KEEP | Must remain in rogueknight.ai because it tests package-private Candidate/RANKING; do not widen production visibility for test consolidation |
 | logic/battle/BattleControllerTest.java | Controller lifecycle/invalid atomicity/turn | KEEP | Strong contract suite |
 | logic/battle/BattleStateTest.java | Aggregate invariants/snapshot detachment | KEEP | Strong invariant suite |
 | logic/battle/BoardTest.java | Occupancy/index invariants | KEEP | Strong focused suite |
@@ -277,7 +274,7 @@ Decision labels: KEEP, SIMPLIFY, INVESTIGATE, REWRITE, MOVE, MERGE, REMOVE. Thes
 | logic/battle/GenericEnemyPolicyTest.java | Generic policy behavior/determinism/purity | KEEP | Add isolated threat-positive/threat-negative tests |
 | logic/battle/InventoryTest.java | Loadout/charge invariants | KEEP | Preserve |
 | logic/battle/KnightMoveTest.java | Knight move geometry/options | KEEP | Rename to KnightRulesTest only if broadened to all Knight actions; otherwise retain |
-| logic/battle/PawnDirectionResolverTest.java | Tests PawnPathfinder.initialDirection | RENAME | Rename file/class to PawnInitialDirectionTest or move into PawnPathfinderTest |
+| logic/battle/PawnPathfinderTest.java | BFS and initial-direction behavior | KEEP | Initial-direction cases are already consolidated into this cohesive suite |
 | logic/battle/PawnPathfinderTest.java | Pawn next-step BFS | KEEP/MERGE | Merge with initial-direction tests only if one cohesive pathfinding suite remains readable |
 | logic/battle/PawnTurnTest.java | Pawn policy/activation/promotion | KEEP/ADD | Add no-promotion-path fallback case with legal adjacent move remaining |
 | logic/battle/PieceDirectionStateTest.java | Direction preservation/update | KEEP | Preserve |
@@ -354,7 +351,7 @@ No minimum diff target. Changes should be coherent and justified; no padding.
 | TD-01 | Capture unavailable from core UI | P1 | GDD action set not fully reachable |
 | TD-02 | Pawn no-path fallback mismatch | P1 | Enemy behavior differs from GDD |
 | TD-03 | Queen promotion stats duplicated | P1 | Balance changes can diverge after promotion |
-| TD-04 | EnemyTurnRunner commits schedule mutation | P1 | TD state ownership boundary |
+| TD-04 | EnemyTurnRunner commits schedule mutation | CLOSED | Controller owns completion commit; runner sequences and reports activation |
 | TD-05 | StubBattleController duplicates rules | P2 | Test double can hide production defects |
 | TD-06 | Test naming/formatting drift | P2 | Harder navigation/review |
 | TD-07 | DTO record tests may be redundant | P3 | Test count without meaningful contract |
@@ -411,3 +408,30 @@ Audit commit will not alter source metrics. Do not use line-count reduction as s
 ## 17. Approval gate
 
 This report completes the audit recommendation stage for the listed 59 production and 37 test Java files. **No source refactor is authorized by this commit.** Wait for explicit approval before Groups A–C. If approved, implement 1–3 coherent groups, run tests after each group, then report source diff, TD traceability, test/build result and final metrics.
+
+
+## Closeout addendum — source refresh and final scope (2026-11-29)
+
+### Exact inventory at base 78f6b769
+
+The recursive Git tree contains 135 tracked blobs: 59 production Java files, 36 test Java files and 40 non-Java files. Production distribution: logic 45, core 12, lwjgl3 2. The prior 3,806 production / 4,578 test LOC values belong to f81332b and were not remeasured at 78f6b76; they are not current metrics.
+
+The user has re-added `Review-&-Refactor.txt`. Its stated time budget is 3 days × 6 hours (18 hours), prioritizing module dependency, State/Board ownership, action validation/resolution, Controller/Enemy AI, and Equipment/Promotion. It explicitly excludes BR5 UI/assets/integration and recommends targeted refactoring rather than a whole-codebase rewrite. This closeout follows that scope and does not claim every class has been independently behavior-verified.
+
+### Corrected decisions
+
+- Enemy activation schedule ownership: CLOSED; BattleController commits completion through TurnScheduler.
+- Capture UI mode: OUT OF SCOPE (BR-05). Domain Capture remains implemented; do not claim UI end-to-end support.
+- Pawn no-promotion-path fallback: INVESTIGATE/BLOCKED. GDD generic-priority fallback, TD §5.5 fallback proposal and DEC-01's unresolved geometry must be reconciled before changing behavior. The fully blocked Pawn Skip test does not settle the case where another legal move exists.
+- Queen promotion stats: INVESTIGATE. ActionResolver currently owns literals for promoted Queen HP/cycle. A correct fix needs battle-scoped immutable balance configuration; do not reintroduce PieceCatalog/PieceSpec as a redundant wrapper or a global mutable lookup.
+- Input test fake: REMOVE. StubBattleController duplicates movement geometry, occupancy, turn advancement and sample-board behavior; test through BattleControllerAdapter + real BattleController.
+- GenericEnemyPolicyRankingTest: KEEP in rogueknight.ai to preserve package-private test access without widening production API.
+- DTO tests: KEEP pending individual assertion/serialization review; record-generated behavior alone may not justify a test, but no test is removed without inspecting its purpose.
+
+### Two-commit completion constraint
+
+This documentation update is commit 1. Commit 2 is a coherent test simplification: delete StubBattleController and migrate BoardInputHandlerTest scenarios to the production BattleControllerAdapter backed by a deterministic BattleController snapshot. Keep a small counting decorator only for the assertion that input submits exactly once. No production gameplay behavior or public API changes are required.
+
+### Verification boundary
+
+At 78f6b76, user invoked `clean`, `:logic:test`, `test`, and `build`; terminal output returned to prompt without visible failure text but omitted Gradle success summaries/exit codes. Record as invoked/no visible error, not verified PASS. Assistant did not run Gradle or desktop smoke tests. Re-run the same tasks after commit 2 and capture exit status/output.

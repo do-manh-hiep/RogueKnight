@@ -57,3 +57,14 @@ Keep tests adjacent to the production behavior they specify, avoid one-test file
 - The first consolidation commit had compile errors: the ranking test crossed a package-private boundary, and the merged Pawn suite lacked the `assertThrows` import. Both are corrected in the follow-up fix; all nine Pawn initial-direction cases remain in `PawnPathfinderTest`.
 - Automated Gradle tests were **not run by the assistant**.
 - This batch requires user-side `:logic:test` and `test` execution before it is considered verified.
+
+
+## Closeout — documentation synchronization (commit 1 of 2)
+
+- Base: `78f6b769c8a54915070e64f78dad79597f78a3a4`.
+- Source inventory: 59 production Java, 36 test Java, 40 non-Java tracked files (135 total blobs); logic 45 / core 12 / lwjgl3 2.
+- Applied the user's re-added `Review-&-Refactor.txt` as scope guidance: 18-hour targeted audit/refactor, BR-01–BR-04; BR-05 UI/assets/integration excluded.
+- Corrected stale audit statements: Controller now owns enemy activation schedule commit; Pawn fallback remains unresolved; Capture UI is BR-05; ranking test stays in its package; test fake is slated for removal.
+- LOC at this base is not measured. Historical counts from f81332b are explicitly labeled historical.
+- Verification at base: user invoked clean, :logic:test, test and build but did not capture success summaries/exit codes. Not recorded as PASS.
+- Commit 2 will remove the rules-rich StubBattleController and exercise BoardInputHandler against the real BattleControllerAdapter; no gameplay behavior changes.
