@@ -206,7 +206,7 @@ class BattleControllerAdapterTest {
 
     @Nested
     class EnemyTurnOutcome {
-        
+
          @Test void knightKilledByEnemyTurnShowsDefeatWithoutCrashing(){
           BattleSnapshot setup=new BattleSnapshot(1,rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT,rogueknight.battle.BattleSnapshot.BattleResult.ONGOING,Set.of(),List.of(
            new BattleSnapshot.PieceView("knight",rogueknight.battle.PieceState.PieceType.KNIGHT,1,0,0,0,Position.fromNotation("d4")),
