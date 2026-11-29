@@ -9,7 +9,7 @@ import java.util.Optional;
 /** Immutable two-item loadout. Exhausted equipment remains present at zero charges. */
 public record Inventory(List<EquipmentState> equipment) {
     public static final int LOADOUT_SIZE = 2;
-    public static final int INITIAL_CHARGES = 1;
+    public static final int INITIAL_CHARGES = 20;
 
     public Inventory {
         Objects.requireNonNull(equipment, "equipment");

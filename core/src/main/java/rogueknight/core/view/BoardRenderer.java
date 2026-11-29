@@ -8,11 +8,11 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import rogueknight.core.input.ActionMode;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.input.FixtureBattleController;
-
 
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +47,7 @@ public final class BoardRenderer {
     public BoardRenderer() {
         shapeRenderer = new ShapeRenderer();
         batch = new SpriteBatch();
+
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
                 Gdx.files.internal("fonts/BeVietnamPro-Regular.ttf")
         );
@@ -82,7 +83,7 @@ public final class BoardRenderer {
         lightTile = loadTexture("images/board/tile_light.png");
         darkTile = loadTexture("images/board/tile_dark.png");
         knightTexture = loadTexture("images/pieces/knight_black.png");
-        rockTexture = loadTexture("images/rocks/rock.png");
+        rockTexture = loadTexture("images/rocks/wall.png");
 
         enemyTextures = Map.of(
                 "PAWN", loadTexture("images/pieces/pawn.png"),
@@ -111,7 +112,10 @@ public final class BoardRenderer {
 
         BoardProjection projection = inputHandler.getProjection();
         BattleViewSnapshot snapshot = inputHandler.getCurrentSnapshot();
-        Set<BoardPosition> legalMoves = snapshot.legalMoves();
+
+        // Theo repo: highlight mục tiêu của chế độ đang chọn.
+        Set<BoardPosition> legalMoves = inputHandler.getHighlightTargets();
+
         BoardPosition knightPos = snapshot.knightPosition();
         float tileSize = projection.getTileSize();
 
@@ -227,8 +231,8 @@ public final class BoardRenderer {
         }
 
         for (BoardPosition position : snapshot.rocks()) {
-            float width = tileSize * 0.9f;
-            float height = tileSize * 0.9f;
+            float width = tileSize * 1.2f;
+            float height = tileSize * 1.2f;
 
             batch.draw(
                     rockTexture,
@@ -291,8 +295,10 @@ public final class BoardRenderer {
 
         font.setColor(Color.WHITE);
         String headerInfo = !snapshot.statusMessage().isBlank()
-            ? snapshot.statusMessage()
-            : "Turn: " + snapshot.globalTurn() + "  |  Vị trí Knight: " + knightPos.notation();
+                ? snapshot.statusMessage()
+                : "Turn: " + snapshot.globalTurn()
+                        + "  |  Vị trí Knight: " + knightPos.notation();
+
         font.draw(batch, headerInfo, 20, 425);
 
         font.setColor(Color.CYAN);
@@ -306,22 +312,47 @@ public final class BoardRenderer {
         font.setColor(Color.LIGHT_GRAY);
         font.draw(
                 batch,
-                "Hướng dẫn: Click ô viền xanh lá để di chuyển"
-                        + " | Knight đi L-shape hoặc 1 ô kề trống",
+                "Bấm phím số của thẻ để chọn, bấm lại để hủy"
+                        + " | Click ô viền xanh lá để thực hiện",
                 20,
                 18
         );
+
+        // Theo repo: hiển thị các chế độ hiện có.
+        // Trang bị chỉ xuất hiện khi đang sở hữu và còn charge.
+        float cardY = 400f;
+
+        font.setColor(Color.WHITE);
+        font.draw(batch, "THẺ HIỆN CÓ", 8f, cardY);
+
+        for (ActionMode available : inputHandler.getAvailableModes()) {
+            cardY -= 20f;
+
+            font.setColor(
+                    available == inputHandler.getMode()
+                            ? Color.YELLOW
+                            : Color.LIGHT_GRAY
+            );
+
+            font.draw(
+                    batch,
+                    "[" + available.key() + "] " + available.label(),
+                    8f,
+                    cardY
+            );
+        }
 
         batch.end();
     }
 
     private void drawPiece(
-                Texture texture,
-                BoardPosition position,
-                BoardProjection projection
+            Texture texture,
+            BoardPosition position,
+            BoardProjection projection
     ) {
         float width = projection.getTileSize();
-        float height = width * texture.getHeight() / (float) texture.getWidth();
+        float height = width * texture.getHeight()
+                / (float) texture.getWidth();
 
         batch.draw(
                 texture,

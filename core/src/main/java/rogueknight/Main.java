@@ -72,6 +72,7 @@ public class Main extends ApplicationAdapter {
         
         inputHandler = new BoardInputHandler(projection, controller);
         renderer = new BoardRenderer();
+        Gdx.graphics.setTitle("RogueKnight - kiem tra ban Main moi");
 
         crt = new CrtPostProcessor(
                 (int) VIRTUAL_WIDTH,
@@ -83,6 +84,19 @@ public class Main extends ApplicationAdapter {
                 Gdx.graphics.getHeight(),
                 true
         );
+        Gdx.input.setInputProcessor(new com.badlogic.gdx.InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                String message = "Nhan phim: "
+                        + Input.Keys.toString(keycode)
+                        + " | code: " + keycode;
+
+                Gdx.graphics.setTitle(message);
+                System.out.println(message);
+                return false;
+            }
+        });
+
     }
 
     @Override
@@ -96,10 +110,32 @@ public class Main extends ApplicationAdapter {
             crt.toggle();
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) inputHandler.selectMode(ActionMode.MOVE);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) inputHandler.selectMode(ActionMode.CANNON_MOVEMENT);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) inputHandler.selectMode(ActionMode.CANNON_ATTACK);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) inputHandler.selectMode(ActionMode.DIAGONAL_SKEWER);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)
+                || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_1)) {
+            inputHandler.selectMode(ActionMode.MOVE);
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)
+                || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_2)) {
+            inputHandler.selectMode(ActionMode.CANNON_MOVEMENT);
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)
+                || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_3)) {
+            inputHandler.selectMode(ActionMode.CANNON_ATTACK);
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)
+                || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_4)) {
+            inputHandler.selectMode(ActionMode.DIAGONAL_SKEWER);
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ANY_KEY)) {
+            Gdx.graphics.setTitle(
+                    "Nhan phim | Mode: " + inputHandler.getMode()
+                            + " | " + inputHandler.getFeedbackMessage()
+            );
+        }
 
         // Handle mouse click input
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
