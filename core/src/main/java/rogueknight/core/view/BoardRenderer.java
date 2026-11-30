@@ -10,9 +10,6 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-
-import rogueknight.board.Position;
-import rogueknight.core.input.ActionMode;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 
@@ -27,6 +24,7 @@ public final class BoardRenderer {
     private final SpriteBatch batch;
     private final BitmapFont font;
     private final GlyphLayout glyphLayout = new GlyphLayout();
+    private final HudRenderer hudRenderer = new HudRenderer();
 
     private final Texture lightTile;
     private final Texture darkTile;
@@ -106,10 +104,39 @@ public final class BoardRenderer {
         return texture;
     }
 
+    public String handleHudClickAction(float worldX, float worldY, BoardInputHandler inputHandler) {
+        return hudRenderer.handleClickAction(worldX, worldY, inputHandler);
+    }
+
+    public boolean handleHudClick(float worldX, float worldY, BoardInputHandler inputHandler) {
+        return hudRenderer.handleClick(worldX, worldY, inputHandler);
+    }
+
     public void render(
         OrthographicCamera camera,
         BoardInputHandler inputHandler,
         BattlePlayback playback
+    ) {
+        render(camera, inputHandler, playback, -1f, -1f, true);
+    }
+
+    public void render(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback,
+        float hoverWorldX,
+        float hoverWorldY
+    ) {
+        render(camera, inputHandler, playback, hoverWorldX, hoverWorldY, true);
+    }
+
+    public void render(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback,
+        float hoverWorldX,
+        float hoverWorldY,
+        boolean showCoords
     ) {
         Objects.requireNonNull(camera, "camera must not be null");
         Objects.requireNonNull(inputHandler, "inputHandler must not be null");
@@ -122,16 +149,9 @@ public final class BoardRenderer {
         Set<Position> legalMoves = playback.isPlaying()
             ? Set.of()
             : inputHandler.getHighlightTargets();
-
-        PresentationPiece knight =
-            presentation.piece("knight").orElse(null);
-
-        Position knightPos = knight != null
-            ? knight.position()
-            : snapshot.knightPosition();
-
+        BattleViewSnapshot.PresentationPiece knight = presentation.piece("knight").orElse(null);
+        Position knightPos = knight != null ? knight.position() : snapshot.knightPosition();
         boolean knightAlive = knight != null && knight.hp() > 0;
-        int knightHp = knight != null ? knight.hp() : 0;
         float tileSize = projection.getTileSize();
 
         // 1. Nền bàn cờ bằng assets hiện tại.
@@ -218,7 +238,21 @@ public final class BoardRenderer {
         batch.setColor(Color.WHITE);
         batch.begin();
 
-        font.setColor(Color.WHITE);
+        if (showCoords) {
+            font.setColor(Color.WHITE);
+            for (int col = 0; col < Position.BOARD_SIZE; col++) {
+                String label = String.valueOf((char) ('a' + col));
+                float x = projection.getCellCenterX(col) - 4;
+                font.draw(batch, label, x, projection.getOriginY() - 6);
+                font.draw(batch, label, x, projection.getOriginY() + projection.getBoardHeight() + 14);
+            }
+            for (int row = 0; row < Position.BOARD_SIZE; row++) {
+                String label = String.valueOf(row + 1);
+                float y = projection.getCellCenterY(row) + 5;
+                font.draw(batch, label, projection.getOriginX() - 14, y);
+                font.draw(batch, label, projection.getOriginX() + projection.getBoardWidth() + 6, y);
+            }
+        }
 
         if (showBoardCoordinates) {
                 for (int col = 0; col < Position.BOARD_SIZE; col++) {
@@ -268,9 +302,10 @@ public final class BoardRenderer {
             );
         }
 
-        // Dùng trạng thái playback thay vì nhảy ngay tới snapshot cuối.
-        for (PresentationPiece piece
-            : presentation.piecesById().values()) {
+        for (BattleViewSnapshot.PresentationPiece piece : presentation.piecesById().values()) {
+            Position position = piece.position();
+            float centerX = projection.getCellCenterX(position.column());
+            float centerY = projection.getCellCenterY(position.row());
             if ("knight".equals(piece.id())) {
                 continue;
             }
@@ -300,68 +335,10 @@ public final class BoardRenderer {
             );
         }
 
-        // 4. HUD theo dữ liệu playback mới.
-        font.setColor(Color.YELLOW);
-        font.draw(batch, "RogueKnight", 20f, 465f);
-
-        String headerInfo =
-            "Turn " + presentation.globalTurn()
-            + " | Knight: "
-            + (knightAlive ? knightPos.toNotation() : "DEAD")
-            + " | Knight HP: " + knightHp
-            + " | "
-            + presentation.result()
-                .map(result -> result.name())
-                .orElse("ONGOING")
-            + " | Playback: " + playback.speedLabel() + " (- / +)";
-
-        font.setColor(Color.WHITE);
-        font.draw(batch, headerInfo, 20f, 425f);
-
-        font.setColor(Color.CYAN);
-        font.draw(
-            batch,
-            "Thông báo: " + inputHandler.getFeedbackMessage(),
-            20f,
-            35f
-        );
-
-        font.setColor(Color.LIGHT_GRAY);
-        font.draw(
-            batch,
-            "[0] Wait | [1] Move / Attack | [2+] Equipment"
-                + " | Bấm lại để bỏ chọn | Click ô hợp lệ",
-            20f,
-            18f
-        );
-
-        float cardY = 400f;
-        font.setColor(Color.WHITE);
-        font.draw(batch, "THẺ HIỆN CÓ", 8f, cardY);
-
-        List<ActionMode> availableActions =
-            inputHandler.getAvailableModes();
-
-        for (int index = 0; index < availableActions.size(); index++) {
-            ActionMode available = availableActions.get(index);
-            cardY -= 20f;
-
-            font.setColor(
-                available == inputHandler.getMode()
-                    ? Color.YELLOW
-                    : Color.LIGHT_GRAY
-            );
-
-            // Phím chọn theo chỉ số danh sách của phiên bản mới.
-            font.draw(
-                batch,
-                "[" + index + "] " + available.label(),
-                8f,
-                cardY
-            );
-        }
-
         batch.end();
+
+        // Render full tactical HUD overlay
+        hudRenderer.render(camera, shapeRenderer, batch, font, inputHandler, playback, hoverWorldX, hoverWorldY);
     }
 
     /** Giữ chiều rộng một ô, chiều cao theo đúng tỷ lệ ảnh. */
