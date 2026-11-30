@@ -9,7 +9,6 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import rogueknight.core.input.ActionMode;
 import rogueknight.core.input.BoardInputHandler;
 
 import java.util.Objects;
@@ -21,6 +20,7 @@ public final class BoardRenderer {
     private final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont font = new BitmapFont();
     private final GlyphLayout glyphLayout = new GlyphLayout();
+    private final HudRenderer hudRenderer = new HudRenderer();
 
     private final Color lightSquareColor = new Color(0.82f, 0.77f, 0.69f, 1f);
     private final Color darkSquareColor = new Color(0.48f, 0.40f, 0.33f, 1f);
@@ -36,10 +36,39 @@ public final class BoardRenderer {
         font.getData().setScale(1.0f);
     }
 
+    public String handleHudClickAction(float worldX, float worldY, BoardInputHandler inputHandler) {
+        return hudRenderer.handleClickAction(worldX, worldY, inputHandler);
+    }
+
+    public boolean handleHudClick(float worldX, float worldY, BoardInputHandler inputHandler) {
+        return hudRenderer.handleClick(worldX, worldY, inputHandler);
+    }
+
     public void render(
         OrthographicCamera camera,
         BoardInputHandler inputHandler,
         BattlePlayback playback
+    ) {
+        render(camera, inputHandler, playback, -1f, -1f, true);
+    }
+
+    public void render(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback,
+        float hoverWorldX,
+        float hoverWorldY
+    ) {
+        render(camera, inputHandler, playback, hoverWorldX, hoverWorldY, true);
+    }
+
+    public void render(
+        OrthographicCamera camera,
+        BoardInputHandler inputHandler,
+        BattlePlayback playback,
+        float hoverWorldX,
+        float hoverWorldY,
+        boolean showCoords
     ) {
         Objects.requireNonNull(camera, "camera must not be null");
         Objects.requireNonNull(inputHandler, "inputHandler must not be null");
@@ -51,10 +80,9 @@ public final class BoardRenderer {
         Set<Position> legalMoves = playback.isPlaying()
             ? Set.of()
             : inputHandler.getHighlightTargets();
-        rogueknight.core.view.BattleViewSnapshot.PresentationPiece knight = presentation.piece("knight").orElse(null);
+        BattleViewSnapshot.PresentationPiece knight = presentation.piece("knight").orElse(null);
         Position knightPos = knight != null ? knight.position() : snapshot.knightPosition();
         boolean knightAlive = knight != null && knight.hp() > 0;
-        int knightHp = knight != null ? knight.hp() : 0;
         float tileSize = projection.getTileSize();
 
         shapeRenderer.setProjectionMatrix(camera.combined);
@@ -113,18 +141,20 @@ public final class BoardRenderer {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        font.setColor(Color.WHITE);
-        for (int col = 0; col < Position.BOARD_SIZE; col++) {
-            String label = String.valueOf((char) ('a' + col));
-            float x = projection.getCellCenterX(col) - 4;
-            font.draw(batch, label, x, projection.getOriginY() - 8);
-            font.draw(batch, label, x, projection.getOriginY() + projection.getBoardHeight() + 18);
-        }
-        for (int row = 0; row < Position.BOARD_SIZE; row++) {
-            String label = String.valueOf(row + 1);
-            float y = projection.getCellCenterY(row) + 5;
-            font.draw(batch, label, projection.getOriginX() - 18, y);
-            font.draw(batch, label, projection.getOriginX() + projection.getBoardWidth() + 8, y);
+        if (showCoords) {
+            font.setColor(Color.WHITE);
+            for (int col = 0; col < Position.BOARD_SIZE; col++) {
+                String label = String.valueOf((char) ('a' + col));
+                float x = projection.getCellCenterX(col) - 4;
+                font.draw(batch, label, x, projection.getOriginY() - 6);
+                font.draw(batch, label, x, projection.getOriginY() + projection.getBoardHeight() + 14);
+            }
+            for (int row = 0; row < Position.BOARD_SIZE; row++) {
+                String label = String.valueOf(row + 1);
+                float y = projection.getCellCenterY(row) + 5;
+                font.draw(batch, label, projection.getOriginX() - 14, y);
+                font.draw(batch, label, projection.getOriginX() + projection.getBoardWidth() + 6, y);
+            }
         }
 
         font.setColor(rockTextColor);
@@ -132,7 +162,7 @@ public final class BoardRenderer {
             drawCenteredText("[ROCK]", projection.getCellCenterX(rockPos.column()), projection.getCellCenterY(rockPos.row()));
         }
 
-        for (rogueknight.core.view.BattleViewSnapshot.PresentationPiece piece : presentation.piecesById().values()) {
+        for (BattleViewSnapshot.PresentationPiece piece : presentation.piecesById().values()) {
             Position position = piece.position();
             float centerX = projection.getCellCenterX(position.column());
             float centerY = projection.getCellCenterY(position.row());
@@ -157,35 +187,10 @@ public final class BoardRenderer {
             drawCenteredText("(" + knightPos.toNotation() + ")", projection.getCellCenterX(knightPos.column()), projection.getCellCenterY(knightPos.row()) - 8);
         }
 
-        font.setColor(Color.YELLOW);
-        font.draw(batch, "RogueKnight", 20, 465);
-
-        font.setColor(Color.WHITE);
-        String headerInfo = "Turn " + presentation.globalTurn()
-            + " | Knight: " + (knightAlive ? knightPos.toNotation() : "DEAD")
-            + " | Knight HP: " + knightHp
-            + " | " + presentation.result().map(result -> result.name()).orElse("ONGOING")
-            + " | Playback: " + playback.speedLabel() + " (- / +)";
-        font.draw(batch, headerInfo, 20, 425);
-
-
-        font.setColor(Color.CYAN);
-        font.draw(batch, "Thông báo: " + inputHandler.getFeedbackMessage(), 20, 35);
-        font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch, "[0] Wait | [1] Move / Attack | [2+] Equipment | Bấm lại để bỏ chọn | Click ô hợp lệ để thực hiện", 20, 18);
-
-        float cardY = 400f;
-        font.setColor(Color.WHITE);
-        font.draw(batch, "ACTIONS", 8, cardY);
-        java.util.List<ActionMode> availableActions = inputHandler.getAvailableModes();
-        for (int index = 0; index < availableActions.size(); index++) {
-            ActionMode available = availableActions.get(index);
-            cardY -= 20f;
-            font.setColor(available == inputHandler.getMode() ? Color.YELLOW : Color.LIGHT_GRAY);
-            font.draw(batch, "[" + index + "] " + available.label(), 8, cardY);
-        }
-
         batch.end();
+
+        // Render full tactical HUD overlay
+        hudRenderer.render(camera, shapeRenderer, batch, font, inputHandler, playback, hoverWorldX, hoverWorldY);
     }
 
     /** Displays a fail-stop runtime state; no further battle input or playback is accepted. */
