@@ -62,6 +62,35 @@ run {
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
 
+// Scripted walk through every screen; saves numbered screenshots to build/ui-tour and exits.
+tasks.register('uiTour', JavaExec) {
+  group = 'application'
+  description = 'Runs the game through a scripted UI tour and saves screenshots to build/ui-tour.'
+  dependsOn classes
+  mainClass = application.mainClass
+  classpath = sourceSets.main.runtimeClasspath
+  workingDir = rootProject.file('assets').path
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  jvmArgs += "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+  systemProperty 'rogueknight.uiTour', rootProject.file('build/ui-tour').absolutePath
+}
+
+// Same scripted session without screenshots, logging frame timings every 2 seconds.
+tasks.register('perfTour', JavaExec) {
+  group = 'application'
+  description = 'Runs the scripted UI tour and logs frame times (fps, worst frame, CPU time per frame).'
+  dependsOn classes
+  mainClass = application.mainClass
+  classpath = sourceSets.main.runtimeClasspath
+  workingDir = rootProject.file('assets').path
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  jvmArgs += "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+  systemProperty 'rogueknight.uiTour', rootProject.file('build/ui-tour').absolutePath
+  systemProperty 'rogueknight.perf', 'true'
+}
+
 jar {
 // sets the name of the .jar file this produces to the name of the game or app, with the version after.
   archiveFileName.set("${appName}-${projectVersion}.jar")

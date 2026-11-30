@@ -63,6 +63,23 @@ public final class PieceTooltip {
         return text.toString();
     }
 
+    /** Short lines for the in-battle hover card (name and HP are drawn separately). */
+    public java.util.List<String> compactLines(PresentationPiece piece, int globalTurn) {
+        java.util.List<String> lines = new java.util.ArrayList<>(switch (piece.type()) {
+            case KNIGHT -> java.util.List.of("Move: L-jump or 1 step", "Sword: adjacent, 1 dmg", "Capture: L-jump, HP <= 2");
+            case PAWN -> java.util.List.of("Move: 1 step to row 1", "Attack: 3 squares ahead");
+            case ROOK -> java.util.List.of("Move: slides straight", "Attack: adjacent straight");
+            case BISHOP -> java.util.List.of("Move: slides diagonally", "Attack: adjacent diagonal");
+            case KING -> java.util.List.of("Move: 1 step, any way", "Attack: any adjacent");
+            case QUEEN -> java.util.List.of("Move: slides any way", "Attack: any adjacent");
+        });
+        if (piece.type() != PieceType.KNIGHT) {
+            int turns = piece.turnsUntilActivation(globalTurn);
+            lines.add(turns <= 1 ? "Acts next turn!" : "Acts in " + turns + " turns");
+        }
+        return lines;
+    }
+
     private static String moveDescription(PieceType type) {
         return switch (type) {
             case KNIGHT -> "1 ô kề hoặc chữ L.";

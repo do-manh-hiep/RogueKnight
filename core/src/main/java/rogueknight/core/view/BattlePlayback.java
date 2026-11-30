@@ -30,10 +30,14 @@ public final class BattlePlayback {
     }
 
     private final BattlePresentationModel model;
+    private final BattleAnimator animator = new BattleAnimator();
     private final ArrayDeque<BattleEvent> events = new ArrayDeque<>();
     private Speed speed = Speed.NORMAL;
     private float elapsed;
     private float customNormalInterval;
+    /** Extra wait requested by the last applied event (e.g. a capture hop must land first). */
+    private float pendingHold;
+    private boolean previousWasCue;
 
     public BattlePlayback(BattlePresentationModel model, float secondsPerEvent) {
         this.model = Objects.requireNonNull(model, "model");
@@ -46,6 +50,16 @@ public final class BattlePlayback {
 
     public BattlePresentationModel model() {
         return model;
+    }
+
+    /** Presentation-only motion for the renderer (capture hop, slides, hits). */
+    public BattleAnimator animator() {
+        return animator;
+    }
+
+    /** True while events are queued or the last visual effect (e.g. a capture landing) is still playing. */
+    public boolean isAnimating() {
+        return isPlaying() || animator.isBlocking();
     }
 
     public Speed speed() {
@@ -90,6 +104,19 @@ public final class BattlePlayback {
     }
 
     /**
+     * Enqueues a fresh Player turn so its first event plays on the next frame instead of after one full
+     * interval: the board reacts the moment the player clicks. Later events keep their normal pacing.
+     */
+    public void enqueueResponsive(Collection<? extends BattleEvent> orderedEvents) {
+        List<BattleEvent> batch = List.copyOf(Objects.requireNonNull(orderedEvents, "orderedEvents"));
+        if (batch.isEmpty()) return;
+        if (events.isEmpty() && pendingHold == 0f) {
+            elapsed = speed == Speed.NORMAL ? customNormalInterval : Speed.FAST.secondsPerEvent;
+        }
+        events.addAll(batch);
+    }
+
+    /**
      * Advances playback by frame delta and applies every event whose time slot elapsed.
      * Instant mode applies the entire pending event stream in this frame, without
      * skipping domain events or changing their order.
@@ -100,8 +127,11 @@ public final class BattlePlayback {
         if (!Float.isFinite(deltaSeconds) || deltaSeconds < 0f) {
             throw new IllegalArgumentException("deltaSeconds must be finite and non-negative");
         }
+        animator.update(deltaSeconds);
         if (events.isEmpty()) {
             elapsed = 0f;
+            pendingHold = 0f;
+            previousWasCue = false;
             return 0;
         }
 
@@ -111,26 +141,46 @@ public final class BattlePlayback {
                 model.apply(events.removeFirst());
                 applied++;
             }
+            animator.clear(); // Instant skips the visual effects, never the domain events.
             elapsed = 0f;
+            pendingHold = 0f;
+            previousWasCue = false;
             return applied;
         }
 
         elapsed += deltaSeconds;
         int applied = 0;
         float secondsPerEvent = speed == Speed.NORMAL ? customNormalInterval : Speed.FAST.secondsPerEvent;
-        while (!events.isEmpty() && elapsed >= secondsPerEvent) {
-            model.apply(events.removeFirst());
-            elapsed -= secondsPerEvent;
+        // A cue-only event (no board change to watch) shares its slot with the event that follows it,
+        // so the replay never pauses on an invisible step.
+        while (!events.isEmpty() && elapsed >= waitBefore(secondsPerEvent)) {
+            elapsed -= waitBefore(secondsPerEvent);
+            BattleEvent next = events.removeFirst();
+            previousWasCue = next instanceof BattleEvent.ActionPerformed || next instanceof BattleEvent.TurnAdvanced;
+            animator.observe(next, model);
+            model.apply(next);
+            pendingHold = animator.holdSeconds(next);
             applied++;
         }
-        if (events.isEmpty()) elapsed = 0f;
+        if (events.isEmpty()) {
+            elapsed = 0f;
+            pendingHold = 0f;
+            previousWasCue = false;
+        }
         return applied;
+    }
+
+    private float waitBefore(float secondsPerEvent) {
+        return previousWasCue ? pendingHold : Math.max(secondsPerEvent, pendingHold);
     }
 
     /** Discards pending presentation events after a fatal runtime error. Domain state is untouched. */
     public void stop() {
         events.clear();
         elapsed = 0f;
+        pendingHold = 0f;
+        previousWasCue = false;
+        animator.clear();
     }
 
     public boolean isPlaying() {

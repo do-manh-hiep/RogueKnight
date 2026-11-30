@@ -31,9 +31,12 @@ public final class CrtPostProcessor implements Disposable {
             shader.dispose();
             throw new IllegalStateException("Cannot compile CRT shader: " + log);
         }
-        frame = new FrameBuffer(Pixmap.Format.RGBA8888, width, height, false);
+        // Render the 640x480 world into a 2x framebuffer: pixel art scales by whole numbers and text is
+        // rasterised at twice the detail (see UiSkin.TEXT_SUPERSAMPLE).
+        frame = new FrameBuffer(Pixmap.Format.RGBA8888, width * UiSkin.TEXT_SUPERSAMPLE,
+                height * UiSkin.TEXT_SUPERSAMPLE, false);
         frame.getColorBufferTexture().setFilter(
-                Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+                Texture.TextureFilter.Linear, Texture.TextureFilter.Nearest);
         image = new TextureRegion(frame.getColorBufferTexture());
         image.flip(false, true);
         batch = new SpriteBatch(1000, shader);
