@@ -4,6 +4,7 @@ package rogueknight.core.input;
 public enum ActionMode {
     WAIT("Wait"),
     MOVE("Move / Attack"),
+    CAPTURE("Capture Move"),
     CANNON_MOVEMENT("Cannon Move"),
     CANNON_ATTACK("Cannon Attack"),
     DIAGONAL_SKEWER("Skewer");
