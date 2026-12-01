@@ -105,6 +105,7 @@ class BoardInputHandlerTest {
             List.of(
                 ActionMode.WAIT,
                 ActionMode.MOVE,
+                ActionMode.CAPTURE,
                 ActionMode.CANNON_MOVEMENT,
                 ActionMode.DIAGONAL_SKEWER
             ),
@@ -157,7 +158,7 @@ class BoardInputHandlerTest {
             "knight", ActionMode.CANNON_MOVEMENT, Position.fromNotation("d4"));
         assertTrue(cannonResult.accepted());
         assertEquals(
-            List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.DIAGONAL_SKEWER),
+            List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CAPTURE, ActionMode.DIAGONAL_SKEWER),
             handler.getAvailableModes()
         );
 
