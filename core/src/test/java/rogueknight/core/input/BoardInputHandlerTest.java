@@ -147,7 +147,6 @@ class BoardInputHandlerTest {
             List.of(
                 ActionMode.WAIT,
                 ActionMode.MOVE,
-                ActionMode.CAPTURE,
                 ActionMode.CANNON_MOVEMENT,
                 ActionMode.DIAGONAL_SKEWER
             ),
