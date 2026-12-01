@@ -176,7 +176,7 @@ class BoardInputHandlerTest {
             new BattleControllerAdapter(createController())
         );
 
-        handler.selectAction(4);
+        handler.selectAction(5);
 
         assertEquals(ActionMode.MOVE, handler.getMode());
         assertTrue(handler.getFeedbackMessage().contains("không khả dụng"));
