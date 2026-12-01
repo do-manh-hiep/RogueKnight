@@ -78,6 +78,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             positions.addAll(
                 controller.legalTargets(actorId, ActionKind.SWORD)
             );
+            positions.addAll(controller.legalTargets(actorId, ActionKind.CAPTURE));
         } else {
             positions.addAll(
                 controller.legalTargets(actorId, toKind(mode))
@@ -113,11 +114,12 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             );
         }
 
-        // Chế độ Move/Attack: click vào Enemy sẽ gửi Sword Attack.
-        ActionKind kind =
-            mode == ActionMode.MOVE && before.hasEnemyAt(target)
-                ? ActionKind.SWORD
-                : toKind(mode);
+        ActionKind kind = toKind(mode);
+        if (mode == ActionMode.MOVE && before.hasEnemyAt(target)) {
+            kind = controller.legalTargets(actorId, ActionKind.CAPTURE).contains(target)
+                ? ActionKind.CAPTURE
+                : ActionKind.SWORD;
+        }
 
         ActionResult result = controller.submit(
             new ActionRequest(

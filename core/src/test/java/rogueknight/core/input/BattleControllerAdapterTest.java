@@ -155,6 +155,25 @@ class BattleControllerAdapterTest {
     }
 
     @Test
+    void defaultMovePrefersCaptureWhenEnemyIsOnKnightLAndCaptureIsLethal() {
+        BattleController controller = controller(
+            new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("pawn", rogueknight.battle.PieceState.PieceType.PAWN, 2, 2, 2, 1, Position.fromNotation("c6")),
+            new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
+        );
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+        var projection = new rogueknight.core.view.BoardProjection(0f, 0f, 48f);
+        BoardInputHandler handler = new BoardInputHandler(projection, adapter);
+
+        assertTrue(handler.getHighlightTargets().contains(Position.fromNotation("c6")));
+        handler.handleWorldClick(projection.getCellCenterX(2), projection.getCellCenterY(5));
+
+        assertEquals(Position.fromNotation("c6"), handler.getCurrentSnapshot().knightPosition());
+        assertFalse(handler.getCurrentSnapshot().piecesById().containsKey("pawn"));
+        assertTrue(handler.getFeedbackMessage().contains("Capture Move"));
+    }
+
+    @Test
     void defaultMoveModeHighlightsAdjacentEnemySquaresForSwordAttack() {
         BattleController controller = controller(
             new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),

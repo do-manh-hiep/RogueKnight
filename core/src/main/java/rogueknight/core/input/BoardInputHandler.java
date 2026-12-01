@@ -41,14 +41,20 @@ public final class BoardInputHandler {
             return true;
         }
 
-        boolean attackTarget = mode == ActionMode.MOVE && currentSnapshot.hasEnemyAt(target);
         UiActionResult result = controller.submitAction("knight", mode, target);
         if (result.accepted()) {
             currentSnapshot = result.after();
             pendingEvents.addAll(result.events());
-            String label = mode == ActionMode.MOVE
-                ? (attackTarget ? "Sword Attack" : "Move")
-                : mode.label();
+            String label = result.events().stream()
+                .filter(BattleEvent.ActionPerformed.class::isInstance)
+                .map(BattleEvent.ActionPerformed.class::cast)
+                .findFirst()
+                .map(action -> switch (action.kind()) {
+                    case CAPTURE -> "Capture Move";
+                    case SWORD -> "Sword Attack";
+                    default -> mode.label();
+                })
+                .orElse(mode.label());
             info(label + ": " + result.before().knightPosition().toNotation() + " -> " + target.toNotation());
             mode = ActionMode.MOVE;
         } else {
