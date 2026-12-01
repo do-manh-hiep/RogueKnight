@@ -42,6 +42,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         List<ActionMode> modes = new ArrayList<>();
         modes.add(ActionMode.WAIT);
         modes.add(ActionMode.MOVE);
+        modes.add(ActionMode.CAPTURE);
         for (EquipmentState item : snapshot.inventory().equipment()) {
             if (item.charges() > 0) modes.add(toMode(item.type()));
         }
@@ -58,6 +59,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             for (Position position : controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.SWORD)) {
                 positions.add(position);
             }
+            positions.addAll(controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.CAPTURE));
         } else {
             for (Position position : controller.legalTargets(actorId, toKind(mode))) {
                 positions.add(position);
@@ -74,9 +76,14 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         if (target == null) return UiActionResult.rejected("OUT_OF_BOUNDS", before);
 
         // Default Move/Attack mode interprets an occupied enemy square as a Sword Attack.
-        rogueknight.action.ActionRequest.ActionKind kind = mode == ActionMode.MOVE && before.hasEnemyAt(target)
-            ? rogueknight.action.ActionRequest.ActionKind.SWORD
-            : toKind(mode);
+        rogueknight.action.ActionRequest.ActionKind kind;
+        if (mode == ActionMode.MOVE && before.hasEnemyAt(target)) {
+            kind = controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.CAPTURE).contains(target)
+                ? rogueknight.action.ActionRequest.ActionKind.CAPTURE
+                : rogueknight.action.ActionRequest.ActionKind.SWORD;
+        } else {
+            kind = toKind(mode);
+        }
         ActionResult result = controller.submit(
             new ActionRequest(actorId, kind, target.column(), target.row())
         );
@@ -117,6 +124,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         return switch (mode) {
             case WAIT -> rogueknight.action.ActionRequest.ActionKind.WAIT;
             case MOVE -> rogueknight.action.ActionRequest.ActionKind.MOVE;
+            case CAPTURE -> rogueknight.action.ActionRequest.ActionKind.CAPTURE;
             case CANNON_MOVEMENT -> rogueknight.action.ActionRequest.ActionKind.CANNON_MOVEMENT;
             case CANNON_ATTACK -> rogueknight.action.ActionRequest.ActionKind.CANNON_ATTACK;
             case DIAGONAL_SKEWER -> rogueknight.action.ActionRequest.ActionKind.DIAGONAL_SKEWER;
