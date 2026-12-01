@@ -45,6 +45,9 @@ public final class BoardInputHandler {
         if (result.accepted()) {
             currentSnapshot = result.after();
             pendingEvents.addAll(result.events());
+            
+            String defaultLabel = mode == ActionMode.MOVE ? "Move" : mode.label();
+
             String label = result.events().stream()
                 .filter(BattleEvent.ActionPerformed.class::isInstance)
                 .map(BattleEvent.ActionPerformed.class::cast)
@@ -52,9 +55,9 @@ public final class BoardInputHandler {
                 .map(action -> switch (action.kind()) {
                     case CAPTURE -> "Capture Move";
                     case SWORD -> "Sword Attack";
-                    default -> mode.label();
+                    default -> defaultLabel;
                 })
-                .orElse(mode.label());
+                .orElse(defaultLabel);
             info(label + ": " + result.before().knightPosition().toNotation() + " -> " + target.toNotation());
             mode = ActionMode.MOVE;
         } else {
