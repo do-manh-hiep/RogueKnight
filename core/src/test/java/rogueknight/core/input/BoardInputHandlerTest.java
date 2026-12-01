@@ -148,6 +148,7 @@ class BoardInputHandlerTest {
             List.of(
                 ActionMode.WAIT,
                 ActionMode.MOVE,
+                ActionMode.CAPTURE,
                 ActionMode.CANNON_MOVEMENT,
                 ActionMode.DIAGONAL_SKEWER
             ),
@@ -162,9 +163,9 @@ class BoardInputHandlerTest {
             handler.getAvailableModes()
         );
 
-        handler.selectAction(2);
+        handler.selectAction(3);
         assertEquals(ActionMode.DIAGONAL_SKEWER, handler.getMode());
-        handler.selectAction(2);
+        handler.selectAction(3);
         assertEquals(ActionMode.MOVE, handler.getMode());
     }
 
