@@ -123,7 +123,7 @@ class BattleControllerAdapterTest {
             java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CAPTURE, ActionMode.DIAGONAL_SKEWER),
             adapter.availableModes()
         );
-        assertEquals(ActionMode.DIAGONAL_SKEWER, adapter.availableModes().get(2));
+        assertEquals(ActionMode.DIAGONAL_SKEWER, adapter.availableModes().get(3));
     }
 
     @Test
