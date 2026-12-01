@@ -273,7 +273,7 @@ public final class HudRenderer {
     private static String shortModeName(ActionMode mode) {
         return switch (mode) {
             case WAIT -> "Wait";
-            case MOVE -> "Move/Atk";
+            case MOVE -> "Move";
             case CANNON_MOVEMENT -> "CannonMv";
             case CANNON_ATTACK -> "CannonAtk";
             case DIAGONAL_SKEWER -> "Skewer";

@@ -58,6 +58,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             for (Position position : controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.SWORD)) {
                 positions.add(position);
             }
+            positions.addAll(controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.CAPTURE));
         } else {
             for (Position position : controller.legalTargets(actorId, toKind(mode))) {
                 positions.add(position);
@@ -73,10 +74,15 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         if (mode == ActionMode.WAIT) return submitWait(actorId);
         if (target == null) return UiActionResult.rejected("OUT_OF_BOUNDS", before);
 
-        // Default Move/Attack mode interprets an occupied enemy square as a Sword Attack.
-        rogueknight.action.ActionRequest.ActionKind kind = mode == ActionMode.MOVE && before.hasEnemyAt(target)
-            ? rogueknight.action.ActionRequest.ActionKind.SWORD
-            : toKind(mode);
+        // Default Move/Attack mode prefers a legal Capture, then falls back to Sword Attack.
+        rogueknight.action.ActionRequest.ActionKind kind;
+        if (mode == ActionMode.MOVE && before.hasEnemyAt(target)) {
+            kind = controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.CAPTURE).contains(target)
+                ? rogueknight.action.ActionRequest.ActionKind.CAPTURE
+                : rogueknight.action.ActionRequest.ActionKind.SWORD;
+        } else {
+            kind = toKind(mode);
+        }
         ActionResult result = controller.submit(
             new ActionRequest(actorId, kind, target.column(), target.row())
         );
