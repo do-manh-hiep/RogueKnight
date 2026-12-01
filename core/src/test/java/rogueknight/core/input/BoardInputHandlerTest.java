@@ -105,7 +105,6 @@ class BoardInputHandlerTest {
             List.of(
                 ActionMode.WAIT,
                 ActionMode.MOVE,
-                ActionMode.CAPTURE,
                 ActionMode.CANNON_MOVEMENT,
                 ActionMode.DIAGONAL_SKEWER
             ),
@@ -159,11 +158,11 @@ class BoardInputHandlerTest {
             "knight", ActionMode.CANNON_MOVEMENT, Position.fromNotation("d4"));
         assertTrue(cannonResult.accepted());
         assertEquals(
-            List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CAPTURE, ActionMode.DIAGONAL_SKEWER),
+            List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.DIAGONAL_SKEWER),
             handler.getAvailableModes()
         );
 
-        handler.selectAction(3);
+        handler.selectAction(2);
         assertEquals(ActionMode.DIAGONAL_SKEWER, handler.getMode());
         handler.selectAction(3);
         assertEquals(ActionMode.MOVE, handler.getMode());
@@ -176,7 +175,7 @@ class BoardInputHandlerTest {
             new BattleControllerAdapter(createController())
         );
 
-        handler.selectAction(5);
+        handler.selectAction(4);
 
         assertEquals(ActionMode.MOVE, handler.getMode());
         assertTrue(handler.getFeedbackMessage().contains("không khả dụng"));
