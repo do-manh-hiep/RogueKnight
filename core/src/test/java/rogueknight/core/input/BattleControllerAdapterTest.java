@@ -113,14 +113,14 @@ class BattleControllerAdapterTest {
         BattleControllerAdapter adapter = createAdapter();
 
         assertEquals(
-            java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CANNON_MOVEMENT, ActionMode.DIAGONAL_SKEWER),
+            java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CAPTURE, ActionMode.CANNON_MOVEMENT, ActionMode.DIAGONAL_SKEWER),
             adapter.availableModes()
         );
 
         adapter.submitAction("knight", ActionMode.CANNON_MOVEMENT, Position.fromNotation("d4"));
 
         assertEquals(
-            java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.DIAGONAL_SKEWER),
+            java.util.List.of(ActionMode.WAIT, ActionMode.MOVE, ActionMode.CAPTURE, ActionMode.DIAGONAL_SKEWER),
             adapter.availableModes()
         );
         assertEquals(ActionMode.DIAGONAL_SKEWER, adapter.availableModes().get(2));
@@ -152,6 +152,38 @@ class BattleControllerAdapterTest {
         assertEquals(1, controller.snapshot().pieceById("rook").orElseThrow().hp());
         assertTrue(handler.getFeedbackMessage().contains("Sword Attack"));
         assertEquals(ActionMode.MOVE, handler.getMode());
+    }
+
+    @Test
+    void defaultMovePrefersCaptureWhenEnemyIsOnKnightLAndCaptureIsLethal() {
+        BattleController controller = controller(
+            new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("pawn", rogueknight.battle.PieceState.PieceType.PAWN, 2, 2, 2, 1, Position.fromNotation("c6")),
+            new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
+        );
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+        var projection = new rogueknight.core.view.BoardProjection(0f, 0f, 48f);
+        BoardInputHandler handler = new BoardInputHandler(projection, adapter);
+
+        assertTrue(handler.getHighlightTargets().contains(Position.fromNotation("c6")));
+        handler.handleWorldClick(projection.getCellCenterX(2), projection.getCellCenterY(5));
+
+        assertEquals(Position.fromNotation("c6"), handler.getCurrentSnapshot().knightPosition());
+        assertFalse(handler.getCurrentSnapshot().piecesById().containsKey("pawn"));
+        assertTrue(handler.getFeedbackMessage().contains("Capture Move"));
+    }
+
+    @Test
+    void explicitCaptureModeExposesOnlyLegalCaptureTargets() {
+        BattleController controller = controller(
+            new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 3, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("pawn", rogueknight.battle.PieceState.PieceType.PAWN, 2, 2, 2, 1, Position.fromNotation("c6")),
+            new BattleSnapshot.PieceView("king", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8"))
+        );
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+
+        assertEquals(Set.of(Position.fromNotation("c6")), adapter.legalTargets("knight", ActionMode.CAPTURE));
+        assertTrue(adapter.submitAction("knight", ActionMode.CAPTURE, Position.fromNotation("c6")).accepted());
     }
 
     @Test
