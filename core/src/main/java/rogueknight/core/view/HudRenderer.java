@@ -274,7 +274,6 @@ public final class HudRenderer {
         return switch (mode) {
             case WAIT -> "Wait";
             case MOVE -> "Move/Atk";
-            case CAPTURE -> "Capture";
             case CANNON_MOVEMENT -> "CannonMv";
             case CANNON_ATTACK -> "CannonAtk";
             case DIAGONAL_SKEWER -> "Skewer";
