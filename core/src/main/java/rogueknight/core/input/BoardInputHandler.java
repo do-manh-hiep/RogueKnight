@@ -45,9 +45,16 @@ public final class BoardInputHandler {
         if (result.accepted()) {
             currentSnapshot = result.after();
             pendingEvents.addAll(result.events());
-            String label = mode == ActionMode.MOVE
-                ? (attackTarget ? "Sword Attack" : "Di chuyển Knight")
-                : "Dùng " + mode.label();
+            String resolvedAction = result.events().stream()
+                .filter(event -> event instanceof BattleEvent.ActionPerformed)
+                .map(event -> ((BattleEvent.ActionPerformed) event).kind().name())
+                .findFirst().orElse("");
+            String label = switch (resolvedAction) {
+                case "CAPTURE" -> "Capture Move";
+                case "SWORD" -> "Sword Attack";
+                case "MOVE" -> "Di chuyển Knight";
+                default -> "Dùng " + mode.label();
+            };
             feedbackMessage = label + ": " + result.before().knightPosition().toNotation()
                 + " -> " + target.toNotation() + " (Turn " + currentSnapshot.globalTurn() + ")";
             mode = ActionMode.MOVE;
