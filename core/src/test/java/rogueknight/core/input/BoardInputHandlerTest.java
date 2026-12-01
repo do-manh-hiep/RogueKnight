@@ -163,7 +163,7 @@ class BoardInputHandlerTest {
 
         handler.selectAction(2);
         assertEquals(ActionMode.DIAGONAL_SKEWER, handler.getMode());
-        handler.selectAction(3);
+        handler.selectAction(2);
         assertEquals(ActionMode.MOVE, handler.getMode());
     }
 
