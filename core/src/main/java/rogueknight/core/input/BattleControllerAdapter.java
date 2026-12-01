@@ -75,7 +75,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         if (mode == ActionMode.WAIT) return submitWait(actorId);
         if (target == null) return UiActionResult.rejected("OUT_OF_BOUNDS", before);
 
-        // Default Move/Attack mode interprets an occupied enemy square as a Sword Attack.
+        // Default Move/Attack mode prefers a legal Capture, then falls back to Sword Attack.
         rogueknight.action.ActionRequest.ActionKind kind;
         if (mode == ActionMode.MOVE && before.hasEnemyAt(target)) {
             kind = controller.legalTargets(actorId, rogueknight.action.ActionRequest.ActionKind.CAPTURE).contains(target)
