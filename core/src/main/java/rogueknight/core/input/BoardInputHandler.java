@@ -40,7 +40,6 @@ public final class BoardInputHandler {
             return true;
         }
 
-        boolean attackTarget = mode == ActionMode.MOVE && currentSnapshot.hasEnemyAt(target);
         UiActionResult result = controller.submitAction("knight", mode, target);
         if (result.accepted()) {
             currentSnapshot = result.after();
