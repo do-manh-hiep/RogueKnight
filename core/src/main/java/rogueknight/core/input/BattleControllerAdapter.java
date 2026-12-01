@@ -42,7 +42,6 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         List<ActionMode> modes = new ArrayList<>();
         modes.add(ActionMode.WAIT);
         modes.add(ActionMode.MOVE);
-        modes.add(ActionMode.CAPTURE);
         for (EquipmentState item : snapshot.inventory().equipment()) {
             if (item.charges() > 0) modes.add(toMode(item.type()));
         }
@@ -124,7 +123,6 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         return switch (mode) {
             case WAIT -> rogueknight.action.ActionRequest.ActionKind.WAIT;
             case MOVE -> rogueknight.action.ActionRequest.ActionKind.MOVE;
-            case CAPTURE -> rogueknight.action.ActionRequest.ActionKind.CAPTURE;
             case CANNON_MOVEMENT -> rogueknight.action.ActionRequest.ActionKind.CANNON_MOVEMENT;
             case CANNON_ATTACK -> rogueknight.action.ActionRequest.ActionKind.CANNON_ATTACK;
             case DIAGONAL_SKEWER -> rogueknight.action.ActionRequest.ActionKind.DIAGONAL_SKEWER;
