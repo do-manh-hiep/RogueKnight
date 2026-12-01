@@ -428,7 +428,7 @@ class PawnPathfinderTest {
                         new BattleEvent.ActorActivated("pawn-1", at("a2"), 6),
                         new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "pawn-1"),
                         new BattleEvent.PieceMoved("pawn-1", at("a2"), at("a1")),
-                        new BattleEvent.PiecePromoted("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, at("a1"))),
+                        new BattleEvent.PiecePromoted("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, at("a1"), 2, 4, 11)),
                         turn6.events().subList(2, turn6.events().size()));
                 BattleSnapshot.PieceView queen = turn6.after().pieceById("pawn-1").orElseThrow();
                 assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, queen.type());

@@ -83,7 +83,14 @@ final class ActionResolver {
             );
             state.replacePiece(queen);
             events.add(new BattleEvent.PiecePromoted(
-                    actor.id(), rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, plan.target()));
+                    queen.id(),
+                    actor.type(),
+                    queen.type(),
+                    plan.target(),
+                    queen.hp(),
+                    queen.cycle(),
+                    queen.nextActivationTurn()
+            ));
         } else {
             rogueknight.battle.PieceState.Direction step = rogueknight.battle.PieceState.Direction.fromDelta(
                     plan.target().column() - plan.from().column(),

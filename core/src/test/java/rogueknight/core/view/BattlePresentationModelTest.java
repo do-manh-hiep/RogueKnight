@@ -10,9 +10,6 @@ import org.junit.jupiter.api.Test;
 import rogueknight.action.BattleEvent;
 import rogueknight.board.Position;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BattlePresentationModelTest {
 
@@ -57,15 +54,37 @@ class BattlePresentationModelTest {
     }
 
     @Test
-    void promotionChangesTypeAndPreservesPieceId() {
-        BattlePresentationModel model = BattlePresentationModel.from(snapshot());
+    void promotedPawnCanTakeDamage() {
+        var knightPosition = Position.fromNotation("d4");
+        var pawnPosition = Position.fromNotation("a2");
+        var promotionSquare = Position.fromNotation("a1");
+        var knight = new BattleViewSnapshot.PresentationPiece(
+            "knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, knightPosition);
+        var pawn = new BattleViewSnapshot.PresentationPiece(
+            "pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, pawnPosition);
 
+        var model = BattlePresentationModel.from(new BattleViewSnapshot(
+            6, knightPosition, Set.of(), Map.of("knight", knight, "pawn-1", pawn)
+        ));
+
+        model.apply(new BattleEvent.PieceMoved("pawn-1", pawnPosition, promotionSquare));
         model.apply(new BattleEvent.PiecePromoted(
-            "rook-17", rogueknight.battle.PieceState.PieceType.ROOK, rogueknight.battle.PieceState.PieceType.QUEEN, Position.fromNotation("e4")));
+            "pawn-1",
+            rogueknight.battle.PieceState.PieceType.PAWN,
+            rogueknight.battle.PieceState.PieceType.QUEEN,
+            promotionSquare,
+            2, 4, 11
+        ));
 
-        var promoted = model.piece("rook-17").orElseThrow();
-        assertEquals("rook-17", promoted.id());
-        assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, promoted.type());
+        var queen = model.piece("pawn-1").orElseThrow();
+        assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, queen.type());
+        assertEquals(2, queen.hp());
+        assertEquals(4, queen.cycle());
+        assertEquals(11, queen.nextActivationTurn());
+
+        model.apply(new BattleEvent.PieceDamaged("pawn-1", 1, 1));
+
+        assertEquals(1, model.piece("pawn-1").orElseThrow().hp());
     }
 
     @Test
