@@ -28,7 +28,11 @@ public class Lwjgl3Launcher {
         //// useful for testing performance, but can also be very stressful to some hardware.
         //// You may also need to configure GPU drivers to fully disable Vsync; this can cause screen tearing.
 
-        configuration.setWindowedMode(1600, 900);
+        // Largest whole-number multiple of the 640x480 virtual screen that fits the monitor,
+        // so the pixel art stays crisp (the window can still be resized freely).
+        var display = Lwjgl3ApplicationConfiguration.getDisplayMode();
+        int scale = Math.max(1, Math.min((display.width - 80) / 640, (display.height - 140) / 480));
+        configuration.setWindowedMode(640 * scale, 480 * scale);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
         configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");

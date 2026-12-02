@@ -12,8 +12,15 @@ public sealed interface BattleEvent {
     record PieceDamaged(String pieceId, int amount, int remainingHp) implements BattleEvent { }
     record PieceRemoved(String pieceId, Position at) implements BattleEvent { }
     /** A Pawn reached row 1 inside its Move; same ID, new type (DEC-07). */
-    record PiecePromoted(String pieceId, rogueknight.battle.PieceState.PieceType fromType, rogueknight.battle.PieceState.PieceType toType, Position at) implements BattleEvent { }
-    /** Emitted exactly once per accepted Player Action that leaves the battle ongoing; never per Enemy. */
+    record PiecePromoted(
+            String pieceId,
+            rogueknight.battle.PieceState.PieceType fromType,
+            rogueknight.battle.PieceState.PieceType toType,
+            Position at,
+            int hpAfterPromotion,
+            int cycle,
+            int nextActivationTurn
+    ) implements BattleEvent { }   
     record TurnAdvanced(int oldTurn, int newTurn) implements BattleEvent { }
     /** An Enemy starts its activation, including activations that end in a skip (UI shake cue). */
     record ActorActivated(String actorId, Position at, int turn) implements BattleEvent { }

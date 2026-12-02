@@ -307,7 +307,7 @@ class EnemyTurnRunnerTest {
                 new BattleEvent.ActorActivated("P", at("c2"), 2),
                 new BattleEvent.ActionPerformed(rogueknight.action.ActionRequest.ActionKind.MOVE, "P"),
                 new BattleEvent.PieceMoved("P", at("c2"), at("c1")),
-                new BattleEvent.PiecePromoted("P", rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, at("c1"))), result.events());
+                new BattleEvent.PiecePromoted("P", rogueknight.battle.PieceState.PieceType.PAWN, rogueknight.battle.PieceState.PieceType.QUEEN, at("c1"), 2, 4, 7)), result.events());
         BattleSnapshot.PieceView queen = result.after().pieceById("P").orElseThrow();
         assertEquals(rogueknight.battle.PieceState.PieceType.QUEEN, queen.type());
         assertEquals(7, queen.nextActivationTurn(), "T+5 from turn 2 must not get +cycle on top");

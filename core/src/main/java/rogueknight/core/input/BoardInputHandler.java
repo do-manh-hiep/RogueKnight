@@ -17,6 +17,7 @@ public final class BoardInputHandler {
     private final BattleControllerPort controller;
     private BattleViewSnapshot currentSnapshot;
     private String feedbackMessage;
+    private boolean feedbackError;
     private final List<BattleEvent> pendingEvents = new ArrayList<>();
     private ActionMode mode = ActionMode.MOVE;
 
@@ -24,19 +25,19 @@ public final class BoardInputHandler {
         this.projection = Objects.requireNonNull(projection, "projection must not be null");
         this.controller = Objects.requireNonNull(controller, "controller must not be null");
         currentSnapshot = controller.snapshot();
-        feedbackMessage = "[1] Move / Attack | [0] Wait";
+        feedbackMessage = "";
     }
 
     public boolean handleWorldClick(float worldX, float worldY) {
         Optional<Position> clicked = projection.worldToBoard(worldX, worldY);
         if (clicked.isEmpty()) {
-            feedbackMessage = "Click ngoài bàn cờ";
+            error("Outside the board");
             return false;
         }
 
         Position target = clicked.get();
         if (target.equals(currentSnapshot.knightPosition())) {
-            feedbackMessage = "Đã chọn Knight tại " + target.toNotation();
+            info("Knight at " + target.toNotation());
             return true;
         }
 
@@ -44,23 +45,24 @@ public final class BoardInputHandler {
         if (result.accepted()) {
             currentSnapshot = result.after();
             pendingEvents.addAll(result.events());
-            String resolvedAction = result.events().stream()
-                .filter(event -> event instanceof BattleEvent.ActionPerformed)
-                .map(event -> ((BattleEvent.ActionPerformed) event).kind().name())
-                .findFirst().orElse("");
-            String label = switch (resolvedAction) {
-                case "CAPTURE" -> "Capture Move";
-                case "SWORD" -> "Sword Attack";
-                case "MOVE" -> "Di chuyển Knight";
-                default -> "Dùng " + mode.label();
-            };
-            feedbackMessage = label + ": " + result.before().knightPosition().toNotation()
-                + " -> " + target.toNotation() + " (Turn " + currentSnapshot.globalTurn() + ")";
+            
+            String defaultLabel = mode == ActionMode.MOVE ? "Move" : mode.label();
+
+            String label = result.events().stream()
+                .filter(BattleEvent.ActionPerformed.class::isInstance)
+                .map(BattleEvent.ActionPerformed.class::cast)
+                .findFirst()
+                .map(action -> switch (action.kind()) {
+                    case CAPTURE -> "Capture Move";
+                    case SWORD -> "Sword Attack";
+                    default -> defaultLabel;
+                })
+                .orElse(defaultLabel);
+            info(label + ": " + result.before().knightPosition().toNotation() + " -> " + target.toNotation());
             mode = ActionMode.MOVE;
         } else {
             currentSnapshot = result.before();
-            feedbackMessage = "Nước đi không hợp lệ tới " + target.toNotation()
-                + " [" + result.errorReason() + "]";
+            error("Can't target " + target.toNotation() + ": " + explain(result.errorReason()));
         }
         return true;
     }
@@ -69,12 +71,12 @@ public final class BoardInputHandler {
     public void selectMode(ActionMode newMode) {
         if (newMode == null) {
             mode = ActionMode.MOVE;
-            feedbackMessage = "Chế độ: " + mode.label();
+            info("Mode: " + mode.label());
             return;
         }
         List<ActionMode> availableModes = getAvailableModes();
         if (!availableModes.contains(newMode)) {
-            feedbackMessage = "Action không khả dụng: " + newMode.label();
+            error(newMode.label() + " is not available");
             return;
         }
         if (newMode == ActionMode.WAIT) {
@@ -82,23 +84,23 @@ public final class BoardInputHandler {
             if (result.accepted()) {
                 currentSnapshot = result.after();
                 pendingEvents.addAll(result.events());
-                feedbackMessage = "Wait: Turn " + currentSnapshot.globalTurn();
+                info("Wait: turn " + currentSnapshot.globalTurn());
             } else {
                 currentSnapshot = result.before();
-                feedbackMessage = "Wait không hợp lệ [" + result.errorReason() + "]";
+                error("Can't wait: " + explain(result.errorReason()));
             }
             mode = ActionMode.MOVE;
             return;
         }
         mode = newMode == mode ? ActionMode.MOVE : newMode;
-        feedbackMessage = "Chế độ: " + mode.label();
+        info("Mode: " + mode.label());
     }
 
     /** Selects an action by its current displayed/keyboard index. */
     public void selectAction(int index) {
         List<ActionMode> availableModes = getAvailableModes();
         if (index < 0 || index >= availableModes.size()) {
-            feedbackMessage = "Action [" + index + "] không khả dụng";
+            error("Key " + index + " is not available");
             return;
         }
         selectMode(availableModes.get(index));
@@ -134,6 +136,40 @@ public final class BoardInputHandler {
 
     public String getFeedbackMessage() {
         return feedbackMessage;
+    }
+
+    /** True when the last message reports a mistake; the HUD only toasts these. */
+    public boolean isFeedbackError() {
+        return feedbackError;
+    }
+
+    private void info(String message) {
+        feedbackMessage = message;
+        feedbackError = false;
+    }
+
+    private void error(String message) {
+        feedbackMessage = message;
+        feedbackError = true;
+    }
+
+    /** Player-facing wording for rejection codes from the logic. */
+    static String explain(String errorCode) {
+        if (errorCode == null) return "not allowed";
+        return switch (errorCode) {
+            case "OUT_OF_BOUNDS" -> "outside the board";
+            case "INVALID_GEOMETRY" -> "out of reach for this action";
+            case "OCCUPIED_BY_ROCK" -> "a rock is in the way";
+            case "OCCUPIED_BY_PIECE" -> "that square is taken";
+            case "NO_TARGET_PIECE" -> "no enemy there";
+            case "NOT_ENEMY_TARGET" -> "not an enemy";
+            case "CAPTURE_TARGET_TOO_STRONG" -> "enemy has more than 2 HP";
+            case "NO_EQUIPMENT_CHARGES" -> "no charges left";
+            case "EQUIPMENT_NOT_OWNED" -> "item not equipped";
+            case "BATTLE_FINISHED" -> "the battle is over";
+            case "WRONG_PHASE" -> "enemies are still moving";
+            default -> errorCode.toLowerCase().replace('_', ' ');
+        };
     }
 
     public BoardProjection getProjection() {

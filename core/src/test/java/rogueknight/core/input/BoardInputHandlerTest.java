@@ -58,7 +58,7 @@ class BoardInputHandlerTest {
         assertEquals(1, controller.submissionCount());
         assertEquals(Position.fromNotation("c6"), handler.getCurrentSnapshot().knightPosition());
         assertEquals(2, handler.getCurrentSnapshot().globalTurn());
-        assertTrue(handler.getFeedbackMessage().contains("Di chuyển Knight"));
+        assertTrue(handler.getFeedbackMessage().contains("Move: "));
     }
 
     @Test
@@ -72,7 +72,7 @@ class BoardInputHandlerTest {
         assertFalse(handled);
         assertEquals(0, controller.submissionCount());
         assertEquals(initialSnapshot, handler.getCurrentSnapshot());
-        assertEquals("Click ngoài bàn cờ", handler.getFeedbackMessage());
+        assertEquals("Outside the board", handler.getFeedbackMessage());
     }
 
     @Test
@@ -91,8 +91,8 @@ class BoardInputHandlerTest {
         assertEquals(initialSnapshot, handler.getCurrentSnapshot());
         assertEquals(1, handler.getCurrentSnapshot().globalTurn());
         assertEquals(Position.fromNotation("d4"), handler.getCurrentSnapshot().knightPosition());
-        assertTrue(handler.getFeedbackMessage().contains("Nước đi không hợp lệ"));
-        assertTrue(handler.getFeedbackMessage().contains("OCCUPIED_BY_ROCK"));
+        assertTrue(handler.getFeedbackMessage().contains("Can't target"));
+        assertTrue(handler.getFeedbackMessage().contains("a rock is in the way"));
     }
 
     @Test
@@ -130,7 +130,7 @@ class BoardInputHandlerTest {
         assertTrue(handled);
         assertEquals(0, controller.submissionCount());
         assertEquals(Position.fromNotation("d4"), handler.getCurrentSnapshot().knightPosition());
-        assertTrue(handler.getFeedbackMessage().contains("Đã chọn Knight"));
+        assertTrue(handler.getFeedbackMessage().contains("Knight at"));
     }
 
     @Test
@@ -177,7 +177,7 @@ class BoardInputHandlerTest {
         handler.selectAction(4);
 
         assertEquals(ActionMode.MOVE, handler.getMode());
-        assertTrue(handler.getFeedbackMessage().contains("không khả dụng"));
+        assertTrue(handler.getFeedbackMessage().contains("not available"));
     }
 
     @Test

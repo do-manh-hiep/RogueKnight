@@ -99,7 +99,17 @@ public final class BattlePresentationModel {
                     || !piece.position().equals(promoted.at())) {
                 throw new IllegalStateException("PiecePromoted state mismatch for " + promoted.pieceId());
             }
-            piecesById.put(piece.id(), piece.withType(promoted.toType()));
+            piecesById.put(
+                piece.id(),
+                new BattleViewSnapshot.PresentationPiece(
+                    piece.id(),
+                    promoted.toType(),
+                    promoted.hpAfterPromotion(),
+                    promoted.at(),
+                    promoted.cycle(),
+                    promoted.nextActivationTurn()
+                )
+            );          
             return;
         }
         if (event instanceof BattleEvent.BattleEnded ended) {

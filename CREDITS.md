@@ -40,6 +40,24 @@ Upstream không nêu tên tác giả cá nhân cho từng file.
 
 Không chỉnh sửa thêm các icon trong RogueKnight. Đây là icon mẫu development, cần thay bằng nhận diện riêng trước khi phát hành.
 
+## RogueKnight UI and piece art
+
+Do nhóm RogueKnight tự vẽ bằng code, không lấy từ nguồn ngoài:
+`tools/art/generate_ui_assets.py` sinh toàn bộ `assets/images/ui/**` (nền menu, logo, khung, nút,
+icon, marker, hiệu ứng, ô bàn cờ, tảng đá) và `assets/images/pieces/v2/*.png` (6 quân cờ).
+Muốn sửa hình thì sửa script rồi chạy lại `python tools/art/generate_ui_assets.py`, không sửa PNG.
+
+## Fonts
+
+| File | Source | License |
+| --- | --- | --- |
+| `assets/fonts/PixelifySans.ttf` | [Google Fonts: Pixelify Sans](https://github.com/google/fonts/tree/main/ofl/pixelifysans) | SIL OFL 1.1, `licenses/pixelify_sans_ofl_1.1.txt` |
+| `assets/fonts/VT323-Regular.ttf` | [Google Fonts: VT323](https://github.com/google/fonts/tree/main/ofl/vt323) | SIL OFL 1.1, `licenses/vt323_ofl_1.1.txt` |
+
+`assets/fonts/BeVietnamPro-Regular.ttf` và các ảnh cũ trong `assets/images/{board,pieces,rocks}`
+đến từ nhánh tích hợp T-05 và hiện không còn được game dùng; người thêm cần bổ sung nguồn/license
+hoặc xoá chúng.
+
 ## Adding assets
 
 Khi thêm tài nguyên bên ngoài, ghi file, tác giả, URL nguồn, license
