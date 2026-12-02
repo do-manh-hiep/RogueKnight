@@ -58,7 +58,10 @@ class BoardInputHandlerTest {
         assertEquals(1, controller.submissionCount());
         assertEquals(Position.fromNotation("c6"), handler.getCurrentSnapshot().knightPosition());
         assertEquals(2, handler.getCurrentSnapshot().globalTurn());
-        assertTrue(handler.getFeedbackMessage().contains("Move: "));
+        assertTrue(
+            handler.getFeedbackMessage().contains("Move: "),
+            "Thông báo thực tế: [" + handler.getFeedbackMessage() + "]"
+        );
     }
 
     @Test

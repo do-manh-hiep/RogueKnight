@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import rogueknight.action.BattleEvent;
+import rogueknight.core.audio.GameAudio;
 import rogueknight.ai.EnemyAI;
 import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.core.input.BattleControllerAdapter;
@@ -23,6 +24,7 @@ import rogueknight.core.view.NavigationManager;
 import rogueknight.core.view.Screenshots;
 import rogueknight.core.view.UiTour;
 import rogueknight.data.BattleFactory;
+import rogueknight.core.audio.BackgroundMusic;
 import java.io.IOException;
 import java.util.List;
 
@@ -45,6 +47,8 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     private BoardRenderer renderer;
     private BattlePlayback playback;
     private CrtPostProcessor crt;
+    private GameAudio audio;
+    private BackgroundMusic music;
     private NavigationManager navigation;
     private UiTour tour;
     private boolean screenshotRequested;
@@ -61,6 +65,9 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         projection = new BoardProjection(BOARD_ORIGIN_X, BOARD_ORIGIN_Y, TILE_SIZE);
         renderer = new BoardRenderer();
         navigation = new NavigationManager();
+        audio = new GameAudio();
+        music = new BackgroundMusic();
+        navigation.setOnButtonClick(audio::playUiClick);
         warmUpBattleLogic();
         crt = new CrtPostProcessor((int) VIRTUAL_WIDTH, (int) VIRTUAL_HEIGHT);
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
@@ -77,10 +84,12 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                 }
                 if (keycode == Input.Keys.ESCAPE) {
                     navigation.togglePauseMenu();
+                    audio.playUiClick();
                     return true;
                 }
                 if (keycode == Input.Keys.F1) {
                     navigation.openSettings();
+                    audio.playUiClick();
                     return true;
                 }
                 if (navigation.isBlockingBattleInput() || playback == null
@@ -108,8 +117,11 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
             BattlePlayback nextPlayback = new BattlePlayback(
                 BattlePresentationModel.from(nextInput.getCurrentSnapshot()),
                 navigation.playbackStepSeconds());
+            nextPlayback.setOnSoundCue(audio::playCue);
             // Replace the battle only after initialization succeeds.
             if (playback != null) playback.stop();
+            audio.resetBattle();
+            music.restartBattleTrack();
             controller = nextController;
             inputHandler = nextInput;
             playback = nextPlayback;
@@ -262,6 +274,12 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                 Gdx.app.error("RogueKnight", "Battle stopped after runtime failure", failure);
             }
         }
+        music.update(
+            navigation.currentScreen() == NavigationManager.Screen.BATTLE,
+            navigation.isBlockingBattleInput(),
+            runtimeFailure != null
+                || (playback != null && playback.model().result().isPresent())
+        );
         camera.update();
         crt.begin();
         try {
@@ -304,15 +322,18 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         }
         if (renderer.isMenuButton(worldX, worldY)) {
             navigation.togglePauseMenu();
+            audio.playUiClick();
             return;
         }
         if (inputHandler == null || playback == null || playback.isAnimating() || runtimeFailure != null) return;
         int card = renderer.actionCardAt(inputHandler, worldX, worldY);
         if (card >= 0) {
             inputHandler.selectAction(card);
+            if (!inputHandler.isFeedbackError()) audio.playUiClick();
         } else {
             inputHandler.handleWorldClick(worldX, worldY);
         }
+        if (inputHandler.isFeedbackError()) audio.playUiError();
         playback.enqueueResponsive(inputHandler.drainEvents());
     }
 
@@ -320,12 +341,15 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
             || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
             inputHandler.selectAction(0);
+            if (inputHandler.isFeedbackError()) audio.playUiError();
             return;
         }
         for (int index = 0; index <= 9; index++) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_0 + index)
                 || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_0 + index)) {
                 inputHandler.selectAction(index);
+                if (inputHandler.isFeedbackError()) audio.playUiError();
+                else audio.playUiClick();
                 break;
             }
         }
@@ -368,5 +392,7 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         Gdx.input.setInputProcessor(null);
         if (renderer != null) renderer.dispose();
         if (crt != null) crt.dispose();
+        if (audio != null) audio.dispose();
+        if (music != null) music.dispose();
     }
 }
