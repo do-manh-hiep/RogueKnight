@@ -17,21 +17,18 @@ final class ResultEvaluator {
 
     static rogueknight.battle.BattleSnapshot.BattleResult evaluate(StateView view) {
         boolean knightAlive = false;
-        boolean kingPresent = false;
         boolean kingAlive = false;
         boolean nonKingEnemyAlive = false;
 
         for (PieceState piece : view.livePieces()) {
             if (piece.hp() <= 0) continue;
             if (piece.type() == rogueknight.battle.PieceState.PieceType.KNIGHT) knightAlive = true;
-            else if (piece.type() == rogueknight.battle.PieceState.PieceType.KING) {
-                kingPresent = true;
-                kingAlive = true;
-            } else nonKingEnemyAlive = true;
+            else if (piece.type() == rogueknight.battle.PieceState.PieceType.KING) kingAlive = true;
+            else nonKingEnemyAlive = true;
         }
 
         if (!knightAlive) return rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT; // DEC-11: Defeat takes priority.
-        if ((kingPresent && !kingAlive) || !nonKingEnemyAlive)
+        if ((view.hasKingObjective() && !kingAlive) || !nonKingEnemyAlive)
             return rogueknight.battle.BattleSnapshot.BattleResult.VICTORY;
         return rogueknight.battle.BattleSnapshot.BattleResult.ONGOING;
     }

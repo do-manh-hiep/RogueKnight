@@ -14,24 +14,25 @@ class ResultEvaluatorTest {
         PieceState rook = new PieceState("rook-1", PieceState.PieceType.ROOK, 2, 3, 3, 1);
         PieceState bishop = new PieceState("bishop-1", PieceState.PieceType.BISHOP, 2, 3, 3, 2);
 
-        assertEquals(BattleSnapshot.BattleResult.ONGOING, ResultEvaluator.evaluate(view(knight, rook, bishop)));
-        assertEquals(BattleSnapshot.BattleResult.ONGOING, ResultEvaluator.evaluate(view(knight, rook)));
-        assertEquals(BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(view(knight)));
+        assertEquals(BattleSnapshot.BattleResult.ONGOING, ResultEvaluator.evaluate(view(false, knight, rook, bishop)));
+        assertEquals(BattleSnapshot.BattleResult.ONGOING, ResultEvaluator.evaluate(view(false, knight, rook)));
+        assertEquals(BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(view(false, knight)));
     }
 
     @Test
     void defeatingKingStillWinsEvenWhenOtherEnemiesRemain() {
         PieceState knight = new PieceState("knight", PieceState.PieceType.KNIGHT, 5, 0, 0, 0);
-        PieceState king = new PieceState("king-1", PieceState.PieceType.KING, 5, 5, 5, 1);
         PieceState rook = new PieceState("rook-1", PieceState.PieceType.ROOK, 2, 3, 3, 2);
 
-        assertEquals(BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(view(knight, king, rook)));
+        // King has been removed from the live pieces, but the battle still remembers its objective.
+        assertEquals(BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(view(true, knight, rook)));
     }
 
-    private static StateView view(PieceState... pieces) {
+    private static StateView view(boolean hasKingObjective, PieceState... pieces) {
         List<PieceState> live = List.of(pieces);
         return new StateView() {
             @Override public int globalTurn() { return 1; }
+            @Override public boolean hasKingObjective() { return hasKingObjective; }
             @Override public Optional<PieceState> pieceState(String id) {
                 return live.stream().filter(piece -> piece.id().equals(id)).findFirst();
             }

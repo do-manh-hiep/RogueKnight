@@ -34,4 +34,9 @@ public interface StateView {
      * Caller cần thứ tự theo luật (queue, tie-break) phải tự sắp xếp, không dựa vào thứ tự này.
      */
     List<PieceState> livePieces();
+
+    /** Whether this battle started with a King objective; remains true after that King is removed. */
+    default boolean hasKingObjective() {
+        return livePieces().stream().anyMatch(piece -> piece.type() == PieceState.PieceType.KING);
+    }
 }

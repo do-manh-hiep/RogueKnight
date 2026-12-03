@@ -16,6 +16,7 @@ final class BattleState implements StateView {
     private final Board board;
     private final Map<String, PieceState> pieces = new LinkedHashMap<>();
     private Inventory inventory;
+    private boolean kingObjective;
     private int globalTurn = INITIAL_TURN;
     private rogueknight.battle.BattleSnapshot.BattlePhase phase = rogueknight.battle.BattleSnapshot.BattlePhase.PLAYER_SELECT;
     private rogueknight.battle.BattleSnapshot.BattleResult result = rogueknight.battle.BattleSnapshot.BattleResult.ONGOING;
@@ -34,6 +35,7 @@ final class BattleState implements StateView {
     @Override public boolean isRock(Position position) { return board.isRock(position); }
     /** Read-only copy in insertion order; dead pieces are already removed from the aggregate. */
     @Override public List<PieceState> livePieces() { return List.copyOf(pieces.values()); }
+    @Override public boolean hasKingObjective() { return kingObjective; }
 
     void addPiece(PieceState piece, Position position) {
         Objects.requireNonNull(piece, "piece");
@@ -41,6 +43,7 @@ final class BattleState implements StateView {
         if (pieces.containsKey(piece.id())) throw new IllegalArgumentException("Duplicate piece id: " + piece.id());
         board.place(piece.id(), position);
         pieces.put(piece.id(), piece);
+        if (piece.type() == PieceState.PieceType.KING) kingObjective = true;
     }
     void movePiece(String id, Position destination) { requireKnown(id); board.move(id, destination); }
     void removePiece(String id) { requireKnown(id); board.remove(id); pieces.remove(id); }
