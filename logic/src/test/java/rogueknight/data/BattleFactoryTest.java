@@ -27,15 +27,15 @@ class BattleFactoryTest {
         BattleSnapshot.PieceView knight = snapshot.pieceById("knight").orElseThrow();
         assertEquals(rogueknight.battle.PieceState.PieceType.KNIGHT, knight.type());
         assertEquals(new Position(3, 0), knight.position());
-        assertEquals(5, knight.hp());
+        assertEquals(4, knight.hp());
         assertEquals(0, knight.cycle());
         assertEquals(0, knight.nextActivationTurn());
         BattleSnapshot.PieceView pawn1 = snapshot.pieceById("pawn-1").orElseThrow();
         assertEquals(rogueknight.battle.PieceState.PieceType.PAWN, pawn1.type());
         assertEquals(new Position(2, 6), pawn1.position());
         assertEquals(1, pawn1.hp());
-        assertEquals(2, pawn1.cycle());
-        assertEquals(2, pawn1.nextActivationTurn());
+        assertEquals(1, pawn1.cycle());
+        assertEquals(1, pawn1.nextActivationTurn());
         assertEquals(rogueknight.battle.PieceState.Direction.SOUTH, pawn1.currentDirection());
         assertEquals(1, snapshot.inventory().chargesOf(rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT));
         assertEquals(1, snapshot.inventory().chargesOf(rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER));
@@ -88,7 +88,7 @@ class BattleFactoryTest {
             null,
             EnemyPolicy.NONE
         ).snapshot();
-        assertEquals(7, boosted.pieceById("knight").orElseThrow().hp());
+        assertEquals(6, boosted.pieceById("knight").orElseThrow().hp());
         assertTrue(boosted.inventory().contains(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST));
         assertEquals(0, boosted.inventory().chargesOf(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST));
 
@@ -104,6 +104,27 @@ class BattleFactoryTest {
         BattleSnapshot endgame = new BattleFactory().createController("map05", null, null, EnemyPolicy.NONE).snapshot();
         assertEquals(7, endgame.pieces().stream()
             .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.PAWN).count());
+    }
+
+    @Test
+    void difficultyProfilesSetKnightHpAndEnemyCycles() throws IOException {
+        BattleFactory factory = new BattleFactory();
+        BattleSnapshot easy = factory.createController("map01", null, null,
+            rogueknight.data.dto.BalanceData.Difficulty.EASY, EnemyPolicy.NONE).snapshot();
+        BattleSnapshot normal = factory.createController("map01", null, null,
+            rogueknight.data.dto.BalanceData.Difficulty.NORMAL, EnemyPolicy.NONE).snapshot();
+        BattleSnapshot hard = factory.createController("map01", null, null,
+            rogueknight.data.dto.BalanceData.Difficulty.HARD, EnemyPolicy.NONE).snapshot();
+        assertEquals(5, easy.pieceById("knight").orElseThrow().hp());
+        assertEquals(4, normal.pieceById("knight").orElseThrow().hp());
+        assertEquals(2, hard.pieceById("knight").orElseThrow().hp());
+        assertEquals(1, normal.pieceById("pawn-1").orElseThrow().cycle());
+        assertEquals(1, hard.pieceById("pawn-1").orElseThrow().cycle());
+        assertEquals(2, easy.pieceById("pawn-1").orElseThrow().cycle());
+        BattleSnapshot hardVitality = factory.createController("map01",
+            rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST, null,
+            rogueknight.data.dto.BalanceData.Difficulty.HARD, EnemyPolicy.NONE).snapshot();
+        assertEquals(4, hardVitality.pieceById("knight").orElseThrow().hp());
     }
 
     @Test
