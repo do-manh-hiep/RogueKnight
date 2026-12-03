@@ -228,7 +228,7 @@ public final class NavigationManager {
             case "EQ_DIAGONAL_SKEWER" -> toggleEquipment(EquipmentType.DIAGONAL_SKEWER);
             case "EQ_HP_BOOST" -> toggleEquipment(EquipmentType.HP_BOOST);
             case "RUN_RESTART" -> {
-                actions.startBattle(equipmentAt(0), equipmentAt(1));
+                actions.startBattle(equipmentAt(0), equipmentAt(1), difficulty);
                 terminalResult = null;
                 activeOverlay = Overlay.NONE;
                 currentScreen = Screen.BATTLE;
@@ -368,10 +368,6 @@ public final class NavigationManager {
         skin.pixelSmall.setColor(UiSkin.LAVENDER);
         skin.drawCentered(batch, skin.pixelSmall, "DIFFICULTY", SCREEN_W / 2f, 316f);
         for (NavButton btn : buttons) {
-            if (btn.id.startsWith("DIFFICULTY_")) {
-                renderButton(batch, skin, btn, btn.bounds.contains(hoverX, hoverY));
-                continue;
-            }
             if (!btn.id.startsWith("EQ_")) continue;
             EquipmentType type = EquipmentType.valueOf(btn.id.substring(3));
             Rectangle card = btn.bounds;
