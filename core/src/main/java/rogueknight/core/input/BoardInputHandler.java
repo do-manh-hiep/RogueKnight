@@ -73,7 +73,7 @@ public final class BoardInputHandler {
         return true;
     }
 
-    /** Wait executes immediately; selecting an active equipment action again returns to Move. */
+    /** Wait executes immediately; toggling an action card off enters Inspect. */
     public void selectMode(ActionMode newMode) {
         if (newMode == null) {
             mode = null;
