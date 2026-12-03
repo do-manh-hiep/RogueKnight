@@ -17,13 +17,22 @@ import java.util.Set;
 
 /** Public bootstrap facade. Only immutable setup data crosses into the battle package. */
 public final class BattleFactory {
-    public BattleController createMap01Controller(rogueknight.battle.EquipmentState.EquipmentType first, rogueknight.battle.EquipmentState.EquipmentType second, EnemyPolicy enemyPolicy)
-            throws IOException {
-        return BattleController.fromSnapshot(createMap01Setup(first, second), enemyPolicy);
+    public BattleController createMap01Controller(rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second, EnemyPolicy enemyPolicy) throws IOException {
+        return createController("map01", first, second, enemyPolicy);
     }
 
-    private BattleSnapshot createMap01Setup(rogueknight.battle.EquipmentState.EquipmentType first, rogueknight.battle.EquipmentState.EquipmentType second) throws IOException {
-        MapData map = new MapLoader().loadMap01();
+    public BattleController createController(String mapId,
+            rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second,
+            EnemyPolicy enemyPolicy) throws IOException {
+        return BattleController.fromSnapshot(createSetup(mapId, first, second), enemyPolicy);
+    }
+
+    private BattleSnapshot createSetup(String mapId,
+            rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second) throws IOException {
+        MapData map = new MapLoader().loadMap(mapId);
         BalanceData balance = new BalanceLoader().load();
         Inventory inventory = Inventory.initial(first, second);
         Set<Position> rocks = new HashSet<>();
@@ -35,7 +44,9 @@ public final class BattleFactory {
             rogueknight.data.dto.BalanceData.PieceStatsData stats = balance.pieces().get(piece.type());
             int cycle = type == rogueknight.battle.PieceState.PieceType.KNIGHT ? 0 : stats.cycle();
             int nextActivationTurn = type == rogueknight.battle.PieceState.PieceType.KNIGHT ? 0 : cycle;
-            pieces.add(new BattleSnapshot.PieceView(piece.id(), type, stats.hp(), cycle,
+            int initialHp = stats.hp() + (type == rogueknight.battle.PieceState.PieceType.KNIGHT
+                && inventory.contains(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST) ? 2 : 0);
+            pieces.add(new BattleSnapshot.PieceView(piece.id(), type, initialHp, cycle,
                 nextActivationTurn, piece.spawnOrder(), new Position(piece.column(), piece.row()),
                 type == rogueknight.battle.PieceState.PieceType.PAWN ? rogueknight.battle.PieceState.Direction.SOUTH : null));
         }

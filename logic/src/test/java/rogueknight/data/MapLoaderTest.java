@@ -38,6 +38,13 @@ class MapLoaderTest {
     }
 
     @Test
+    void loadsKinglessMap04FromResources() throws IOException {
+        MapData map = new MapLoader().loadMap("map04");
+        assertEquals(0, map.rocks().size());
+        assertEquals(3, map.pieces().size());
+    }
+
+    @Test
     void loadsMap01FromResources() throws IOException {
         MapData map = new MapLoader().loadMap01();
 
@@ -298,22 +305,18 @@ class MapLoaderTest {
             }
 
             @Test
-            void rejectsMapWithoutKing() {
+            void acceptsMapWithoutKingWhenItHasEnemyPieces() {
                 MapData map = new MapData(
-                        8, 8,
-                        List.of(),
-                        List.of(new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 3, 0, 0))
+                    8, 8,
+                    List.of(),
+                    List.of(
+                        new rogueknight.data.dto.MapData.PieceData("knight", "KNIGHT", 3, 0, 0),
+                        new rogueknight.data.dto.MapData.PieceData("rook-1", "ROOK", 3, 7, 1),
+                        new rogueknight.data.dto.MapData.PieceData("bishop-1", "BISHOP", 4, 7, 2)
+                    )
                 );
 
-                IllegalArgumentException error = assertThrows(
-                        IllegalArgumentException.class,
-                        () -> new MapLoader.Validator().validate(map)
-                );
-
-                assertTrue(
-                        error.getMessage().contains("thiếu KING"),
-                        "Thông báo thực tế: " + error.getMessage()
-                );
+                assertDoesNotThrow(() -> new MapLoader.Validator().validate(map));
             }
 
             @Test

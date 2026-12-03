@@ -29,8 +29,8 @@ class NavigationManagerTest {
 
         navigation.handleClick(320f, 242f, actions);              // PLAY
         assertEquals(NavigationManager.Screen.LOBBY, navigation.currentScreen());
-        navigation.handleClick(138f, 217f, actions);              // Remove equipped Cannon Move
-        navigation.handleClick(320f, 217f, actions);              // Add Cannon Attack
+        navigation.handleClick(100f, 217f, actions);              // Remove equipped Cannon Move
+        navigation.handleClick(245f, 217f, actions);              // Add Cannon Attack
         navigation.handleClick(509f, 70f, actions);               // START
 
         assertEquals(List.of("start DIAGONAL_SKEWER CANNON_ATTACK"), actions.calls);
@@ -43,7 +43,7 @@ class NavigationManagerTest {
         NavigationManager navigation = new NavigationManager();
         RecordingActions actions = new RecordingActions();
         navigation.handleClick(320f, 242f, actions);
-        navigation.handleClick(138f, 217f, actions);              // Cannon Move: already equipped
+        navigation.handleClick(100f, 217f, actions);              // Cannon Move: already equipped
         navigation.handleClick(509f, 70f, actions);
 
         assertEquals(List.of("start DIAGONAL_SKEWER null"), actions.calls);
@@ -54,12 +54,24 @@ class NavigationManagerTest {
         NavigationManager navigation = new NavigationManager();
         RecordingActions actions = new RecordingActions();
         navigation.handleClick(320f, 242f, actions);
-        navigation.handleClick(138f, 217f, actions);              // Remove Cannon Move
-        navigation.handleClick(502f, 217f, actions);              // Remove Diagonal Skewer
+        navigation.handleClick(100f, 217f, actions);              // Remove Cannon Move
+        navigation.handleClick(390f, 217f, actions);              // Remove Diagonal Skewer
         navigation.handleClick(509f, 70f, actions);               // START
 
         assertEquals(List.of("start null null"), actions.calls);
         assertEquals(NavigationManager.Screen.BATTLE, navigation.currentScreen());
+    }
+
+    @Test
+    void vitalityCanBeSelectedAsOneOfTheTwoLoadoutItems() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 242f, actions);              // PLAY
+        navigation.handleClick(100f, 217f, actions);              // Remove Cannon Move
+        navigation.handleClick(540f, 217f, actions);              // Equip Vitality
+        navigation.handleClick(509f, 70f, actions);               // START
+
+        assertEquals(List.of("start DIAGONAL_SKEWER HP_BOOST"), actions.calls);
     }
 
     @Test
@@ -111,7 +123,7 @@ class NavigationManagerTest {
 
         assertEquals(NavigationManager.Overlay.BATTLE_OVER, navigation.activeOverlay());
         navigation.handleClick(320f, 233f, actions);               // PLAY AGAIN
-        assertEquals("restart", actions.calls.get(actions.calls.size() - 1));
+        assertEquals("start CANNON_MOVEMENT DIAGONAL_SKEWER", actions.calls.get(actions.calls.size() - 1));
         assertTrue(navigation.currentScreen() == NavigationManager.Screen.BATTLE);
         assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
     }

@@ -56,6 +56,8 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     private String setupFailure;
     private EquipmentType equippedFirst = EquipmentType.CANNON_MOVEMENT;
     private EquipmentType equippedSecond = EquipmentType.DIAGONAL_SKEWER;
+    private static final List<String> MAP_SEQUENCE = List.of("map01", "map02", "map03", "map04", "map05");
+    private int currentMapIndex;
 
     @Override
     public void create() {
@@ -121,35 +123,42 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
 
     @Override
     public void startBattle(EquipmentType first, EquipmentType second) {
+        equippedFirst = first;
+        equippedSecond = second;
+        currentMapIndex = 0;
+        startCurrentMap();
+    }
+
+    /** Recreates the current map and resets every battle-owned state from its JSON definition. */
+    private void startCurrentMap() {
+        String mapId = MAP_SEQUENCE.get(currentMapIndex);
         try {
             BattleControllerPort nextController = new BattleControllerAdapter(
-                new BattleFactory().createMap01Controller(first, second, new EnemyAI()));
+                new BattleFactory().createController(mapId, equippedFirst, equippedSecond, new EnemyAI()));
             BoardInputHandler nextInput = new BoardInputHandler(projection, nextController);
             BattlePlayback nextPlayback = new BattlePlayback(
                 BattlePresentationModel.from(nextInput.getCurrentSnapshot()),
                 navigation.playbackStepSeconds());
             nextPlayback.setOnSoundCue(audio::playCue);
-            // Replace the battle only after initialization succeeds.
             if (playback != null) playback.stop();
             audio.resetBattle();
             music.restartBattleTrack();
             controller = nextController;
             inputHandler = nextInput;
             playback = nextPlayback;
-            equippedFirst = first;
-            equippedSecond = second;
             playback.setSpeed(navigation.operationsSpeed());
             runtimeFailure = null;
             setupFailure = null;
+            fade = 1f;
         } catch (IOException | IllegalArgumentException exception) {
-            throw new IllegalStateException("Could not create Map01: "
+            throw new IllegalStateException("Could not create " + mapId + ": "
                 + exception.getMessage(), exception);
         }
     }
 
     @Override
     public void restartBattle() {
-        startBattle(equippedFirst, equippedSecond);
+        startCurrentMap();
     }
 
     @Override
@@ -276,7 +285,15 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                 playback.update(delta);
                 // Show the result only after the last effect (e.g. a capture landing) has finished.
                 if (!playback.isAnimating()) {
-                    playback.model().result().ifPresent(navigation::notifyBattleOutcome);
+                    playback.model().result().ifPresent(outcome -> {
+                        if (outcome == rogueknight.battle.BattleSnapshot.BattleResult.VICTORY
+                            && currentMapIndex + 1 < MAP_SEQUENCE.size()) {
+                            currentMapIndex++;
+                            startCurrentMap();
+                        } else {
+                            navigation.notifyBattleOutcome(outcome);
+                        }
+                    });
                 }
             } catch (RuntimeException failure) {
                 runtimeFailure = failure.getClass().getSimpleName() + ": "

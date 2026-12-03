@@ -1,0 +1,16 @@
+{
+  "width": 8,
+  "height": 8,
+  "rocks": [],
+  "pieces": [
+    { "id": "knight", "type": "KNIGHT", "column": 3, "row": 7, "spawnOrder": 0 },
+    { "id": "pawn-1", "type": "PAWN", "column": 0, "row": 1, "spawnOrder": 1 },
+    { "id": "pawn-2", "type": "PAWN", "column": 1, "row": 1, "spawnOrder": 2 },
+    { "id": "pawn-3", "type": "PAWN", "column": 2, "row": 1, "spawnOrder": 3 },
+    { "id": "pawn-4", "type": "PAWN", "column": 3, "row": 1, "spawnOrder": 4 },
+    { "id": "pawn-5", "type": "PAWN", "column": 4, "row": 1, "spawnOrder": 5 },
+    { "id": "pawn-6", "type": "PAWN", "column": 5, "row": 1, "spawnOrder": 6 },
+    { "id": "pawn-7", "type": "PAWN", "column": 6, "row": 1, "spawnOrder": 7 },
+    { "id": "king-1", "type": "KING", "column": 7, "row": 1, "spawnOrder": 8 }
+  ]
+}

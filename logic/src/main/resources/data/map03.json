@@ -1,0 +1,10 @@
+{
+  "width": 8,
+  "height": 8,
+  "rocks": [],
+  "pieces": [
+    { "id": "knight", "type": "KNIGHT", "column": 3, "row": 0, "spawnOrder": 0 },
+    { "id": "rook-1", "type": "ROOK", "column": 4, "row": 4, "spawnOrder": 1 },
+    { "id": "king-1", "type": "KING", "column": 4, "row": 7, "spawnOrder": 2 }
+  ]
+}

@@ -26,10 +26,14 @@ public record Inventory(List<EquipmentState> equipment) {
     /** Null slots are treated as empty, allowing callers to pass a 0–2 item lobby selection. */
     public static Inventory initial(EquipmentState.EquipmentType first, EquipmentState.EquipmentType second) {
         List<EquipmentState> selected = new ArrayList<>(MAX_LOADOUT_SIZE);
-        if (first != null) selected.add(new EquipmentState(first, INITIAL_CHARGES));
-        if (second != null && second != first) selected.add(new EquipmentState(second, INITIAL_CHARGES));
+        if (first != null) selected.add(new EquipmentState(first, initialCharges(first)));
+        if (second != null && second != first) selected.add(new EquipmentState(second, initialCharges(second)));
         if (second != null && second == first) throw new IllegalArgumentException("Duplicate equipment type: " + second);
         return new Inventory(selected);
+    }
+
+    private static int initialCharges(EquipmentState.EquipmentType type) {
+        return type == EquipmentState.EquipmentType.HP_BOOST ? 0 : INITIAL_CHARGES;
     }
 
     public Optional<EquipmentState> equipment(EquipmentState.EquipmentType type) {

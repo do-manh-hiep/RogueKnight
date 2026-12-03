@@ -81,6 +81,28 @@ class BattleFactoryTest {
     }
 
     @Test
+    void createsRequestedMapAndAppliesPassiveHpBoost() throws IOException {
+        BattleSnapshot boosted = new BattleFactory().createController(
+            "map01",
+            rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST,
+            null,
+            EnemyPolicy.NONE
+        ).snapshot();
+        assertEquals(7, boosted.pieceById("knight").orElseThrow().hp());
+        assertTrue(boosted.inventory().contains(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST));
+        assertEquals(0, boosted.inventory().chargesOf(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST));
+
+        BattleSnapshot kingless = new BattleFactory().createController("map04", null, null, EnemyPolicy.NONE).snapshot();
+        assertEquals(3, kingless.pieces().size());
+        assertTrue(kingless.pieceById("king-1").isEmpty());
+        assertEquals(0, kingless.rocks().size());
+
+        BattleSnapshot endgame = new BattleFactory().createController("map05", null, null, EnemyPolicy.NONE).snapshot();
+        assertEquals(7, endgame.pieces().stream()
+            .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.PAWN).count());
+    }
+
+    @Test
     void rejectsDuplicateEquipment() {
         assertThrows(IllegalArgumentException.class,
             () -> new BattleFactory().createMap01Controller(
