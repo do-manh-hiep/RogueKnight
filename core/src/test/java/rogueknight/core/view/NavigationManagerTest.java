@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import rogueknight.battle.BattleSnapshot.BattleResult;
 import rogueknight.battle.EquipmentState.EquipmentType;
+import rogueknight.data.dto.BalanceData.Difficulty;
 
 /** Click routing of the redesigned navigation layout (no rendering; centres of the button rectangles). */
 class NavigationManagerTest {
@@ -16,7 +17,7 @@ class NavigationManagerTest {
     private static final class RecordingActions implements NavigationManager.Actions {
         final List<String> calls = new ArrayList<>();
 
-        @Override public void startBattle(EquipmentType first, EquipmentType second) { calls.add("start " + first + " " + second); }
+        @Override public void startBattle(EquipmentType first, EquipmentType second, Difficulty difficulty) { calls.add("start " + first + " " + second + " " + difficulty); }
         @Override public void restartBattle() { calls.add("restart"); }
         @Override public void applyOperationsSpeed(BattlePlayback.Speed speed) { calls.add("speed " + speed); }
         @Override public void exitGame() { calls.add("exit"); }
@@ -33,9 +34,23 @@ class NavigationManagerTest {
         navigation.handleClick(245f, 217f, actions);              // Add Cannon Attack
         navigation.handleClick(509f, 70f, actions);               // START
 
-        assertEquals(List.of("start DIAGONAL_SKEWER CANNON_ATTACK"), actions.calls);
+        assertEquals(List.of("start DIAGONAL_SKEWER CANNON_ATTACK NORMAL"), actions.calls);
         assertEquals(NavigationManager.Screen.BATTLE, navigation.currentScreen());
         assertFalse(navigation.isBlockingBattleInput());
+    }
+
+    @Test
+    void selectedDifficultyIsForwardedAndRetainedForPlayAgain() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 242f, actions);
+        navigation.handleClick(428f, 309f, actions); // HARD
+        assertEquals(Difficulty.HARD, navigation.difficulty());
+        navigation.handleClick(509f, 70f, actions); // START
+        assertEquals(List.of("start CANNON_MOVEMENT DIAGONAL_SKEWER HARD"), actions.calls);
+        navigation.notifyBattleOutcome(BattleResult.DEFEAT);
+        navigation.handleClick(320f, 233f, actions); // PLAY AGAIN
+        assertEquals("start CANNON_MOVEMENT DIAGONAL_SKEWER HARD", actions.calls.get(1));
     }
 
     @Test
@@ -46,7 +61,7 @@ class NavigationManagerTest {
         navigation.handleClick(100f, 217f, actions);              // Cannon Move: already equipped
         navigation.handleClick(509f, 70f, actions);
 
-        assertEquals(List.of("start DIAGONAL_SKEWER null"), actions.calls);
+        assertEquals(List.of("start DIAGONAL_SKEWER null NORMAL"), actions.calls);
     }
 
     @Test
@@ -58,7 +73,7 @@ class NavigationManagerTest {
         navigation.handleClick(390f, 217f, actions);              // Remove Diagonal Skewer
         navigation.handleClick(509f, 70f, actions);               // START
 
-        assertEquals(List.of("start null null"), actions.calls);
+        assertEquals(List.of("start null null NORMAL"), actions.calls);
         assertEquals(NavigationManager.Screen.BATTLE, navigation.currentScreen());
     }
 
@@ -71,7 +86,7 @@ class NavigationManagerTest {
         navigation.handleClick(540f, 217f, actions);              // Equip Vitality
         navigation.handleClick(509f, 70f, actions);               // START
 
-        assertEquals(List.of("start DIAGONAL_SKEWER HP_BOOST"), actions.calls);
+        assertEquals(List.of("start DIAGONAL_SKEWER HP_BOOST NORMAL"), actions.calls);
     }
 
     @Test
@@ -123,7 +138,7 @@ class NavigationManagerTest {
 
         assertEquals(NavigationManager.Overlay.BATTLE_OVER, navigation.activeOverlay());
         navigation.handleClick(320f, 233f, actions);               // PLAY AGAIN
-        assertEquals("start CANNON_MOVEMENT DIAGONAL_SKEWER", actions.calls.get(actions.calls.size() - 1));
+        assertEquals("start CANNON_MOVEMENT DIAGONAL_SKEWER NORMAL", actions.calls.get(actions.calls.size() - 1));
         assertTrue(navigation.currentScreen() == NavigationManager.Screen.BATTLE);
         assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
     }
