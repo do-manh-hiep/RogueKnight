@@ -24,7 +24,7 @@ import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 /**
  * Battle screen: board, pieces, playback effects and a minimal HUD.
  * Top bar: hearts, turn, menu button. Left: action cards. Right: enemy turn order (portrait + countdown).
- * Details appear only on hover (floating card); messages appear as short toasts.
+ * Enemy details appear in the lower-right HUD on hover; messages appear as short toasts.
  */
 public final class BoardRenderer {
     public static final Rectangle TOP_BAR = new Rectangle(4f, 444f, 632f, 34f);
@@ -458,12 +458,6 @@ public final class BoardRenderer {
     private Rectangle queueRow(int index) {
         float top = RIGHT_PANEL.y + RIGHT_PANEL.height - 30f;
         return new Rectangle(RIGHT_PANEL.x + 8f, top - (index + 1) * QUEUE_ROW, RIGHT_PANEL.width - 16f, QUEUE_ROW - 4f);
-    }
-
-    private static int queueIndex(List<PresentationPiece> order, String id) {
-        if (id == null) return -1;
-        for (int i = 0; i < order.size(); i++) if (order.get(i).id().equals(id)) return i;
-        return -1;
     }
 
     private String queueEntryAt(List<PresentationPiece> order, float x, float y) {
