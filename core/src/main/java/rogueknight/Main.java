@@ -12,6 +12,7 @@ import rogueknight.action.BattleEvent;
 import rogueknight.core.audio.GameAudio;
 import rogueknight.ai.EnemyAI;
 import rogueknight.battle.EquipmentState.EquipmentType;
+import rogueknight.data.dto.BalanceData.Difficulty;
 import rogueknight.core.input.BattleControllerAdapter;
 import rogueknight.core.input.BattleControllerPort;
 import rogueknight.core.input.BoardInputHandler;
@@ -56,6 +57,7 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     private String setupFailure;
     private EquipmentType equippedFirst = EquipmentType.CANNON_MOVEMENT;
     private EquipmentType equippedSecond = EquipmentType.DIAGONAL_SKEWER;
+    private Difficulty selectedDifficulty = Difficulty.NORMAL;
     private static final List<String> MAP_SEQUENCE = List.of("map01", "map02", "map03", "map04", "map05");
     private int currentMapIndex;
 
@@ -122,9 +124,10 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     }
 
     @Override
-    public void startBattle(EquipmentType first, EquipmentType second) {
+    public void startBattle(EquipmentType first, EquipmentType second, Difficulty difficulty) {
         equippedFirst = first;
         equippedSecond = second;
+        selectedDifficulty = difficulty;
         currentMapIndex = 0;
         startCurrentMap();
     }
@@ -134,7 +137,7 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
         String mapId = MAP_SEQUENCE.get(currentMapIndex);
         try {
             BattleControllerPort nextController = new BattleControllerAdapter(
-                new BattleFactory().createController(mapId, equippedFirst, equippedSecond, new EnemyAI()));
+                new BattleFactory().createController(mapId, equippedFirst, equippedSecond, selectedDifficulty, new EnemyAI()));
             BoardInputHandler nextInput = new BoardInputHandler(projection, nextController);
             BattlePlayback nextPlayback = new BattlePlayback(
                 BattlePresentationModel.from(nextInput.getCurrentSnapshot()),
