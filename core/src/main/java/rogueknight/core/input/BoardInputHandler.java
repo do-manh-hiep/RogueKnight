@@ -42,6 +42,11 @@ public final class BoardInputHandler {
             return true;
         }
 
+        if (mode == null) {
+            info("Inspect: select an action to act");
+            return true;
+        }
+
         UiActionResult result = controller.submitAction("knight", mode, target);
         if (result.accepted()) {
             currentSnapshot = result.after();
