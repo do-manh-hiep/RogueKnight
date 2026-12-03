@@ -406,8 +406,12 @@ public final class BoardRenderer {
             float y = oy + attack.row() * tile;
             batch.setColor(UiSkin.GOLD.r, UiSkin.GOLD.g, UiSkin.GOLD.b, 0.30f);
             batch.draw(skin.white(), x + 2f, y + 2f, tile - 4f, tile - 4f);
+            // Gold frame is drawn from a white texture so the attack marker cannot inherit the old red art tint.
             batch.setColor(UiSkin.GOLD.r, UiSkin.GOLD.g, UiSkin.GOLD.b, pulse);
-            batch.draw(skin.markerAttack, x + 2f, y + 2f, 48f, 48f);
+            batch.draw(skin.white(), x + 2f, y + 2f, tile - 4f, 3f);
+            batch.draw(skin.white(), x + 2f, y + tile - 5f, tile - 4f, 3f);
+            batch.draw(skin.white(), x + 2f, y + 5f, 3f, tile - 10f);
+            batch.draw(skin.white(), x + tile - 5f, y + 5f, 3f, tile - 10f);
         }
         batch.setColor(Color.WHITE);
     }
