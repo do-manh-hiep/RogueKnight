@@ -508,14 +508,22 @@ public final class BoardRenderer {
         skin.pixelSmall.setColor(UiSkin.GOLD);
         skin.drawFit(batch, skin.pixelSmall, piece.type().name(), x + 5f, y + height - 10f, width - 10f, Align.left);
         skin.body.setColor(UiSkin.CREAM);
-        skin.drawFit(batch, skin.body, "HP: " + piece.hp(), x + 5f, y + height - 28f, width - 10f, Align.left);
-        List<String> lines = pieceTooltip.compactLines(piece, snapshot.globalTurn());
-        float lineY = y + height - 47f;
-        for (String line : lines) {
-            skin.body.setColor(line.startsWith("Acts next") ? UiSkin.GOLD : UiSkin.CREAM);
-            skin.drawFit(batch, skin.body, line, x + 5f, lineY, width - 10f, Align.left);
-            lineY -= 16f;
+        skin.drawFit(batch, skin.body,
+            "ATK: " + pieceTooltip.attackDamage(piece.type()), x + 5f, y + height - 31f, width - 10f, Align.left);
+        skin.drawFit(batch, skin.body,
+            "HP: " + piece.hp() + "/" + pieceTooltip.maxHp(piece.type()),
+            x + 5f, y + height - 51f, width - 10f, Align.left);
+        if (piece.type() == PieceType.KNIGHT) {
+            skin.drawFit(batch, skin.body, "CYCLE: --", x + 5f, y + height - 71f, width - 10f, Align.left);
+        } else {
+            int cycle = piece.cycle();
+            int remaining = piece.turnsUntilActivation(snapshot.globalTurn());
+            int progress = Math.max(0, Math.min(cycle, cycle - remaining));
+            skin.drawFit(batch, skin.body, "CYCLE: " + progress + "/" + cycle,
+                x + 5f, y + height - 71f, width - 10f, Align.left);
         }
+        skin.pixelSmall.setColor(UiSkin.GOLD);
+        skin.drawFit(batch, skin.pixelSmall, "VIEW MORE IN ?", x + 5f, y + 13f, width - 10f, Align.left);
     }
 
     private void trackFeedback(String message) {
