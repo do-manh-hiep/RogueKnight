@@ -25,6 +25,52 @@ public final class PieceTooltip {
         }
     }
 
+    public int maxHp(PieceType type) {
+        return statsByType.get(type.name()).hp();
+    }
+
+    public int attackDamage(PieceType type) {
+        PieceStatsData stats = statsByType.get(type.name());
+        return type == PieceType.KNIGHT ? stats.swordDamage() : stats.damage();
+    }
+
+    public int maxCycle(PieceType type) {
+        return statsByType.get(type.name()).cycle();
+    }
+
+    /** Full rule notes for the in-battle guide. */
+    public java.util.List<String> guideLines(PieceType type) {
+        PieceStatsData stats = statsByType.get(type.name());
+        return switch (type) {
+            case KNIGHT -> java.util.List.of(
+                "Move: 1 adjacent square or an L-jump.",
+                "Sword: adjacent target, " + stats.swordDamage() + " damage.",
+                "Capture: L-jump; target must have " + stats.captureDamage() + " HP or less."
+            );
+            case PAWN -> java.util.List.of(
+                "Move: advances toward row 1, following its pathfinder.",
+                "Attack: strikes up to 3 squares ahead in its facing direction.",
+                "Promotion: becomes a Queen on reaching row 1."
+            );
+            case ROOK -> java.util.List.of(
+                "Move: slides along ranks and files.",
+                "Attack: threatens adjacent horizontal or vertical squares."
+            );
+            case BISHOP -> java.util.List.of(
+                "Move: slides along diagonals.",
+                "Attack: threatens adjacent diagonal squares."
+            );
+            case QUEEN -> java.util.List.of(
+                "Move: slides in any of the 8 directions.",
+                "Attack: threatens adjacent squares in all 8 directions."
+            );
+            case KING -> java.util.List.of(
+                "Move: steps 1 square in any of the 8 directions.",
+                "Attack: threatens adjacent squares in all 8 directions."
+            );
+        };
+    }
+
     public String text(PresentationPiece piece, int globalTurn) {
         PieceStatsData stats = statsByType.get(piece.type().name());
 
