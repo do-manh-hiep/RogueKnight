@@ -40,7 +40,7 @@ class MapLoaderTest {
     @Test
     void loadsMap04GardenLayoutFromResources() throws IOException {
         MapData map = new MapLoader().loadMap("map04");
-        assertEquals(0, map.rocks().size());
+        assertEquals(4, map.rocks().size());
         assertEquals(10, map.pieces().size());
         assertTrue(map.pieces().stream().anyMatch(piece -> "KING".equals(piece.type())));
         assertEquals(4, map.pieces().stream().filter(piece -> "ROOK".equals(piece.type())).count());
