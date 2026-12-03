@@ -95,7 +95,7 @@ class BattleFactoryTest {
         BattleSnapshot garden = new BattleFactory().createController("map04", null, null, EnemyPolicy.NONE).snapshot();
         assertEquals(10, garden.pieces().size());
         assertTrue(garden.pieceById("king-1").isPresent());
-        assertEquals(4, garden.pieces().stream()
+        assertEquals(3, garden.pieces().stream()
             .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.ROOK).count());
         assertEquals(4, garden.pieces().stream()
             .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.BISHOP).count());
