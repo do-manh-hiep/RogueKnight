@@ -51,9 +51,10 @@ public final class NavigationManager {
     private Overlay activeOverlay = Overlay.NONE;
     private Overlay overlayBeforeSettings = Overlay.NONE;
 
-    // Lobby loadout state (always 2 distinct items)
-    private EquipmentType slotOne = EquipmentType.CANNON_MOVEMENT;
-    private EquipmentType slotTwo = EquipmentType.DIAGONAL_SKEWER;
+    // Lobby loadout state (0–2 distinct items, preserving selection order).
+    private final List<EquipmentType> loadout = new ArrayList<>(
+        List.of(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER)
+    );
 
     // Settings state
     private BattlePlayback.Speed operationsSpeed = BattlePlayback.Speed.NORMAL;
@@ -198,7 +199,7 @@ public final class NavigationManager {
                 currentScreen = Screen.MAIN_MENU;
             }
             case "LOBBY_START" -> {
-                actions.startBattle(slotOne, slotTwo);
+                actions.startBattle(equipmentAt(0), equipmentAt(1));
                 terminalResult = null;
                 activeOverlay = Overlay.NONE;
                 currentScreen = Screen.BATTLE;
@@ -227,11 +228,12 @@ public final class NavigationManager {
     }
 
     private void toggleEquipment(EquipmentType clicked) {
-        if (clicked == slotOne || clicked == slotTwo) {
-            return; // Keep 2 distinct items equipped at all times
-        }
-        slotOne = slotTwo;
-        slotTwo = clicked;
+        if (loadout.remove(clicked)) return;
+        if (loadout.size() < InventoryCapacity.MAX_ITEMS) loadout.add(clicked);
+    }
+
+    private EquipmentType equipmentAt(int index) {
+        return index < loadout.size() ? loadout.get(index) : null;
     }
 
     // ------------------------------------------------------------------------------------------ rendering
@@ -321,19 +323,20 @@ public final class NavigationManager {
         skin.pixelLarge.setColor(UiSkin.GOLD);
         skin.drawCentered(batch, skin.pixelLarge, "LOADOUT", SCREEN_W / 2f, 432f);
         skin.body.setColor(UiSkin.MUTED);
-        skin.drawCentered(batch, skin.body, "Pick 2 items for Map 01. Each item has 1 charge.", SCREEN_W / 2f, 394f);
+        skin.drawCentered(batch, skin.body, "Pick up to 2 items for Map 01. Each item has 1 charge.", SCREEN_W / 2f, 394f);
 
-        // Equipped slots.
+        // Equipped slots; empty slots make the 0–2 item capacity explicit.
         float slotY = 340f;
-        for (int i = 0; i < 2; i++) {
-            EquipmentType type = i == 0 ? slotOne : slotTwo;
+        for (int i = 0; i < InventoryCapacity.MAX_ITEMS; i++) {
+            EquipmentType type = equipmentAt(i);
             float x = 176f + i * 152f;
-            skin.buttonSelected.draw(batch, x, slotY, 136f, 34f);
-            skin.drawIcon(batch, skin.icon(type), x + 18f, slotY + 17f, 1f);
-            skin.pixelSmall.setColor(UiSkin.GOLD);
+            (type == null ? skin.button : skin.buttonSelected).draw(batch, x, slotY, 136f, 34f);
+            if (type != null) skin.drawIcon(batch, skin.icon(type), x + 18f, slotY + 17f, 1f);
+            skin.pixelSmall.setColor(type == null ? UiSkin.MUTED : UiSkin.GOLD);
             skin.pixelSmall.draw(batch, "SLOT " + (i + 1), x + 36f, slotY + 30f);
-            skin.body.setColor(UiSkin.CREAM);
-            skin.drawFit(batch, skin.body, shortLabel(type), x + 36f, slotY + 15f, 94f, com.badlogic.gdx.utils.Align.left);
+            skin.body.setColor(type == null ? UiSkin.MUTED : UiSkin.CREAM);
+            skin.drawFit(batch, skin.body, type == null ? "EMPTY" : shortLabel(type),
+                x + 36f, slotY + 15f, 94f, com.badlogic.gdx.utils.Align.left);
         }
 
         for (NavButton btn : buttons) {
@@ -349,7 +352,7 @@ public final class NavigationManager {
             skin.body.setColor(UiSkin.MUTED);
             skin.drawWrapped(batch, skin.body, btn.subtitle, card.x + 12f, card.y + card.height - 92f, card.width - 24f);
             skin.pixelSmall.setColor(btn.selected ? UiSkin.GOLD : UiSkin.LAVENDER);
-            skin.drawCentered(batch, skin.pixelSmall, btn.selected ? "EQUIPPED" : "EQUIP",
+            skin.drawCentered(batch, skin.pixelSmall, btn.selected ? "CLICK TO REMOVE" : "EQUIP",
                 card.x + card.width / 2f, card.y + 18f);
         }
     }
@@ -476,7 +479,11 @@ public final class NavigationManager {
     }
 
     private boolean isEquipped(EquipmentType type) {
-        return slotOne == type || slotTwo == type;
+        return loadout.contains(type);
+    }
+
+    private static final class InventoryCapacity {
+        private static final int MAX_ITEMS = 2;
     }
 
     private static String shortLabel(EquipmentType type) {
