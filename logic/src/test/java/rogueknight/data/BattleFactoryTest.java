@@ -92,10 +92,14 @@ class BattleFactoryTest {
         assertTrue(boosted.inventory().contains(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST));
         assertEquals(0, boosted.inventory().chargesOf(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST));
 
-        BattleSnapshot kingless = new BattleFactory().createController("map04", null, null, EnemyPolicy.NONE).snapshot();
-        assertEquals(3, kingless.pieces().size());
-        assertTrue(kingless.pieceById("king-1").isEmpty());
-        assertEquals(0, kingless.rocks().size());
+        BattleSnapshot garden = new BattleFactory().createController("map04", null, null, EnemyPolicy.NONE).snapshot();
+        assertEquals(10, garden.pieces().size());
+        assertTrue(garden.pieceById("king-1").isPresent());
+        assertEquals(4, garden.pieces().stream()
+            .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.ROOK).count());
+        assertEquals(4, garden.pieces().stream()
+            .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.BISHOP).count());
+        assertEquals(0, garden.rocks().size());
 
         BattleSnapshot endgame = new BattleFactory().createController("map05", null, null, EnemyPolicy.NONE).snapshot();
         assertEquals(7, endgame.pieces().stream()
