@@ -300,7 +300,7 @@ public final class BoardRenderer {
         Position cardSquare = queueHover != null
             ? Optional.ofNullable(snapshot.piecesById().get(queueHover)).map(PresentationPiece::position).orElse(null)
             : hoveredSquare;
-        if (cardSquare != null) renderHoverCard(snapshot, cardSquare, queueIndex(order, queueHover));
+        if (cardSquare != null) renderHoverCard(snapshot, cardSquare);
         renderToast();
         batch.end();
     }
@@ -496,17 +496,18 @@ public final class BoardRenderer {
     }
 
     /** Compact enemy guidance lives in the unused lower-right HUD area, not over the board. */
-    private void renderHoverCard(BattleViewSnapshot snapshot, Position square, int queueIndex) {
+    private void renderHoverCard(BattleViewSnapshot snapshot, Position square) {
         Optional<PresentationPiece> hovered = snapshot.piecesById().values().stream()
             .filter(piece -> piece.position().equals(square)).findFirst();
         if (hovered.isEmpty()) return;
         PresentationPiece piece = hovered.get();
+        if (piece.type() == PieceType.KNIGHT) return;
         float width = RIGHT_PANEL.width - 16f;
         float height = 132f;
         float x = RIGHT_PANEL.x + 8f;
         float y = RIGHT_PANEL.y + 8f;
         skin.panel.draw(batch, x, y, width, height);
-        skin.pixelSmall.setColor(piece.type() == PieceType.KNIGHT ? UiSkin.GOLD : UiSkin.GOLD);
+        skin.pixelSmall.setColor(UiSkin.GOLD);
         skin.drawFit(batch, skin.pixelSmall, piece.type().name(), x + 5f, y + height - 10f, width - 10f, Align.left);
         skin.body.setColor(UiSkin.CREAM);
         skin.drawFit(batch, skin.body, "HP: " + piece.hp(), x + 5f, y + height - 28f, width - 10f, Align.left);
