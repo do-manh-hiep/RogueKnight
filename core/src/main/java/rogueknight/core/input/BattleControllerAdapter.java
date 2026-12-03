@@ -34,12 +34,15 @@ public final class BattleControllerAdapter implements BattleControllerPort {
 
     // Knight bị loại khỏi board khi thua; UI giữ lại vị trí cuối.
     private Position lastKnownKnightPosition;
+    private final int knightMaxHp;
 
     public BattleControllerAdapter(BattleController controller) {
         this.controller = Objects.requireNonNull(
             controller,
             "controller must not be null"
         );
+        this.knightMaxHp = controller.snapshot().pieceById("knight")
+            .map(BattleSnapshot.PieceView::hp).orElse(5);
     }
 
     @Override
@@ -297,7 +300,8 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             snapshot.globalTurn(),
             knightPosition,
             rocks,
-            piecesById
+            piecesById,
+            knightMaxHp
         );
     }
 }

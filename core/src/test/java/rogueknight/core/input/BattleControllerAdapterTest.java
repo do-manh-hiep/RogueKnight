@@ -82,6 +82,20 @@ class BattleControllerAdapterTest {
     }
 
     @Test
+    void vitalityAddsTwoHealthPipsToTheBattlePresentation() throws IOException {
+        BattleControllerAdapter adapter = new BattleControllerAdapter(
+            new BattleFactory().createMap01Controller(
+                rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST,
+                null,
+                rogueknight.action.EnemyPolicy.NONE
+            )
+        );
+
+        assertEquals(7, adapter.snapshot().knightMaxHp());
+        assertEquals(7, rogueknight.core.view.BattlePresentationModel.from(adapter.snapshot()).knightMaxHp());
+    }
+
+    @Test
     void cannonMovementTargetsOnMap01_matchOpening() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
 

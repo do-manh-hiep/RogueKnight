@@ -107,7 +107,7 @@ public final class NavigationManager {
 
     public void restartCurrentBattle(Actions actions) {
         if (currentScreen == Screen.BATTLE && activeOverlay == Overlay.BATTLE_OVER) {
-            executeButton("BATTLE_RESTART", actions);
+            executeButton("RUN_RESTART", actions);
         }
     }
 
