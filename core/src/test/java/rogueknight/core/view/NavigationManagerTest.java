@@ -65,6 +65,27 @@ class NavigationManagerTest {
     }
 
     @Test
+    void settingsToggleMusicAndSoundEffectsIndependently() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 194f, actions);              // SETTINGS
+        assertTrue(navigation.musicEnabled());
+        assertTrue(navigation.soundEffectsEnabled());
+
+        navigation.handleClick(241f, 174f, actions);              // MUSIC
+        assertFalse(navigation.musicEnabled());
+        assertTrue(navigation.soundEffectsEnabled());
+        navigation.handleClick(399f, 174f, actions);              // SFX
+        assertFalse(navigation.soundEffectsEnabled());
+        navigation.handleClick(241f, 174f, actions);
+        assertTrue(navigation.musicEnabled(), "toggles back on");
+
+        navigation.handleClick(320f, 128f, actions);              // DONE
+        assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
+        assertTrue(actions.calls.isEmpty(), "audio toggles never touch the battle");
+    }
+
+    @Test
     void battleOverOffersRestartAndPauseIsBlockedThere() {
         NavigationManager navigation = new NavigationManager();
         RecordingActions actions = new RecordingActions();

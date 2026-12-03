@@ -274,6 +274,8 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                 Gdx.app.error("RogueKnight", "Battle stopped after runtime failure", failure);
             }
         }
+        audio.setEnabled(navigation.soundEffectsEnabled());
+        music.setEnabled(navigation.musicEnabled());
         music.update(
             navigation.currentScreen() == NavigationManager.Screen.BATTLE,
             navigation.isBlockingBattleInput(),

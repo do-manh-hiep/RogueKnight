@@ -56,6 +56,10 @@ public final class NavigationManager {
     // End-game state
     private BattleResult terminalResult;
 
+    // Audio settings (applied by Main every frame)
+    private boolean musicEnabled = true;
+    private boolean soundEffectsEnabled = true;
+
     private final List<NavButton> buttons = new ArrayList<>();
 
     private record NavButton(String id, String title, String subtitle, String icon, Rectangle bounds, boolean selected) { }
@@ -74,6 +78,14 @@ public final class NavigationManager {
 
     public boolean showBoardCoords() {
         return showBoardCoords;
+    }
+
+    public boolean musicEnabled() {
+        return musicEnabled;
+    }
+
+    public boolean soundEffectsEnabled() {
+        return soundEffectsEnabled;
     }
 
     public void restartCurrentBattle(Actions actions) {
@@ -141,6 +153,8 @@ public final class NavigationManager {
             }
             case "MENU_SETTINGS", "HUD_SETTINGS" -> openSettings();
             case "MENU_EXIT" -> actions.exitGame();
+            case "MUSIC_TOGGLE" -> musicEnabled = !musicEnabled;
+            case "SFX_TOGGLE" -> soundEffectsEnabled = !soundEffectsEnabled;
             case "OVERLAY_CLOSE" -> activeOverlay = overlayBeforeSettings;
             case "PAUSE_RESUME" -> activeOverlay = Overlay.NONE;
             case "SPEED_CYCLE" -> {
@@ -360,8 +374,13 @@ public final class NavigationManager {
                 new Rectangle(180f, 254f, 280f, 40f), false));
             buttons.add(new NavButton("COORDS_TOGGLE", "COORDINATES: " + (showBoardCoords ? "ON" : "OFF"),
                 "Show a-h / 1-8 on the board", "grid", new Rectangle(180f, 204f, 280f, 40f), showBoardCoords));
+            buttons.add(new NavButton("MUSIC_TOGGLE", "MUSIC: " + (musicEnabled ? "ON" : "OFF"),
+                "Background music", "play", new Rectangle(166f, 154f, 150f, 40f), musicEnabled));
+            buttons.add(new NavButton("SFX_TOGGLE", "SFX: " + (soundEffectsEnabled ? "ON" : "OFF"),
+                "Sound effects for actions and buttons", "sword", new Rectangle(324f, 154f, 150f, 40f),
+                soundEffectsEnabled));
             buttons.add(new NavButton("OVERLAY_CLOSE", "DONE", "Back", "back",
-                new Rectangle(240f, 120f, 160f, 40f), false));
+                new Rectangle(240f, 110f, 160f, 36f), false));
             return;
         }
 
@@ -390,7 +409,7 @@ public final class NavigationManager {
         if (currentScreen == Screen.MAIN_MENU) {
             buttons.add(new NavButton("MENU_PLAY", "PLAY", "Choose your loadout", "sword",
                 new Rectangle(230f, 222f, 180f, 40f), true));
-            buttons.add(new NavButton("MENU_SETTINGS", "SETTINGS", "Speed and board display", "gear",
+            buttons.add(new NavButton("MENU_SETTINGS", "SETTINGS", "Speed, board display and sound", "gear",
                 new Rectangle(230f, 174f, 180f, 40f), false));
             buttons.add(new NavButton("MENU_EXIT", "EXIT", "Quit the game", "exit",
                 new Rectangle(230f, 126f, 180f, 40f), false));

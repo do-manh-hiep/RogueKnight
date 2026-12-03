@@ -10,6 +10,12 @@ public final class BackgroundMusic implements Disposable {
 
     private Music current;
     private float currentVolume = -1f;
+    private boolean enabled = true;
+
+    /** Settings toggle: when off no track plays; turning it back on resumes the right track. */
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
 
     public BackgroundMusic() {
         menu = load("music/menu_theme.ogg");
@@ -38,7 +44,8 @@ public final class BackgroundMusic implements Disposable {
         boolean paused,
         boolean finished
     ) {
-        Music wanted = battleScreen
+        Music wanted = !enabled ? null
+            : battleScreen
             ? (finished ? null : battle)
             : menu;
 
