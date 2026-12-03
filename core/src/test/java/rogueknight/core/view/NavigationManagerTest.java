@@ -156,7 +156,7 @@ class NavigationManagerTest {
         assertTrue(navigation.handleClick(x, y, actions));
         assertTrue(navigation.handleClick(x, y, actions));
         assertTrue(navigation.handleClick(x, y, actions));
-        assertEquals(List.of("start CANNON_MOVEMENT DIAGONAL_SKEWER", "speed FAST", "speed INSTANT", "speed NORMAL"),
+        assertEquals(List.of("start CANNON_MOVEMENT DIAGONAL_SKEWER NORMAL", "speed FAST", "speed INSTANT", "speed NORMAL"),
             actions.calls);
         assertFalse(navigation.handleClick(320f, 240f, actions), "a board click is not a navigation click");
     }
