@@ -182,6 +182,13 @@ class BoardInputHandlerTest {
         assertEquals(null, handler.getMode());
         assertTrue(handler.getHighlightTargets().isEmpty());
 
+        assertTrue(handler.handleWorldClick(
+            projection.getCellCenterX(2),
+            projection.getCellCenterY(5)
+        ));
+        assertEquals(null, handler.getMode(), "Inspect cannot submit an action");
+
+        handler.selectMode(ActionMode.MOVE);
         handler.handleWorldClick(
             projection.getCellCenterX(2),
             projection.getCellCenterY(5)
