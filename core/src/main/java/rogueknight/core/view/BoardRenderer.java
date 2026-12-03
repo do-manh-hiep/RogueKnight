@@ -24,7 +24,7 @@ import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 /**
  * Battle screen: board, pieces, playback effects and a minimal HUD.
  * Top bar: hearts, turn, menu button. Left: action cards. Right: enemy turn order (portrait + countdown).
- * Details appear only on hover (floating card); messages appear as short toasts.
+ * Enemy details appear in the lower-right HUD on hover; messages appear as short toasts.
  */
 public final class BoardRenderer {
     public static final Rectangle TOP_BAR = new Rectangle(4f, 444f, 632f, 34f);
@@ -97,7 +97,8 @@ public final class BoardRenderer {
         List<PresentationPiece> order = turnOrder(snapshot, presentation);
         String queueHover = busy || finished ? null : queueEntryAt(order, hoverX, hoverY);
         trackFeedback(inputHandler.isFeedbackError() ? inputHandler.getFeedbackMessage() : "");
-        String previewId = queueHover != null ? queueHover : enemyIdAt(snapshot, hoveredSquare);
+        String previewId = queueHover != null ? queueHover
+            : inputHandler.getMode() == null ? enemyIdAt(snapshot, hoveredSquare) : null;
         EnemyPreview preview = previewId == null ? EnemyPreview.NONE : inputHandler.enemyPreview(previewId);
 
         float tile = projection.getTileSize();
@@ -299,8 +300,8 @@ public final class BoardRenderer {
         renderTurnOrder(snapshot, order, queueHover);
         Position cardSquare = queueHover != null
             ? Optional.ofNullable(snapshot.piecesById().get(queueHover)).map(PresentationPiece::position).orElse(null)
-            : hoveredSquare;
-        if (cardSquare != null) renderHoverCard(snapshot, cardSquare, !preview.isEmpty(), queueIndex(order, queueHover), ox, oy, tile);
+            : inputHandler.getMode() == null ? hoveredSquare : null;
+        if (cardSquare != null) renderHoverCard(snapshot, cardSquare);
         renderToast();
         batch.end();
     }
@@ -390,7 +391,7 @@ public final class BoardRenderer {
         };
     }
 
-    /** Squares the previewed Enemy may move to (lavender) and the squares it attacks (red). */
+    /** Squares the previewed Enemy may move to (lavender) and the squares it attacks (gold). */
     private void renderEnemyPreview(EnemyPreview preview, float ox, float oy, float tile) {
         float pulse = 0.75f + 0.25f * (float) Math.sin(time * 4f);
         for (Position move : preview.moves()) {
@@ -404,10 +405,14 @@ public final class BoardRenderer {
         for (Position attack : preview.attacks()) {
             float x = ox + attack.column() * tile;
             float y = oy + attack.row() * tile;
-            batch.setColor(UiSkin.RED.r, UiSkin.RED.g, UiSkin.RED.b, 0.26f);
+            batch.setColor(UiSkin.GOLD.r, UiSkin.GOLD.g, UiSkin.GOLD.b, 0.30f);
             batch.draw(skin.white(), x + 2f, y + 2f, tile - 4f, tile - 4f);
-            batch.setColor(1f, 1f, 1f, pulse);
-            batch.draw(skin.markerAttack, x + 2f, y + 2f, 48f, 48f);
+            // Gold frame is drawn from a white texture so the attack marker cannot inherit the old red art tint.
+            batch.setColor(UiSkin.GOLD.r, UiSkin.GOLD.g, UiSkin.GOLD.b, pulse);
+            batch.draw(skin.white(), x + 2f, y + 2f, tile - 4f, 3f);
+            batch.draw(skin.white(), x + 2f, y + tile - 5f, tile - 4f, 3f);
+            batch.draw(skin.white(), x + 2f, y + 5f, 3f, tile - 10f);
+            batch.draw(skin.white(), x + tile - 5f, y + 5f, 3f, tile - 10f);
         }
         batch.setColor(Color.WHITE);
     }
@@ -460,12 +465,6 @@ public final class BoardRenderer {
         return new Rectangle(RIGHT_PANEL.x + 8f, top - (index + 1) * QUEUE_ROW, RIGHT_PANEL.width - 16f, QUEUE_ROW - 4f);
     }
 
-    private static int queueIndex(List<PresentationPiece> order, String id) {
-        if (id == null) return -1;
-        for (int i = 0; i < order.size(); i++) if (order.get(i).id().equals(id)) return i;
-        return -1;
-    }
-
     private String queueEntryAt(List<PresentationPiece> order, float x, float y) {
         for (int i = 0; i < order.size(); i++) {
             if (queueRow(i).contains(x, y)) return order.get(i).id();
@@ -495,50 +494,33 @@ public final class BoardRenderer {
         }
     }
 
-    private void renderHoverCard(BattleViewSnapshot snapshot, Position square, boolean legend, int queueIndex,
-                                 float ox, float oy, float tile) {
+    /** Compact enemy guidance lives in the unused lower-right HUD area, not over the board. */
+    private void renderHoverCard(BattleViewSnapshot snapshot, Position square) {
         Optional<PresentationPiece> hovered = snapshot.piecesById().values().stream()
-            .filter(p -> p.position().equals(square)).findFirst();
+            .filter(piece -> piece.position().equals(square)).findFirst();
         if (hovered.isEmpty()) return;
         PresentationPiece piece = hovered.get();
-        List<String> lines = pieceTooltip.compactLines(piece, snapshot.globalTurn());
-        float width = 204f;
-        float height = 42f + lines.size() * 17f + (legend ? 20f : 0f);
-        float x = ox + (square.column() + 1) * tile + 4f;
-        if (x + width > 636f) x = ox + square.column() * tile - width - 4f;
-        if (x < 4f) x = 4f;
-        float y = Math.max(8f, Math.min(440f - height, oy + square.row() * tile + tile - height / 2f));
-        if (queueIndex >= 0) {
-            // Hovered in the turn-order list: sit beside the list, keep the board preview uncovered.
-            Rectangle row = queueRow(queueIndex);
-            x = RIGHT_PANEL.x - width - 4f;
-            y = Math.max(8f, Math.min(440f - height, row.y + row.height - height));
-        }
+        if (piece.type() == PieceType.KNIGHT) return;
+        float width = RIGHT_PANEL.width - 16f;
+        float height = 132f;
+        float x = RIGHT_PANEL.x + 8f;
+        float y = RIGHT_PANEL.y + 8f;
         skin.panel.draw(batch, x, y, width, height);
-        boolean knight = piece.type() == PieceType.KNIGHT;
-        skin.pixel.setColor(knight ? UiSkin.GOLD : UiSkin.RED);
-        skin.pixel.draw(batch, piece.type().name(), x + 10f, y + height - 7f);
-        for (int h = 0; h < piece.hp(); h++) {
-            batch.draw(skin.icon("heart"), x + width - 14f - h * 13f, y + height - 22f, 11f, 10f);
-        }
+        skin.pixelSmall.setColor(UiSkin.GOLD);
+        skin.drawFit(batch, skin.pixelSmall, piece.type().name(), x + 5f, y + height - 10f, width - 10f, Align.left);
         skin.body.setColor(UiSkin.CREAM);
-        float lineY = y + height - 31f;
-        for (String line : lines) {
-            skin.body.setColor(line.startsWith("Acts next") ? UiSkin.RED : UiSkin.CREAM);
-            skin.drawFit(batch, skin.body, line, x + 10f, lineY, width - 20f, Align.left);
-            lineY -= 17f;
-        }
-        if (legend) {
-            float swatchY = y + 9f;
-            batch.setColor(UiSkin.LAVENDER);
-            batch.draw(skin.white(), x + 10f, swatchY, 10f, 10f);
-            batch.setColor(UiSkin.RED);
-            batch.draw(skin.white(), x + 104f, swatchY, 10f, 10f);
-            batch.setColor(Color.WHITE);
-            skin.body.setColor(UiSkin.MUTED);
-            skin.body.draw(batch, "Can move", x + 25f, swatchY + 10f);
-            skin.body.draw(batch, "Attacks", x + 119f, swatchY + 10f);
-        }
+        skin.drawFit(batch, skin.body,
+            "ATK: " + pieceTooltip.attackDamage(piece.type()), x + 5f, y + height - 31f, width - 10f, Align.left);
+        skin.drawFit(batch, skin.body,
+            "HP: " + piece.hp() + "/" + pieceTooltip.maxHp(piece.type()),
+            x + 5f, y + height - 51f, width - 10f, Align.left);
+        int cycle = pieceTooltip.maxCycle(piece.type());
+        int remaining = piece.turnsUntilActivation(snapshot.globalTurn());
+        int progress = Math.max(0, Math.min(cycle, cycle - remaining));
+        skin.drawFit(batch, skin.body, "CYCLE: " + progress + "/" + cycle,
+            x + 5f, y + height - 71f, width - 10f, Align.left);
+        skin.pixelSmall.setColor(UiSkin.GOLD);
+        skin.drawFit(batch, skin.pixelSmall, "VIEW MORE IN ?", x + 5f, y + 13f, width - 10f, Align.left);
     }
 
     private void trackFeedback(String message) {

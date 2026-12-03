@@ -25,6 +25,52 @@ public final class PieceTooltip {
         }
     }
 
+    public int maxHp(PieceType type) {
+        return statsByType.get(type.name()).hp();
+    }
+
+    public int attackDamage(PieceType type) {
+        PieceStatsData stats = statsByType.get(type.name());
+        return type == PieceType.KNIGHT ? stats.swordDamage() : stats.damage();
+    }
+
+    public int maxCycle(PieceType type) {
+        return statsByType.get(type.name()).cycle();
+    }
+
+    /** Full rule notes for the in-battle guide. */
+    public java.util.List<String> guideLines(PieceType type) {
+        PieceStatsData stats = statsByType.get(type.name());
+        return switch (type) {
+            case KNIGHT -> java.util.List.of(
+                "Move: 1 adjacent square or an L-jump.",
+                "Sword: adjacent target, " + stats.swordDamage() + " damage.",
+                "Capture: L-jump; target must have " + stats.captureDamage() + " HP or less."
+            );
+            case PAWN -> java.util.List.of(
+                "Move: advances toward row 1, following its pathfinder.",
+                "Attack: strikes up to 3 squares ahead in its facing direction.",
+                "Promotion: becomes a Queen on reaching row 1."
+            );
+            case ROOK -> java.util.List.of(
+                "Move: slides along ranks and files.",
+                "Attack: threatens adjacent horizontal or vertical squares."
+            );
+            case BISHOP -> java.util.List.of(
+                "Move: slides along diagonals.",
+                "Attack: threatens adjacent diagonal squares."
+            );
+            case QUEEN -> java.util.List.of(
+                "Move: slides in any of the 8 directions.",
+                "Attack: threatens adjacent squares in all 8 directions."
+            );
+            case KING -> java.util.List.of(
+                "Move: steps 1 square in any of the 8 directions.",
+                "Attack: threatens adjacent squares in all 8 directions."
+            );
+        };
+    }
+
     public String text(PresentationPiece piece, int globalTurn) {
         PieceStatsData stats = statsByType.get(piece.type().name());
 
@@ -67,11 +113,11 @@ public final class PieceTooltip {
     public java.util.List<String> compactLines(PresentationPiece piece, int globalTurn) {
         java.util.List<String> lines = new java.util.ArrayList<>(switch (piece.type()) {
             case KNIGHT -> java.util.List.of("Move: L-jump or 1 step", "Sword: adjacent, 1 dmg", "Capture: L-jump, HP <= 2");
-            case PAWN -> java.util.List.of("Move: 1 step to row 1", "Attack: 3 squares ahead");
-            case ROOK -> java.util.List.of("Move: slides straight", "Attack: adjacent straight");
-            case BISHOP -> java.util.List.of("Move: slides diagonally", "Attack: adjacent diagonal");
-            case KING -> java.util.List.of("Move: 1 step, any way", "Attack: any adjacent");
-            case QUEEN -> java.util.List.of("Move: slides any way", "Attack: any adjacent");
+            case PAWN -> java.util.List.of("Step to row 1", "Attack: 3 ahead");
+            case ROOK -> java.util.List.of("Slide straight", "Attack: adjacent");
+            case BISHOP -> java.util.List.of("Slide diagonal", "Attack: diagonal");
+            case KING -> java.util.List.of("Step 1 tile", "Attack: adjacent");
+            case QUEEN -> java.util.List.of("Slide any line", "Attack: adjacent");
         });
         if (piece.type() != PieceType.KNIGHT) {
             int turns = piece.turnsUntilActivation(globalTurn);

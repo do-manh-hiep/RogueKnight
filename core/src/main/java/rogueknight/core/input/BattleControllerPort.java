@@ -14,8 +14,9 @@ public interface BattleControllerPort {
     UiActionResult submitWait(String actorId);
 
     /**
-     * Read-only preview for the HUD: squares an Enemy could move to on its next activation and the squares it
-     * attacks from where it stands. Never changes the battle. Empty when unknown.
+     * Read-only preview for the HUD: squares an Enemy could move to on its next activation and squares it could
+     * attack from its current position or after a legal Move -> Attack. Pawns only show their current attack cone.
+     * Never changes the battle. Empty when unknown.
      */
     default EnemyPreview enemyPreview(String enemyId) {
         return EnemyPreview.NONE;

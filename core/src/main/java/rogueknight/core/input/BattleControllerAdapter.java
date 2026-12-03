@@ -9,6 +9,7 @@ import rogueknight.battle.BattleSnapshot;
 import rogueknight.battle.EquipmentState;
 import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.ai.PawnPathfinder;
+import rogueknight.ai.GenericEnemyPolicy;
 import rogueknight.battle.EnemyRules;
 import rogueknight.battle.PieceState;
 import rogueknight.battle.StateView;
@@ -164,7 +165,17 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         Set<Position> moves = enemy.get().type() == PieceState.PieceType.PAWN
             ? PawnPathfinder.findNextMove(view, enemyId).map(Set::of).orElse(Set.of())
             : Set.copyOf(EnemyRules.moveDestinations(view, enemyId));
-        return new EnemyPreview(moves, Set.copyOf(EnemyRules.attackCells(view, enemyId)));
+
+        // Include immediate attacks and every legal Move -> Attack threat for generic enemies.
+        // Pawn is intentionally excluded: its GDD activation never attacks after moving.
+        Set<Position> attacks = new HashSet<>(EnemyRules.attackCells(view, enemyId));
+        if (EnemyRules.isGenericEnemy(enemy.get().type())) {
+            for (Position destination : moves) {
+                StateView afterMove = new GenericEnemyPolicy.HypotheticalView(view, enemyId, destination);
+                attacks.addAll(EnemyRules.attackCells(afterMove, enemyId));
+            }
+        }
+        return new EnemyPreview(moves, attacks);
     }
 
     /** Read-only StateView over an immutable BattleSnapshot, only for previews. */

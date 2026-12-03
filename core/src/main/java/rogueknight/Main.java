@@ -92,6 +92,15 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                     audio.playUiClick();
                     return true;
                 }
+                if (keycode == Input.Keys.SLASH
+                    && (Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)
+                        || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT))
+                    && navigation.currentScreen() == NavigationManager.Screen.BATTLE
+                    && navigation.activeOverlay() == NavigationManager.Overlay.NONE) {
+                    navigation.openTutorial();
+                    audio.playUiClick();
+                    return true;
+                }
                 if (navigation.isBlockingBattleInput() || playback == null
                     || runtimeFailure != null) return false;
                 if (keycode == Input.Keys.EQUALS || keycode == Input.Keys.PLUS
@@ -297,6 +306,11 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                 if (runtimeFailure != null && !menuOpen) {
                     renderer.renderRuntimeFailure(camera, runtimeFailure);
                 }
+            }
+            if (inputHandler != null && navigation.currentScreen() == NavigationManager.Screen.BATTLE) {
+                navigation.setGuidePieces(List.copyOf(inputHandler.getCurrentSnapshot().piecesById().values()));
+            } else {
+                navigation.setGuidePieces(List.of());
             }
             renderer.renderNavigation(camera, navigation, hoverX, hoverY);
             // Short fade on every screen change hides the load of a new battle and reads as a transition.

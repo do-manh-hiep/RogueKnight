@@ -67,6 +67,20 @@ class BattleFactoryTest {
     }
 
     @Test
+    void createsBattleWithZeroOrOneEquipmentItem() throws IOException {
+        BattleSnapshot empty = new BattleFactory().createMap01Controller(null, null, EnemyPolicy.NONE).snapshot();
+        assertTrue(empty.inventory().equipment().isEmpty());
+
+        BattleSnapshot oneItem = new BattleFactory().createMap01Controller(
+            rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK, null, EnemyPolicy.NONE
+        ).snapshot();
+        assertEquals(1, oneItem.inventory().equipment().size());
+        assertEquals(1, oneItem.inventory().chargesOf(
+            rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK
+        ));
+    }
+
+    @Test
     void rejectsDuplicateEquipment() {
         assertThrows(IllegalArgumentException.class,
             () -> new BattleFactory().createMap01Controller(
