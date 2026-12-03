@@ -6,34 +6,41 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Immutable two-item loadout. Exhausted equipment remains present at zero charges. */
+/** Immutable loadout containing zero to two distinct equipment items. */
 public record Inventory(List<EquipmentState> equipment) {
-    public static final int LOADOUT_SIZE = 2;
+    public static final int MAX_LOADOUT_SIZE = 2;
     public static final int INITIAL_CHARGES = 1;
 
     public Inventory {
         Objects.requireNonNull(equipment, "equipment");
         equipment = List.copyOf(equipment);
-        if (equipment.size() != LOADOUT_SIZE)
-            throw new IllegalArgumentException("Inventory must contain exactly two equipment items");
-        var types = new HashSet<rogueknight.battle.EquipmentState.EquipmentType>();
+        if (equipment.size() > MAX_LOADOUT_SIZE)
+            throw new IllegalArgumentException("Inventory must contain at most two equipment items");
+        var types = new HashSet<EquipmentState.EquipmentType>();
         for (EquipmentState item : equipment) {
             Objects.requireNonNull(item, "equipment item");
             if (!types.add(item.type())) throw new IllegalArgumentException("Duplicate equipment type: " + item.type());
         }
     }
 
-    public static Inventory initial(rogueknight.battle.EquipmentState.EquipmentType first, rogueknight.battle.EquipmentState.EquipmentType second) {
-        return new Inventory(List.of(new EquipmentState(first, INITIAL_CHARGES),
-                new EquipmentState(second, INITIAL_CHARGES)));
+    /** Null slots are treated as empty, allowing callers to pass a 0–2 item lobby selection. */
+    public static Inventory initial(EquipmentState.EquipmentType first, EquipmentState.EquipmentType second) {
+        List<EquipmentState> selected = new ArrayList<>(MAX_LOADOUT_SIZE);
+        if (first != null) selected.add(new EquipmentState(first, INITIAL_CHARGES));
+        if (second != null && second != first) selected.add(new EquipmentState(second, INITIAL_CHARGES));
+        if (second != null && second == first) throw new IllegalArgumentException("Duplicate equipment type: " + second);
+        return new Inventory(selected);
     }
-    public Optional<EquipmentState> equipment(rogueknight.battle.EquipmentState.EquipmentType type) {
+
+    public Optional<EquipmentState> equipment(EquipmentState.EquipmentType type) {
         Objects.requireNonNull(type, "type");
         return equipment.stream().filter(item -> item.type() == type).findFirst();
     }
-    public int chargesOf(rogueknight.battle.EquipmentState.EquipmentType type) { return equipment(type).map(EquipmentState::charges).orElse(0); }
-    public boolean contains(rogueknight.battle.EquipmentState.EquipmentType type) { return equipment(type).isPresent(); }
-    public Inventory consumeOneCharge(rogueknight.battle.EquipmentState.EquipmentType type) {
+
+    public int chargesOf(EquipmentState.EquipmentType type) { return equipment(type).map(EquipmentState::charges).orElse(0); }
+    public boolean contains(EquipmentState.EquipmentType type) { return equipment(type).isPresent(); }
+
+    public Inventory consumeOneCharge(EquipmentState.EquipmentType type) {
         Objects.requireNonNull(type, "type");
         boolean found = false;
         var updated = new ArrayList<EquipmentState>(equipment.size());
