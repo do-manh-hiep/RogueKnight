@@ -68,6 +68,9 @@ public final class UiTour {
         step(0.2f, idle, 617f, 461f, host -> host.tourClick(617f, 461f), null);
         step(0.4f, always, 320f, 235f, null, "14-pause-menu");
         step(0.2f, always, 320f, 235f, host -> host.tourPressEscape(), null);
+        step(0.2f, always, 585f, 461f, host -> host.tourClick(585f, 461f), null);
+        step(0.4f, always, 320f, 140f, null, "14b-tutorial");
+        step(0.2f, always, 320f, 140f, host -> host.tourPressEscape(), null);
         step(0.2f, always, 320f, 233f, host -> host.tourNavigation().notifyBattleOutcome(BattleResult.VICTORY), null);
         step(0.6f, always, 320f, 233f, null, "15-victory-forced");
         step(0.2f, always, 320f, 187f, host -> host.tourNavigation().notifyBattleOutcome(BattleResult.DEFEAT), null);

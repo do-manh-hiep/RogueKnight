@@ -17,6 +17,7 @@ import java.util.Set;
 import rogueknight.battle.PieceState.PieceType;
 import rogueknight.board.Position;
 import rogueknight.core.input.ActionMode;
+import rogueknight.core.input.BattleControllerPort.EnemyPreview;
 import rogueknight.core.input.BoardInputHandler;
 import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 
@@ -96,6 +97,8 @@ public final class BoardRenderer {
         List<PresentationPiece> order = turnOrder(snapshot, presentation);
         String queueHover = busy || finished ? null : queueEntryAt(order, hoverX, hoverY);
         trackFeedback(inputHandler.isFeedbackError() ? inputHandler.getFeedbackMessage() : "");
+        String previewId = queueHover != null ? queueHover : enemyIdAt(snapshot, hoveredSquare);
+        EnemyPreview preview = previewId == null ? EnemyPreview.NONE : inputHandler.enemyPreview(previewId);
 
         float tile = projection.getTileSize();
         float[] shake = animator.shakeOffset();
@@ -126,9 +129,12 @@ public final class BoardRenderer {
         }
 
         // 2. Target markers (from the shared legality options), hover, selected Knight.
+        if (!busy && !finished && !preview.isEmpty()) {
+            renderEnemyPreview(preview, ox, oy, tile);
+        }
         if (!busy && !finished) {
             float pulse = 0.7f + 0.3f * (float) Math.sin(time * 5f);
-            Set<Position> targets = inputHandler.getHighlightTargets();
+            Set<Position> targets = preview.isEmpty() ? inputHandler.getHighlightTargets() : Set.of();
             for (Position target : targets) {
                 boolean attack = snapshot.hasEnemyAt(target);
                 float size = target.equals(hoveredSquare) ? 52f : 48f;
@@ -288,10 +294,13 @@ public final class BoardRenderer {
         batch.setColor(Color.WHITE);
 
         // 5. HUD (static, does not shake).
-        renderTopBar(presentation, animator, hoverX, hoverY);
+        renderTopBar(presentation, animator, playback.speed(), hoverX, hoverY);
         renderActionCards(inputHandler, busy || finished, hoverX, hoverY);
         renderTurnOrder(snapshot, order, queueHover);
-        if (hoveredSquare != null) renderHoverCard(snapshot, hoveredSquare, ox, oy, tile);
+        Position cardSquare = queueHover != null
+            ? Optional.ofNullable(snapshot.piecesById().get(queueHover)).map(PresentationPiece::position).orElse(null)
+            : hoveredSquare;
+        if (cardSquare != null) renderHoverCard(snapshot, cardSquare, !preview.isEmpty(), queueIndex(order, queueHover), ox, oy, tile);
         renderToast();
         batch.end();
     }
@@ -323,7 +332,8 @@ public final class BoardRenderer {
 
     // ------------------------------------------------------------------------------------------ HUD
 
-    private void renderTopBar(BattlePresentationModel presentation, BattleAnimator animator, float hoverX, float hoverY) {
+    private void renderTopBar(BattlePresentationModel presentation, BattleAnimator animator, BattlePlayback.Speed speed,
+                              float hoverX, float hoverY) {
         skin.panel.draw(batch, TOP_BAR.x, TOP_BAR.y, TOP_BAR.width, TOP_BAR.height);
         int hp = presentation.piece("knight").map(PresentationPiece::hp).orElse(0);
         float pulse = animator.heartPulse();
@@ -340,9 +350,74 @@ public final class BoardRenderer {
         skin.pixel.setColor(turnColor);
         skin.pixel.draw(batch, "TURN " + presentation.globalTurn(), 306f, TOP_BAR.y + 25f + snap(turnPulse * 3f));
 
+        // Operations speed: always visible, click (or +/-) to change.
+        Rectangle chip = NavigationManager.HUD_SPEED_BUTTON;
+        boolean chipHovered = chip.contains(hoverX, hoverY);
+        (chipHovered ? skin.buttonHover : skin.button).draw(batch, chip.x, chip.y, chip.width, chip.height);
+        skin.drawIcon(batch, skin.icon("speed"), chip.x + 13f, chip.y + chip.height / 2f, 1f);
+        skin.pixelSmall.setColor(UiSkin.MUTED);
+        skin.pixelSmall.draw(batch, "OPERATIONS SPEED", chip.x + 25f, chip.y + 19f);
+        skin.pixel.setColor(chipHovered ? UiSkin.GOLD : speedColor(speed));
+        String value = NavigationManager.operationsSpeedLabel(speed);
+        skin.pixel.draw(batch, value, chip.x + chip.width - 7f - skin.textWidth(skin.pixel, value), chip.y + 21f);
+
+        Rectangle help = NavigationManager.HUD_HELP_BUTTON;
+        boolean helpHovered = help.contains(hoverX, hoverY);
+        (helpHovered ? skin.buttonHover : skin.button).draw(batch, help.x, help.y, help.width, help.height);
+        skin.pixel.setColor(helpHovered ? UiSkin.GOLD : UiSkin.CREAM);
+        skin.drawCentered(batch, skin.pixel, "?", help.x + help.width / 2f, help.y + 21f);
+
         boolean hovered = MENU_BUTTON.contains(hoverX, hoverY);
         (hovered ? skin.buttonHover : skin.button).draw(batch, MENU_BUTTON.x, MENU_BUTTON.y, MENU_BUTTON.width, MENU_BUTTON.height);
         skin.drawIcon(batch, skin.icon("gear"), MENU_BUTTON.x + MENU_BUTTON.width / 2f, MENU_BUTTON.y + MENU_BUTTON.height / 2f, 1f);
+
+        String hint = chipHovered ? "Operations speed: Normal > Fast > Instant (click or +/-)"
+            : helpHovered ? "How to play" : hovered ? "Pause menu" : null;
+        if (hint != null) {
+            float width = Math.min(360f, skin.textWidth(skin.body, hint) + 24f);
+            float x = Math.min(632f - width, Math.max(4f, chip.x + chip.width - width));
+            skin.panel.draw(batch, x, TOP_BAR.y - 28f, width, 26f);
+            skin.body.setColor(UiSkin.CREAM);
+            skin.drawFit(batch, skin.body, hint, x + 12f, TOP_BAR.y - 10f, width - 24f, Align.left);
+        }
+    }
+
+    private static Color speedColor(BattlePlayback.Speed speed) {
+        return switch (speed) {
+            case NORMAL -> UiSkin.CREAM;
+            case FAST -> UiSkin.GOLD;
+            case INSTANT -> UiSkin.RED;
+        };
+    }
+
+    /** Squares the previewed Enemy may move to (lavender) and the squares it attacks (red). */
+    private void renderEnemyPreview(EnemyPreview preview, float ox, float oy, float tile) {
+        float pulse = 0.75f + 0.25f * (float) Math.sin(time * 4f);
+        for (Position move : preview.moves()) {
+            float x = ox + move.column() * tile;
+            float y = oy + move.row() * tile;
+            batch.setColor(UiSkin.LAVENDER.r, UiSkin.LAVENDER.g, UiSkin.LAVENDER.b, 0.32f);
+            batch.draw(skin.white(), x + 2f, y + 2f, tile - 4f, tile - 4f);
+            batch.setColor(UiSkin.LAVENDER.r, UiSkin.LAVENDER.g, UiSkin.LAVENDER.b, pulse);
+            batch.draw(skin.markerMove, x + 2f, y + 2f, 48f, 48f);
+        }
+        for (Position attack : preview.attacks()) {
+            float x = ox + attack.column() * tile;
+            float y = oy + attack.row() * tile;
+            batch.setColor(UiSkin.RED.r, UiSkin.RED.g, UiSkin.RED.b, 0.26f);
+            batch.draw(skin.white(), x + 2f, y + 2f, tile - 4f, tile - 4f);
+            batch.setColor(1f, 1f, 1f, pulse);
+            batch.draw(skin.markerAttack, x + 2f, y + 2f, 48f, 48f);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private static String enemyIdAt(BattleViewSnapshot snapshot, Position square) {
+        if (square == null) return null;
+        for (PresentationPiece piece : snapshot.piecesById().values()) {
+            if (piece.type() != PieceType.KNIGHT && piece.position().equals(square)) return piece.id();
+        }
+        return null;
     }
 
     private Rectangle cardBounds(int index) {
@@ -385,6 +460,12 @@ public final class BoardRenderer {
         return new Rectangle(RIGHT_PANEL.x + 8f, top - (index + 1) * QUEUE_ROW, RIGHT_PANEL.width - 16f, QUEUE_ROW - 4f);
     }
 
+    private static int queueIndex(List<PresentationPiece> order, String id) {
+        if (id == null) return -1;
+        for (int i = 0; i < order.size(); i++) if (order.get(i).id().equals(id)) return i;
+        return -1;
+    }
+
     private String queueEntryAt(List<PresentationPiece> order, float x, float y) {
         for (int i = 0; i < order.size(); i++) {
             if (queueRow(i).contains(x, y)) return order.get(i).id();
@@ -414,18 +495,25 @@ public final class BoardRenderer {
         }
     }
 
-    private void renderHoverCard(BattleViewSnapshot snapshot, Position square, float ox, float oy, float tile) {
+    private void renderHoverCard(BattleViewSnapshot snapshot, Position square, boolean legend, int queueIndex,
+                                 float ox, float oy, float tile) {
         Optional<PresentationPiece> hovered = snapshot.piecesById().values().stream()
             .filter(p -> p.position().equals(square)).findFirst();
         if (hovered.isEmpty()) return;
         PresentationPiece piece = hovered.get();
         List<String> lines = pieceTooltip.compactLines(piece, snapshot.globalTurn());
         float width = 204f;
-        float height = 42f + lines.size() * 17f;
+        float height = 42f + lines.size() * 17f + (legend ? 20f : 0f);
         float x = ox + (square.column() + 1) * tile + 4f;
         if (x + width > 636f) x = ox + square.column() * tile - width - 4f;
         if (x < 4f) x = 4f;
         float y = Math.max(8f, Math.min(440f - height, oy + square.row() * tile + tile - height / 2f));
+        if (queueIndex >= 0) {
+            // Hovered in the turn-order list: sit beside the list, keep the board preview uncovered.
+            Rectangle row = queueRow(queueIndex);
+            x = RIGHT_PANEL.x - width - 4f;
+            y = Math.max(8f, Math.min(440f - height, row.y + row.height - height));
+        }
         skin.panel.draw(batch, x, y, width, height);
         boolean knight = piece.type() == PieceType.KNIGHT;
         skin.pixel.setColor(knight ? UiSkin.GOLD : UiSkin.RED);
@@ -439,6 +527,17 @@ public final class BoardRenderer {
             skin.body.setColor(line.startsWith("Acts next") ? UiSkin.RED : UiSkin.CREAM);
             skin.drawFit(batch, skin.body, line, x + 10f, lineY, width - 20f, Align.left);
             lineY -= 17f;
+        }
+        if (legend) {
+            float swatchY = y + 9f;
+            batch.setColor(UiSkin.LAVENDER);
+            batch.draw(skin.white(), x + 10f, swatchY, 10f, 10f);
+            batch.setColor(UiSkin.RED);
+            batch.draw(skin.white(), x + 104f, swatchY, 10f, 10f);
+            batch.setColor(Color.WHITE);
+            skin.body.setColor(UiSkin.MUTED);
+            skin.body.draw(batch, "Can move", x + 25f, swatchY + 10f);
+            skin.body.draw(batch, "Attacks", x + 119f, swatchY + 10f);
         }
     }
 

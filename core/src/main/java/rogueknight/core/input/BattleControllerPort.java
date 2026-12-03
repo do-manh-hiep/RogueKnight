@@ -12,4 +12,25 @@ public interface BattleControllerPort {
     Set<Position> legalTargets(String actorId, ActionMode mode);
     UiActionResult submitAction(String actorId, ActionMode mode, Position target);
     UiActionResult submitWait(String actorId);
+
+    /**
+     * Read-only preview for the HUD: squares an Enemy could move to on its next activation and the squares it
+     * attacks from where it stands. Never changes the battle. Empty when unknown.
+     */
+    default EnemyPreview enemyPreview(String enemyId) {
+        return EnemyPreview.NONE;
+    }
+
+    record EnemyPreview(Set<Position> moves, Set<Position> attacks) {
+        public static final EnemyPreview NONE = new EnemyPreview(Set.of(), Set.of());
+
+        public EnemyPreview {
+            moves = Set.copyOf(moves);
+            attacks = Set.copyOf(attacks);
+        }
+
+        public boolean isEmpty() {
+            return moves.isEmpty() && attacks.isEmpty();
+        }
+    }
 }

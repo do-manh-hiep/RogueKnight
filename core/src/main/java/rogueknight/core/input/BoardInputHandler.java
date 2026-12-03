@@ -123,6 +123,22 @@ public final class BoardInputHandler {
         return controller.legalTargets("knight", mode);
     }
 
+    /**
+     * Possible next moves and attack squares of an Enemy, for hover previews. Cached per snapshot: the battle
+     * only changes when an Action is submitted through this handler.
+     */
+    public BattleControllerPort.EnemyPreview enemyPreview(String enemyId) {
+        if (enemyId == null) return BattleControllerPort.EnemyPreview.NONE;
+        if (previewSnapshot != currentSnapshot) {
+            previewCache.clear();
+            previewSnapshot = currentSnapshot;
+        }
+        return previewCache.computeIfAbsent(enemyId, controller::enemyPreview);
+    }
+
+    private final java.util.Map<String, BattleControllerPort.EnemyPreview> previewCache = new java.util.HashMap<>();
+    private BattleViewSnapshot previewSnapshot;
+
     public BattleViewSnapshot getCurrentSnapshot() {
         return currentSnapshot;
     }

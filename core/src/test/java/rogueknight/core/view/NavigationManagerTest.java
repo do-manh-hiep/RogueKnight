@@ -18,7 +18,7 @@ class NavigationManagerTest {
 
         @Override public void startBattle(EquipmentType first, EquipmentType second) { calls.add("start " + first + " " + second); }
         @Override public void restartBattle() { calls.add("restart"); }
-        @Override public void applyPlaybackSpeed(float stepSeconds) { calls.add("speed " + stepSeconds); }
+        @Override public void applyOperationsSpeed(BattlePlayback.Speed speed) { calls.add("speed " + speed); }
         @Override public void exitGame() { calls.add("exit"); }
     }
 
@@ -54,11 +54,12 @@ class NavigationManagerTest {
         RecordingActions actions = new RecordingActions();
         navigation.handleClick(320f, 194f, actions);              // SETTINGS
         assertEquals(NavigationManager.Overlay.SETTINGS, navigation.activeOverlay());
-        navigation.handleClick(320f, 274f, actions);              // SPEED
+        navigation.handleClick(320f, 274f, actions);              // OPERATIONS SPEED
         navigation.handleClick(320f, 224f, actions);              // COORDINATES
         navigation.handleClick(320f, 140f, actions);              // DONE
 
-        assertEquals(List.of("speed 0.14"), actions.calls);
+        assertEquals(List.of("speed FAST"), actions.calls);
+        assertEquals(BattlePlayback.Speed.FAST, navigation.operationsSpeed());
         assertFalse(navigation.showBoardCoords());
         assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
         assertEquals(NavigationManager.Screen.MAIN_MENU, navigation.currentScreen());
@@ -98,6 +99,44 @@ class NavigationManagerTest {
         navigation.handleClick(320f, 233f, actions);               // PLAY AGAIN
         assertEquals("restart", actions.calls.get(actions.calls.size() - 1));
         assertTrue(navigation.currentScreen() == NavigationManager.Screen.BATTLE);
+        assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
+    }
+
+    @Test
+    void operationsSpeedCyclesNormalFastInstantFromTheBattleHud() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 242f, actions);
+        navigation.handleClick(509f, 70f, actions);                // START
+        assertEquals(BattlePlayback.Speed.NORMAL, navigation.operationsSpeed());
+
+        float x = NavigationManager.HUD_SPEED_BUTTON.x + 10f;
+        float y = NavigationManager.HUD_SPEED_BUTTON.y + 10f;
+        assertTrue(navigation.handleClick(x, y, actions));
+        assertTrue(navigation.handleClick(x, y, actions));
+        assertTrue(navigation.handleClick(x, y, actions));
+        assertEquals(List.of("start CANNON_MOVEMENT DIAGONAL_SKEWER", "speed FAST", "speed INSTANT", "speed NORMAL"),
+            actions.calls);
+        assertFalse(navigation.handleClick(320f, 240f, actions), "a board click is not a navigation click");
+    }
+
+    @Test
+    void helpButtonOpensTheTutorialAndEscapeReturnsToTheBattle() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 242f, actions);
+        navigation.handleClick(509f, 70f, actions);
+
+        navigation.handleClick(NavigationManager.HUD_HELP_BUTTON.x + 14f, NavigationManager.HUD_HELP_BUTTON.y + 14f,
+            actions);
+        assertEquals(NavigationManager.Overlay.TUTORIAL, navigation.activeOverlay());
+        assertTrue(navigation.isBlockingBattleInput());
+        navigation.togglePauseMenu();                              // ESC closes it
+        assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
+
+        navigation.handleClick(NavigationManager.HUD_HELP_BUTTON.x + 14f, NavigationManager.HUD_HELP_BUTTON.y + 14f,
+            actions);
+        navigation.handleClick(320f, 140f, actions);               // CLOSE
         assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
     }
 }

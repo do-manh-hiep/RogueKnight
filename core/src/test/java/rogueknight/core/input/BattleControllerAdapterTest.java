@@ -25,6 +25,32 @@ class BattleControllerAdapterTest {
 
 
     @Test
+    void enemyPreviewShowsTheRookRaysAndAttackSquaresWithoutChangingTheBattle() {
+        BattleController controller = controller(
+            new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 5, 0, 0, 0, Position.fromNotation("d4")),
+            new BattleSnapshot.PieceView("rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 3, 1, Position.fromNotation("a8")),
+            new BattleSnapshot.PieceView("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 2, Position.fromNotation("a6"), rogueknight.battle.PieceState.Direction.SOUTH),
+            new BattleSnapshot.PieceView("king-1", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 3, Position.fromNotation("h8")));
+        BattleControllerAdapter adapter = new BattleControllerAdapter(controller);
+        BattleViewSnapshot before = adapter.snapshot();
+
+        BattleControllerPort.EnemyPreview rook = adapter.enemyPreview("rook-1");
+        // Slides right along row 8 until the King, and down the a-file until the Pawn on a6.
+        assertEquals(Set.of(Position.fromNotation("a7"), Position.fromNotation("b8"), Position.fromNotation("c8"),
+            Position.fromNotation("d8"), Position.fromNotation("e8"), Position.fromNotation("f8"),
+            Position.fromNotation("g8")), rook.moves());
+        assertEquals(Set.of(Position.fromNotation("a7"), Position.fromNotation("b8")), rook.attacks());
+
+        BattleControllerPort.EnemyPreview pawn = adapter.enemyPreview("pawn-1");
+        assertTrue(pawn.moves().size() <= 1, "a Pawn shows its single path-finder step");
+        assertEquals(Set.of(Position.fromNotation("a5"), Position.fromNotation("b5")), pawn.attacks(),
+            "the Pawn attack cone faces south (its south-west square is off the board)");
+        assertTrue(adapter.enemyPreview("knight").isEmpty());
+        assertTrue(adapter.enemyPreview("missing").isEmpty());
+        assertEquals(before.piecesById(), adapter.snapshot().piecesById(), "a preview never changes the battle");
+    }
+
+    @Test
     void handlesKnightDeathGracefullyWithoutCrashing() throws IOException {
         BattleController controller = controller(new BattleSnapshot.PieceView("knight", rogueknight.battle.PieceState.PieceType.KNIGHT, 1, 0, 0, 0, Position.fromNotation("c1")),new BattleSnapshot.PieceView("pawn-1", rogueknight.battle.PieceState.PieceType.PAWN, 1, 2, 2, 1, Position.fromNotation("c7"), rogueknight.battle.PieceState.Direction.SOUTH),new BattleSnapshot.PieceView("king-1", rogueknight.battle.PieceState.PieceType.KING, 5, 5, 5, 2, Position.fromNotation("h8")),new BattleSnapshot.PieceView("rook-1", rogueknight.battle.PieceState.PieceType.ROOK, 2, 3, 2, 3, Position.fromNotation("d6")));
         BattleControllerAdapter adapter = new BattleControllerAdapter(controller);

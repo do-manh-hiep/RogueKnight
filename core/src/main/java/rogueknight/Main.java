@@ -97,10 +97,12 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                 if (keycode == Input.Keys.EQUALS || keycode == Input.Keys.PLUS
                     || keycode == Input.Keys.NUMPAD_ADD) {
                     playback.faster();
+                    navigation.setOperationsSpeed(playback.speed());
                     return true;
                 }
                 if (keycode == Input.Keys.MINUS || keycode == Input.Keys.NUMPAD_SUBTRACT) {
                     playback.slower();
+                    navigation.setOperationsSpeed(playback.speed());
                     return true;
                 }
                 return false;
@@ -127,6 +129,7 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
             playback = nextPlayback;
             equippedFirst = first;
             equippedSecond = second;
+            playback.setSpeed(navigation.operationsSpeed());
             runtimeFailure = null;
             setupFailure = null;
         } catch (IOException | IllegalArgumentException exception) {
@@ -141,8 +144,8 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     }
 
     @Override
-    public void applyPlaybackSpeed(float stepSeconds) {
-        if (playback != null) playback.setNormalInterval(stepSeconds);
+    public void applyOperationsSpeed(BattlePlayback.Speed speed) {
+        if (playback != null) playback.setSpeed(speed);
     }
 
     @Override
@@ -322,6 +325,8 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
             navigation.handleClick(worldX, worldY, this);
             return;
         }
+        // Battle HUD buttons (Operations speed, "?" tutorial) are navigation buttons too.
+        if (navigation.handleClick(worldX, worldY, this)) return;
         if (renderer.isMenuButton(worldX, worldY)) {
             navigation.togglePauseMenu();
             audio.playUiClick();

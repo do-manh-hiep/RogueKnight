@@ -26,13 +26,14 @@ public final class NavigationManager {
         NONE,
         SETTINGS,
         PAUSE_RESTART,
-        BATTLE_OVER
+        BATTLE_OVER,
+        TUTORIAL
     }
 
     public interface Actions {
         void startBattle(EquipmentType first, EquipmentType second);
         void restartBattle();
-        void applyPlaybackSpeed(float stepSeconds);
+        void applyOperationsSpeed(BattlePlayback.Speed speed);
         void exitGame();
     }
 
@@ -40,6 +41,11 @@ public final class NavigationManager {
     private static final float SCREEN_H = 480f;
     private static final Rectangle MODAL = new Rectangle(150f, 78f, 340f, 320f);
     private static final Rectangle LOBBY_PANEL = new Rectangle(30f, 30f, 580f, 420f);
+    /** Battle HUD buttons in the top bar, left of the pause (gear) button; drawn by BoardRenderer. */
+    public static final Rectangle HUD_HELP_BUTTON = new Rectangle(571f, 447f, 28f, 28f);
+    public static final Rectangle HUD_SPEED_BUTTON = new Rectangle(375f, 447f, 192f, 28f);
+    /** Seconds between events at Normal operations speed: unhurried, every beat reads clearly. */
+    private static final float NORMAL_STEP_SECONDS = 0.26f;
 
     private Screen currentScreen = Screen.MAIN_MENU;
     private Overlay activeOverlay = Overlay.NONE;
@@ -50,7 +56,7 @@ public final class NavigationManager {
     private EquipmentType slotTwo = EquipmentType.DIAGONAL_SKEWER;
 
     // Settings state
-    private int speedPresetIndex = 1; // 0 = Slow (0.30s), 1 = Normal (0.18s), 2 = Fast (0.08s)
+    private BattlePlayback.Speed operationsSpeed = BattlePlayback.Speed.NORMAL;
     private boolean showBoardCoords = true;
 
     // End-game state
@@ -94,13 +100,40 @@ public final class NavigationManager {
         }
     }
 
+    /** Event interval of the Normal operations speed (Fast and Instant are defined by BattlePlayback). */
     public float playbackStepSeconds() {
-        return switch (speedPresetIndex) {
-            // Unhurried by default: every beat reads clearly; animations still set the real pace.
-            case 0 -> 0.42f;
-            case 2 -> 0.14f;
-            default -> 0.26f;
+        return NORMAL_STEP_SECONDS;
+    }
+
+    /** How fast enemy operations play out: Normal, Fast or Instant. */
+    public BattlePlayback.Speed operationsSpeed() {
+        return operationsSpeed;
+    }
+
+    /** Keeps the setting in step when the speed is changed with the +/- keys. */
+    public void setOperationsSpeed(BattlePlayback.Speed speed) {
+        operationsSpeed = java.util.Objects.requireNonNull(speed, "speed");
+    }
+
+    public static String operationsSpeedLabel(BattlePlayback.Speed speed) {
+        return speed.label().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private void cycleOperationsSpeed(Actions actions) {
+        operationsSpeed = switch (operationsSpeed) {
+            case NORMAL -> BattlePlayback.Speed.FAST;
+            case FAST -> BattlePlayback.Speed.INSTANT;
+            case INSTANT -> BattlePlayback.Speed.NORMAL;
         };
+        actions.applyOperationsSpeed(operationsSpeed);
+    }
+
+    /** Opens the (placeholder) tutorial over whatever is showing; Close or Esc returns to it. */
+    public void openTutorial() {
+        if (activeOverlay != Overlay.TUTORIAL && activeOverlay != Overlay.SETTINGS) {
+            overlayBeforeSettings = activeOverlay;
+        }
+        activeOverlay = Overlay.TUTORIAL;
     }
 
     public void openSettings() {
@@ -111,7 +144,7 @@ public final class NavigationManager {
     }
 
     public void togglePauseMenu() {
-        if (activeOverlay == Overlay.SETTINGS) {
+        if (activeOverlay == Overlay.SETTINGS || activeOverlay == Overlay.TUTORIAL) {
             activeOverlay = overlayBeforeSettings;
             return;
         }
@@ -157,10 +190,8 @@ public final class NavigationManager {
             case "SFX_TOGGLE" -> soundEffectsEnabled = !soundEffectsEnabled;
             case "OVERLAY_CLOSE" -> activeOverlay = overlayBeforeSettings;
             case "PAUSE_RESUME" -> activeOverlay = Overlay.NONE;
-            case "SPEED_CYCLE" -> {
-                speedPresetIndex = (speedPresetIndex + 1) % 3;
-                actions.applyPlaybackSpeed(playbackStepSeconds());
-            }
+            case "SPEED_CYCLE", "HUD_SPEED" -> cycleOperationsSpeed(actions);
+            case "HUD_HELP" -> openTutorial();
             case "COORDS_TOGGLE" -> showBoardCoords = !showBoardCoords;
             case "LOBBY_BACK" -> {
                 activeOverlay = Overlay.NONE;
@@ -338,6 +369,13 @@ public final class NavigationManager {
                 skin.pixelLarge.setColor(UiSkin.GOLD);
                 skin.drawCentered(batch, skin.pixelLarge, "PAUSED", cx, top - 54f);
             }
+            case TUTORIAL -> {
+                skin.pixelLarge.setColor(UiSkin.GOLD);
+                skin.drawCentered(batch, skin.pixelLarge, "?", cx, top - 22f);
+                skin.drawCentered(batch, skin.pixelLarge, "HOW TO PLAY", cx, top - 54f);
+                skin.body.setColor(UiSkin.MUTED);
+                skin.drawCentered(batch, skin.body, "The tutorial is coming soon.", cx, top - 150f);
+            }
             case BATTLE_OVER -> {
                 boolean victory = terminalResult == BattleResult.VICTORY;
                 float bob = Math.round((float) Math.sin(time * 3f) * 2f);
@@ -365,13 +403,9 @@ public final class NavigationManager {
     private void rebuildButtons() {
         buttons.clear();
         if (activeOverlay == Overlay.SETTINGS) {
-            String speedText = switch (speedPresetIndex) {
-                case 0 -> "SPEED: SLOW";
-                case 2 -> "SPEED: FAST";
-                default -> "SPEED: NORMAL";
-            };
-            buttons.add(new NavButton("SPEED_CYCLE", speedText, "How fast enemy turns play out", "speed",
-                new Rectangle(180f, 254f, 280f, 40f), false));
+            buttons.add(new NavButton("SPEED_CYCLE", "OPERATIONS SPEED: " + operationsSpeedLabel(operationsSpeed),
+                "Enemy turns: Normal, Fast or Instant", "speed",
+                new Rectangle(166f, 254f, 308f, 40f), false));
             buttons.add(new NavButton("COORDS_TOGGLE", "COORDINATES: " + (showBoardCoords ? "ON" : "OFF"),
                 "Show a-h / 1-8 on the board", "grid", new Rectangle(180f, 204f, 280f, 40f), showBoardCoords));
             buttons.add(new NavButton("MUSIC_TOGGLE", "MUSIC: " + (musicEnabled ? "ON" : "OFF"),
@@ -381,6 +415,12 @@ public final class NavigationManager {
                 soundEffectsEnabled));
             buttons.add(new NavButton("OVERLAY_CLOSE", "DONE", "Back", "back",
                 new Rectangle(240f, 110f, 160f, 36f), false));
+            return;
+        }
+
+        if (activeOverlay == Overlay.TUTORIAL) {
+            buttons.add(new NavButton("OVERLAY_CLOSE", "CLOSE", "Back", "back",
+                new Rectangle(240f, 120f, 160f, 40f), false));
             return;
         }
 
@@ -427,6 +467,11 @@ public final class NavigationManager {
                 new Rectangle(56f, 50f, 150f, 40f), false));
             buttons.add(new NavButton("LOBBY_START", "START", "Enter Map 01", "play",
                 new Rectangle(434f, 50f, 150f, 40f), true));
+        } else if (currentScreen == Screen.BATTLE) {
+            // Hit areas only: BoardRenderer draws these in the battle top bar.
+            buttons.add(new NavButton("HUD_SPEED", "OPERATIONS SPEED", "Change how fast enemy turns play out",
+                "speed", HUD_SPEED_BUTTON, false));
+            buttons.add(new NavButton("HUD_HELP", "?", "How to play", null, HUD_HELP_BUTTON, false));
         }
     }
 
