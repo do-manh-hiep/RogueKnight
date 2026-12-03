@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import rogueknight.action.ActionRequest.ActionKind;
+import rogueknight.core.audio.BattleSoundCues.Cue;
 import rogueknight.action.BattleEvent;
 import rogueknight.battle.PieceState.PieceType;
 import rogueknight.board.Position;
@@ -39,6 +40,27 @@ import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
  * Timings are deliberately unhurried; playback waits (holdSeconds) for motions to settle.
  */
 public final class BattleAnimator {
+    private record SoundBeat(float at, long order, Cue cue) { }
+    private final java.util.PriorityQueue<SoundBeat> soundBeats = new java.util.PriorityQueue<>(
+        java.util.Comparator.comparingDouble(SoundBeat::at).thenComparingLong(SoundBeat::order));
+    private java.util.function.Consumer<Cue> onSoundCue = cue -> {};
+    private long soundOrder;
+
+    public void setOnSoundCue(java.util.function.Consumer<Cue> listener) {
+        onSoundCue = Objects.requireNonNull(listener, "listener");
+    }
+
+    private void sound(Cue cue, float delay) {
+        if (delay <= 0f) onSoundCue.accept(cue);
+        else soundBeats.add(new SoundBeat(clock + delay, soundOrder++, cue));
+    }
+
+    private void flushSounds() {
+        while (!soundBeats.isEmpty() && soundBeats.peek().at() <= clock) {
+            onSoundCue.accept(soundBeats.remove().cue());
+        }
+    }
+
     public static final float SLIDE_SECONDS = 0.30f;
     private static final float SLIDE_PER_EXTRA_SQUARE = 0.06f;
     private static final float SLIDE_MAX_SECONDS = 0.60f;
@@ -252,6 +274,7 @@ public final class BattleAnimator {
         } else if (event instanceof BattleEvent.PieceMoved moved) {
             onMove(moved, before);
         } else if (event instanceof BattleEvent.PiecePromoted promoted) {
+            sound(Cue.PROMOTION, 0f);
             Position at = promoted.at();
             flashes.put(promoted.pieceId(), new Timed(0f, FLASH_SECONDS * 2f));
             burst(at.column() + 0.5f, at.row() + 0.6f, 20, Tint.GOLD, 3.0f, 1.0f, 0f);
@@ -264,9 +287,13 @@ public final class BattleAnimator {
             addTrauma(0.25f, 0f);
         } else if (event instanceof BattleEvent.TurnAdvanced) {
             turnPulse = new Timed(0f, TURN_PULSE_SECONDS);
-        } else if (event instanceof BattleEvent.BattleEnded ended
-                && ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.VICTORY) {
-            confetti();
+        } else if (event instanceof BattleEvent.BattleEnded ended) {
+            if (ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.VICTORY) {
+                sound(Cue.VICTORY, 0f);
+                confetti();
+            } else if (ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT) {
+                sound(Cue.DEFEAT, 0f);
+            }
         }
     }
 
@@ -282,6 +309,9 @@ public final class BattleAnimator {
         }
         boolean knight = type == PieceType.KNIGHT;
         float delay = lastHitDelay;
+        float soundDelay = (actionKind == ActionKind.SWORD || actionKind == ActionKind.ATTACK)
+            ? Math.max(delay, LUNGE_SECONDS * 0.35f) : delay;
+        sound(Cue.PIECE_DEATH, soundDelay);
         float duration = knight ? DEATH_SECONDS * 1.5f : DEATH_SECONDS;
         // Topple away from whoever struck the blow.
         float dir = at.row() % 2 == 0 ? 1f : -1f;
@@ -337,6 +367,16 @@ public final class BattleAnimator {
             delay = 0.08f + 0.12f * hitsThisAction;
             slashes.add(new SlashEntry(at, new Timed(delay, SLASH_SECONDS)));
         }
+        float soundDelay = lungePending ? LUNGE_SECONDS * 0.35f : delay;
+        Cue attackCue = actionKind == null ? null : switch (actionKind) {
+            case SWORD -> Cue.SWORD_ATTACK;
+            case ATTACK -> Cue.ENEMY_ATTACK;
+            case CANNON_ATTACK -> Cue.CANNON_ATTACK;
+            case DIAGONAL_SKEWER -> Cue.SKEWER;
+            default -> null;
+        };
+        if (attackCue != null) sound(attackCue, soundDelay);
+        if (damaged.pieceId().equals("knight")) sound(Cue.KNIGHT_HIT, soundDelay);
         hitsThisAction++;
         lastHitDelay = delay;
         boolean knight = victim.get().type() == PieceType.KNIGHT;
@@ -376,9 +416,13 @@ public final class BattleAnimator {
     private void onMove(BattleEvent.PieceMoved moved, BattlePresentationModel before) {
         boolean capture = removedThisAction.contains(moved.to());
         boolean leap = capture || actionKind == ActionKind.CANNON_MOVEMENT;
-        motions.put(moved.pieceId(), new Motion(moved.from(), moved.to(), leap, capture));
+        Motion motion = new Motion(moved.from(), moved.to(), leap, capture);
+        motions.put(moved.pieceId(), motion);
+        if (!leap && actionKind == ActionKind.MOVE) sound(Cue.PIECE_MOVE, motion.duration);
         float impact = HOP_SECONDS * IMPACT_AT;
         if (leap) {
+            sound(actionKind == ActionKind.CANNON_MOVEMENT ? Cue.CANNON_MOVE : Cue.CAPTURE, impact);
+            if (capture) sound(Cue.PIECE_DEATH, impact);
             // Heavy landing: the ground wave reaches the neighbours (capture or not).
             impact(moved.to(), before, impact, capture ? 1f : 0.5f, Tint.LAVENDER, Set.of(moved.pieceId()));
         }
@@ -427,6 +471,7 @@ public final class BattleAnimator {
             throw new IllegalArgumentException("deltaSeconds must be finite and non-negative");
         }
         clock += deltaSeconds;
+        flushSounds();
         for (Motion motion : motions.values()) {
             motion.elapsed += deltaSeconds;
             float landAt = motion.leap ? IMPACT_AT : 1f;
@@ -485,7 +530,7 @@ public final class BattleAnimator {
      * block input.
      */
     public boolean isBlocking() {
-        return !motions.isEmpty() || !lunges.isEmpty() || !recoils.isEmpty() || !projectiles.isEmpty()
+        return !soundBeats.isEmpty() || !motions.isEmpty() || !lunges.isEmpty() || !recoils.isEmpty() || !projectiles.isEmpty()
             || ghosts.stream().anyMatch(ghost -> !ghost.time().started());
     }
 
@@ -498,6 +543,7 @@ public final class BattleAnimator {
     }
 
     public void clear() {
+        soundBeats.clear();
         motions.clear();
         lunges.clear();
         recoils.clear();

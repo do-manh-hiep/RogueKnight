@@ -38,6 +38,32 @@ public final class BattlePlayback {
     /** Extra wait requested by the last applied event (e.g. a capture hop must land first). */
     private float pendingHold;
     private boolean previousWasCue;
+    private java.util.function.Consumer<BattleEvent> onEvent = event -> {};
+    private java.util.function.Consumer<rogueknight.core.audio.BattleSoundCues.Cue> onSoundCue = cue -> {};
+
+    public void setOnSoundCue(java.util.function.Consumer<rogueknight.core.audio.BattleSoundCues.Cue> listener) {
+        onSoundCue = Objects.requireNonNull(listener, "listener");
+        animator.setOnSoundCue(listener);
+    }
+
+    public void setOnEvent(java.util.function.Consumer<BattleEvent> listener) {
+        onEvent = Objects.requireNonNull(listener, "listener");
+    }
+
+    private void applyEvent(BattleEvent event) {
+        model.apply(event);
+        if (speed == Speed.INSTANT && event instanceof BattleEvent.BattleEnded ended) {
+            if (ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.VICTORY)
+                onSoundCue.accept(rogueknight.core.audio.BattleSoundCues.Cue.VICTORY);
+            else if (ended.result() == rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT)
+                onSoundCue.accept(rogueknight.core.audio.BattleSoundCues.Cue.DEFEAT);
+        }
+        // Instant mode skips action effects, keeping only the final outcome sound.
+        if (speed != Speed.INSTANT || event instanceof BattleEvent.BattleEnded) {
+            onEvent.accept(event);
+        }
+    }
+
 
     public BattlePlayback(BattlePresentationModel model, float secondsPerEvent) {
         this.model = Objects.requireNonNull(model, "model");
@@ -138,7 +164,7 @@ public final class BattlePlayback {
         if (speed == Speed.INSTANT) {
             int applied = 0;
             while (!events.isEmpty()) {
-                model.apply(events.removeFirst());
+                applyEvent(events.removeFirst());
                 applied++;
             }
             animator.clear(); // Instant skips the visual effects, never the domain events.
@@ -158,7 +184,7 @@ public final class BattlePlayback {
             BattleEvent next = events.removeFirst();
             previousWasCue = next instanceof BattleEvent.ActionPerformed || next instanceof BattleEvent.TurnAdvanced;
             animator.observe(next, model);
-            model.apply(next);
+            applyEvent(next);
             pendingHold = animator.holdSeconds(next);
             applied++;
         }

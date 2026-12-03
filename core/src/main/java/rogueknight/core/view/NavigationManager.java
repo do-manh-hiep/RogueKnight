@@ -115,11 +115,18 @@ public final class NavigationManager {
         }
     }
 
+    private Runnable onButtonClick = () -> {};
+
+    public void setOnButtonClick(Runnable callback) {
+        onButtonClick = java.util.Objects.requireNonNull(callback, "callback");
+    }
+
     public boolean handleClick(float worldX, float worldY, Actions actions) {
         rebuildButtons();
         for (NavButton btn : buttons) {
             if (btn.bounds.contains(worldX, worldY)) {
                 executeButton(btn.id, actions);
+                onButtonClick.run();
                 return true;
             }
         }
