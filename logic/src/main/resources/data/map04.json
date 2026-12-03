@@ -3,8 +3,75 @@
   "height": 8,
   "rocks": [],
   "pieces": [
-    { "id": "knight", "type": "KNIGHT", "column": 3, "row": 3, "spawnOrder": 0 },
-    { "id": "rook-1", "type": "ROOK", "column": 3, "row": 6, "spawnOrder": 1 },
-    { "id": "bishop-1", "type": "BISHOP", "column": 6, "row": 6, "spawnOrder": 2 }
+    {
+      "id": "knight",
+      "type": "KNIGHT",
+      "column": 3,
+      "row": 3,
+      "spawnOrder": 0
+    },
+    {
+      "id": "king-1",
+      "type": "KING",
+      "column": 4,
+      "row": 7,
+      "spawnOrder": 1
+    },
+    {
+      "id": "rook-1",
+      "type": "ROOK",
+      "column": 3,
+      "row": 4,
+      "spawnOrder": 2
+    },
+    {
+      "id": "rook-2",
+      "type": "ROOK",
+      "column": 2,
+      "row": 3,
+      "spawnOrder": 3
+    },
+    {
+      "id": "rook-3",
+      "type": "ROOK",
+      "column": 4,
+      "row": 3,
+      "spawnOrder": 4
+    },
+    {
+      "id": "rook-4",
+      "type": "ROOK",
+      "column": 3,
+      "row": 2,
+      "spawnOrder": 5
+    },
+    {
+      "id": "bishop-1",
+      "type": "BISHOP",
+      "column": 2,
+      "row": 4,
+      "spawnOrder": 6
+    },
+    {
+      "id": "bishop-2",
+      "type": "BISHOP",
+      "column": 4,
+      "row": 4,
+      "spawnOrder": 7
+    },
+    {
+      "id": "bishop-3",
+      "type": "BISHOP",
+      "column": 2,
+      "row": 2,
+      "spawnOrder": 8
+    },
+    {
+      "id": "bishop-4",
+      "type": "BISHOP",
+      "column": 4,
+      "row": 2,
+      "spawnOrder": 9
+    }
   ]
 }
