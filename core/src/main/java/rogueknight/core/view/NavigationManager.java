@@ -409,12 +409,12 @@ public final class NavigationManager {
             skin.body.setColor(UiSkin.CREAM);
             skin.drawCentered(batch, skin.body, "No pieces are currently on the board.", cx, top - 120f);
         }
-        float cardWidth = 264f, cardHeight = 104f;
-        float startX = 48f, startY = top - 174f;
+        float cardWidth = 264f, cardHeight = 96f;
+        float startX = 48f, startY = top - 166f;
         for (int i = 0; i < types.size(); i++) {
             PieceType type = types.get(i);
             int column = i % 2, row = i / 2;
-            float x = startX + column * 280f, y = startY - row * 112f;
+            float x = startX + column * 280f, y = startY - row * 104f;
             skin.button.draw(batch, x, y, cardWidth, cardHeight);
             batch.draw(skin.piece(type), x + 8f, y + 54f, 32f, 40f);
             skin.pixel.setColor(type == PieceType.KNIGHT ? UiSkin.LAVENDER : UiSkin.GOLD);
