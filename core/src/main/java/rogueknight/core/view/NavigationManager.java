@@ -332,7 +332,7 @@ public final class NavigationManager {
         batch.draw(skin.playerKnight, 92f, 138f + heroBob, 80f, 100f);
         batch.draw(skin.piece(PieceType.KING), 468f, 138f, 80f, 100f);
         skin.pixelSmall.setColor(UiSkin.LAVENDER);
-        skin.drawCentered(batch, skin.pixelSmall, "MAP 01  ·  v0.1", SCREEN_W / 2f, 22f);
+        skin.drawCentered(batch, skin.pixelSmall, "5 MAP RUN  ·  v0.1", SCREEN_W / 2f, 22f);
     }
 
     private void renderLobby(SpriteBatch batch, UiSkin skin, float hoverX, float hoverY) {

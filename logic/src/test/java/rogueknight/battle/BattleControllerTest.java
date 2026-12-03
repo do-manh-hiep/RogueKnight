@@ -258,7 +258,9 @@ class BattleControllerTest {
             void kingDeadIsVictoryEvenWithRookAlive() {
                 BattleState state = emptyBattle();
                 state.addPiece(piece("K", rogueknight.battle.PieceState.PieceType.KNIGHT, 0), at("d1"));
+                state.addPiece(piece("KG", rogueknight.battle.PieceState.PieceType.KING, 1), at("d8"));
                 state.addPiece(piece("R", rogueknight.battle.PieceState.PieceType.ROOK, 2), at("h8"));
+                state.removePiece("KG");
 
                 assertEquals(rogueknight.battle.BattleSnapshot.BattleResult.VICTORY, ResultEvaluator.evaluate(state));
             }

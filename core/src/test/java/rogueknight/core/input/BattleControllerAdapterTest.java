@@ -93,6 +93,8 @@ class BattleControllerAdapterTest {
 
         assertEquals(7, adapter.snapshot().knightMaxHp());
         assertEquals(7, rogueknight.core.view.BattlePresentationModel.from(adapter.snapshot()).knightMaxHp());
+        assertEquals(List.of(ActionMode.WAIT, ActionMode.MOVE), adapter.availableModes(),
+            "the passive HP item must not appear as a selectable action");
     }
 
     @Test
