@@ -150,7 +150,7 @@ class NavigationManagerTest {
 
         navigation.handleClick(NavigationManager.HUD_HELP_BUTTON.x + 14f, NavigationManager.HUD_HELP_BUTTON.y + 14f,
             actions);
-        navigation.handleClick(320f, 140f, actions);               // CLOSE
+        navigation.handleClick(320f, 48f, actions);                // CLOSE
         assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
     }
 }
