@@ -39,7 +39,19 @@ class BattleControllerAdapterTest {
         assertEquals(Set.of(Position.fromNotation("a7"), Position.fromNotation("b8"), Position.fromNotation("c8"),
             Position.fromNotation("d8"), Position.fromNotation("e8"), Position.fromNotation("f8"),
             Position.fromNotation("g8")), rook.moves());
-        assertEquals(Set.of(Position.fromNotation("a7"), Position.fromNotation("b8")), rook.attacks());
+        // Current attack cells plus the attack range after each legal Move -> Attack.
+        // The union includes a8 (the rook's vacated origin) and h8 (the King's occupied square),
+        // because EnemyRules.attackCells reports geometric attack range, not only empty cells.
+        assertEquals(Set.of(
+            Position.fromNotation("a6"), Position.fromNotation("a7"), Position.fromNotation("a8"),
+            Position.fromNotation("b7"), Position.fromNotation("b8"),
+            Position.fromNotation("c7"), Position.fromNotation("c8"),
+            Position.fromNotation("d7"), Position.fromNotation("d8"),
+            Position.fromNotation("e7"), Position.fromNotation("e8"),
+            Position.fromNotation("f7"), Position.fromNotation("f8"),
+            Position.fromNotation("g7"), Position.fromNotation("g8"),
+            Position.fromNotation("h8")
+        ), rook.attacks());
 
         BattleControllerPort.EnemyPreview pawn = adapter.enemyPreview("pawn-1");
         assertTrue(pawn.moves().size() <= 1, "a Pawn shows its single path-finder step");
