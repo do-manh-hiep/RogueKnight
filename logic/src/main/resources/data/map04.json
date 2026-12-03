@@ -1,76 +1,81 @@
 {
   "width": 8,
   "height": 8,
-  "rocks": [],
+  "rocks": [
+    { "column": 3, "row": 5 },
+    { "column": 4, "row": 5 },
+    { "column": 5, "row": 5 },
+    { "column": 4, "row": 4 }
+  ],
   "pieces": [
-    {
-      "id": "knight",
-      "type": "KNIGHT",
-      "column": 3,
-      "row": 3,
-      "spawnOrder": 0
-    },
     {
       "id": "king-1",
       "type": "KING",
       "column": 4,
       "row": 7,
-      "spawnOrder": 1
+      "spawnOrder": 0
     },
     {
       "id": "rook-1",
       "type": "ROOK",
       "column": 3,
-      "row": 4,
-      "spawnOrder": 2
+      "row": 3,
+      "spawnOrder": 1
     },
     {
       "id": "rook-2",
       "type": "ROOK",
-      "column": 2,
-      "row": 3,
-      "spawnOrder": 3
-    },
-    {
-      "id": "rook-3",
-      "type": "ROOK",
       "column": 4,
       "row": 3,
-      "spawnOrder": 4
-    },
-    {
-      "id": "rook-4",
-      "type": "ROOK",
-      "column": 3,
-      "row": 2,
-      "spawnOrder": 5
+      "spawnOrder": 2
     },
     {
       "id": "bishop-1",
       "type": "BISHOP",
       "column": 2,
-      "row": 4,
-      "spawnOrder": 6
+      "row": 3,
+      "spawnOrder": 3
     },
     {
       "id": "bishop-2",
       "type": "BISHOP",
+      "column": 2,
+      "row": 2,
+      "spawnOrder": 4
+    },
+    {
+      "id": "knight",
+      "type": "KNIGHT",
+      "column": 3,
+      "row": 2,
+      "spawnOrder": 5
+    },
+    {
+      "id": "rook-3",
+      "type": "ROOK",
       "column": 4,
-      "row": 4,
+      "row": 2,
+      "spawnOrder": 6
+    },
+    {
+      "id": "pawn-1",
+      "type": "PAWN",
+      "column": 2,
+      "row": 1,
       "spawnOrder": 7
     },
     {
       "id": "bishop-3",
       "type": "BISHOP",
-      "column": 2,
-      "row": 2,
+      "column": 3,
+      "row": 1,
       "spawnOrder": 8
     },
     {
       "id": "bishop-4",
       "type": "BISHOP",
       "column": 4,
-      "row": 2,
+      "row": 1,
       "spawnOrder": 9
     }
   ]
