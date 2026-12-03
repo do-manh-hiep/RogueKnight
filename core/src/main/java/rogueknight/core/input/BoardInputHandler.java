@@ -19,6 +19,7 @@ public final class BoardInputHandler {
     private String feedbackMessage;
     private boolean feedbackError;
     private final List<BattleEvent> pendingEvents = new ArrayList<>();
+    // null is the transient Inspect state; it is not an action-menu entry.
     private ActionMode mode = ActionMode.MOVE;
 
     public BoardInputHandler(BoardProjection projection, BattleControllerPort controller) {
@@ -38,6 +39,11 @@ public final class BoardInputHandler {
         Position target = clicked.get();
         if (target.equals(currentSnapshot.knightPosition())) {
             info("Knight at " + target.toNotation());
+            return true;
+        }
+
+        if (mode == null) {
+            info("Inspect: select an action to act");
             return true;
         }
 
@@ -67,11 +73,11 @@ public final class BoardInputHandler {
         return true;
     }
 
-    /** Wait executes immediately; selecting an active equipment action again returns to Move. */
+    /** Wait executes immediately; toggling an action card off enters Inspect. */
     public void selectMode(ActionMode newMode) {
         if (newMode == null) {
-            mode = ActionMode.MOVE;
-            info("Mode: " + mode.label());
+            mode = null;
+            info("Mode: Inspect");
             return;
         }
         List<ActionMode> availableModes = getAvailableModes();
@@ -92,8 +98,8 @@ public final class BoardInputHandler {
             mode = ActionMode.MOVE;
             return;
         }
-        mode = newMode == mode ? ActionMode.MOVE : newMode;
-        info("Mode: " + mode.label());
+        mode = newMode == mode ? null : newMode;
+        info("Mode: " + (mode == null ? "Inspect" : mode.label()));
     }
 
     /** Selects an action by its current displayed/keyboard index. */
@@ -119,9 +125,25 @@ public final class BoardInputHandler {
     }
 
     public Set<Position> getHighlightTargets() {
-        if (mode == ActionMode.WAIT) return Set.of();
+        if (mode == null || mode == ActionMode.WAIT) return Set.of();
         return controller.legalTargets("knight", mode);
     }
+
+    /**
+     * Possible next moves and attack squares of an Enemy, for hover previews. Cached per snapshot: the battle
+     * only changes when an Action is submitted through this handler.
+     */
+    public BattleControllerPort.EnemyPreview enemyPreview(String enemyId) {
+        if (enemyId == null) return BattleControllerPort.EnemyPreview.NONE;
+        if (previewSnapshot != currentSnapshot) {
+            previewCache.clear();
+            previewSnapshot = currentSnapshot;
+        }
+        return previewCache.computeIfAbsent(enemyId, controller::enemyPreview);
+    }
+
+    private final java.util.Map<String, BattleControllerPort.EnemyPreview> previewCache = new java.util.HashMap<>();
+    private BattleViewSnapshot previewSnapshot;
 
     public BattleViewSnapshot getCurrentSnapshot() {
         return currentSnapshot;

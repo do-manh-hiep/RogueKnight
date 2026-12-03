@@ -8,11 +8,14 @@ import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.utils.Align;
 import java.util.ArrayList;
 import java.util.List;
 import rogueknight.battle.BattleSnapshot.BattleResult;
 import rogueknight.battle.EquipmentState.EquipmentType;
+import rogueknight.battle.Inventory;
 import rogueknight.battle.PieceState.PieceType;
+import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 
 /** Manages Main Menu, Lobby loadout selection, Settings overlay, and Pause/Restart/End-Game menus. */
 public final class NavigationManager {
@@ -26,13 +29,14 @@ public final class NavigationManager {
         NONE,
         SETTINGS,
         PAUSE_RESTART,
-        BATTLE_OVER
+        BATTLE_OVER,
+        TUTORIAL
     }
 
     public interface Actions {
         void startBattle(EquipmentType first, EquipmentType second);
         void restartBattle();
-        void applyPlaybackSpeed(float stepSeconds);
+        void applyOperationsSpeed(BattlePlayback.Speed speed);
         void exitGame();
     }
 
@@ -40,23 +44,35 @@ public final class NavigationManager {
     private static final float SCREEN_H = 480f;
     private static final Rectangle MODAL = new Rectangle(150f, 78f, 340f, 320f);
     private static final Rectangle LOBBY_PANEL = new Rectangle(30f, 30f, 580f, 420f);
+    /** Battle HUD buttons in the top bar, left of the pause (gear) button; drawn by BoardRenderer. */
+    public static final Rectangle HUD_HELP_BUTTON = new Rectangle(571f, 447f, 28f, 28f);
+    public static final Rectangle HUD_SPEED_BUTTON = new Rectangle(375f, 447f, 192f, 28f);
+    /** Seconds between events at Normal operations speed: unhurried, every beat reads clearly. */
+    private static final float NORMAL_STEP_SECONDS = 0.26f;
 
     private Screen currentScreen = Screen.MAIN_MENU;
     private Overlay activeOverlay = Overlay.NONE;
     private Overlay overlayBeforeSettings = Overlay.NONE;
 
-    // Lobby loadout state (always 2 distinct items)
-    private EquipmentType slotOne = EquipmentType.CANNON_MOVEMENT;
-    private EquipmentType slotTwo = EquipmentType.DIAGONAL_SKEWER;
+    // Lobby loadout state (0–2 distinct items, preserving selection order).
+    private final List<EquipmentType> loadout = new ArrayList<>(
+        List.of(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER)
+    );
 
     // Settings state
-    private int speedPresetIndex = 1; // 0 = Slow (0.30s), 1 = Normal (0.18s), 2 = Fast (0.08s)
+    private BattlePlayback.Speed operationsSpeed = BattlePlayback.Speed.NORMAL;
     private boolean showBoardCoords = true;
 
     // End-game state
     private BattleResult terminalResult;
 
+    // Audio settings (applied by Main every frame)
+    private boolean musicEnabled = true;
+    private boolean soundEffectsEnabled = true;
+
     private final List<NavButton> buttons = new ArrayList<>();
+    private List<PresentationPiece> guidePieces = List.of();
+    private final PieceTooltip pieceTooltip = new PieceTooltip();
 
     private record NavButton(String id, String title, String subtitle, String icon, Rectangle bounds, boolean selected) { }
 
@@ -68,6 +84,11 @@ public final class NavigationManager {
         return activeOverlay;
     }
 
+    /** Supplies the live battle pieces used to build the contextual guide. */
+    public void setGuidePieces(List<PresentationPiece> pieces) {
+        guidePieces = pieces == null ? List.of() : List.copyOf(pieces);
+    }
+
     public boolean isBlockingBattleInput() {
         return currentScreen != Screen.BATTLE || activeOverlay != Overlay.NONE;
     }
@@ -76,19 +97,54 @@ public final class NavigationManager {
         return showBoardCoords;
     }
 
+    public boolean musicEnabled() {
+        return musicEnabled;
+    }
+
+    public boolean soundEffectsEnabled() {
+        return soundEffectsEnabled;
+    }
+
     public void restartCurrentBattle(Actions actions) {
         if (currentScreen == Screen.BATTLE && activeOverlay == Overlay.BATTLE_OVER) {
             executeButton("BATTLE_RESTART", actions);
         }
     }
 
+    /** Event interval of the Normal operations speed (Fast and Instant are defined by BattlePlayback). */
     public float playbackStepSeconds() {
-        return switch (speedPresetIndex) {
-            // Unhurried by default: every beat reads clearly; animations still set the real pace.
-            case 0 -> 0.42f;
-            case 2 -> 0.14f;
-            default -> 0.26f;
+        return NORMAL_STEP_SECONDS;
+    }
+
+    /** How fast enemy operations play out: Normal, Fast or Instant. */
+    public BattlePlayback.Speed operationsSpeed() {
+        return operationsSpeed;
+    }
+
+    /** Keeps the setting in step when the speed is changed with the +/- keys. */
+    public void setOperationsSpeed(BattlePlayback.Speed speed) {
+        operationsSpeed = java.util.Objects.requireNonNull(speed, "speed");
+    }
+
+    public static String operationsSpeedLabel(BattlePlayback.Speed speed) {
+        return speed.label().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private void cycleOperationsSpeed(Actions actions) {
+        operationsSpeed = switch (operationsSpeed) {
+            case NORMAL -> BattlePlayback.Speed.FAST;
+            case FAST -> BattlePlayback.Speed.INSTANT;
+            case INSTANT -> BattlePlayback.Speed.NORMAL;
         };
+        actions.applyOperationsSpeed(operationsSpeed);
+    }
+
+    /** Opens the (placeholder) tutorial over whatever is showing; Close or Esc returns to it. */
+    public void openTutorial() {
+        if (activeOverlay != Overlay.TUTORIAL && activeOverlay != Overlay.SETTINGS) {
+            overlayBeforeSettings = activeOverlay;
+        }
+        activeOverlay = Overlay.TUTORIAL;
     }
 
     public void openSettings() {
@@ -99,7 +155,7 @@ public final class NavigationManager {
     }
 
     public void togglePauseMenu() {
-        if (activeOverlay == Overlay.SETTINGS) {
+        if (activeOverlay == Overlay.SETTINGS || activeOverlay == Overlay.TUTORIAL) {
             activeOverlay = overlayBeforeSettings;
             return;
         }
@@ -141,19 +197,19 @@ public final class NavigationManager {
             }
             case "MENU_SETTINGS", "HUD_SETTINGS" -> openSettings();
             case "MENU_EXIT" -> actions.exitGame();
+            case "MUSIC_TOGGLE" -> musicEnabled = !musicEnabled;
+            case "SFX_TOGGLE" -> soundEffectsEnabled = !soundEffectsEnabled;
             case "OVERLAY_CLOSE" -> activeOverlay = overlayBeforeSettings;
             case "PAUSE_RESUME" -> activeOverlay = Overlay.NONE;
-            case "SPEED_CYCLE" -> {
-                speedPresetIndex = (speedPresetIndex + 1) % 3;
-                actions.applyPlaybackSpeed(playbackStepSeconds());
-            }
+            case "SPEED_CYCLE", "HUD_SPEED" -> cycleOperationsSpeed(actions);
+            case "HUD_HELP" -> openTutorial();
             case "COORDS_TOGGLE" -> showBoardCoords = !showBoardCoords;
             case "LOBBY_BACK" -> {
                 activeOverlay = Overlay.NONE;
                 currentScreen = Screen.MAIN_MENU;
             }
             case "LOBBY_START" -> {
-                actions.startBattle(slotOne, slotTwo);
+                actions.startBattle(equipmentAt(0), equipmentAt(1));
                 terminalResult = null;
                 activeOverlay = Overlay.NONE;
                 currentScreen = Screen.BATTLE;
@@ -182,11 +238,12 @@ public final class NavigationManager {
     }
 
     private void toggleEquipment(EquipmentType clicked) {
-        if (clicked == slotOne || clicked == slotTwo) {
-            return; // Keep 2 distinct items equipped at all times
-        }
-        slotOne = slotTwo;
-        slotTwo = clicked;
+        if (loadout.remove(clicked)) return;
+        if (loadout.size() < Inventory.MAX_LOADOUT_SIZE) loadout.add(clicked);
+    }
+
+    private EquipmentType equipmentAt(int index) {
+        return index < loadout.size() ? loadout.get(index) : null;
     }
 
     // ------------------------------------------------------------------------------------------ rendering
@@ -276,19 +333,20 @@ public final class NavigationManager {
         skin.pixelLarge.setColor(UiSkin.GOLD);
         skin.drawCentered(batch, skin.pixelLarge, "LOADOUT", SCREEN_W / 2f, 432f);
         skin.body.setColor(UiSkin.MUTED);
-        skin.drawCentered(batch, skin.body, "Pick 2 items for Map 01. Each item has 1 charge.", SCREEN_W / 2f, 394f);
+        skin.drawCentered(batch, skin.body, "Pick up to 2 items for Map 01. Each item has 1 charge.", SCREEN_W / 2f, 394f);
 
-        // Equipped slots.
+        // Equipped slots; empty slots make the 0–2 item capacity explicit.
         float slotY = 340f;
-        for (int i = 0; i < 2; i++) {
-            EquipmentType type = i == 0 ? slotOne : slotTwo;
+        for (int i = 0; i < Inventory.MAX_LOADOUT_SIZE; i++) {
+            EquipmentType type = equipmentAt(i);
             float x = 176f + i * 152f;
-            skin.buttonSelected.draw(batch, x, slotY, 136f, 34f);
-            skin.drawIcon(batch, skin.icon(type), x + 18f, slotY + 17f, 1f);
-            skin.pixelSmall.setColor(UiSkin.GOLD);
+            (type == null ? skin.button : skin.buttonSelected).draw(batch, x, slotY, 136f, 34f);
+            if (type != null) skin.drawIcon(batch, skin.icon(type), x + 18f, slotY + 17f, 1f);
+            skin.pixelSmall.setColor(type == null ? UiSkin.MUTED : UiSkin.GOLD);
             skin.pixelSmall.draw(batch, "SLOT " + (i + 1), x + 36f, slotY + 30f);
-            skin.body.setColor(UiSkin.CREAM);
-            skin.drawFit(batch, skin.body, shortLabel(type), x + 36f, slotY + 15f, 94f, com.badlogic.gdx.utils.Align.left);
+            skin.body.setColor(type == null ? UiSkin.MUTED : UiSkin.CREAM);
+            skin.drawFit(batch, skin.body, type == null ? "EMPTY" : shortLabel(type),
+                x + 36f, slotY + 15f, 94f, com.badlogic.gdx.utils.Align.left);
         }
 
         for (NavButton btn : buttons) {
@@ -304,15 +362,17 @@ public final class NavigationManager {
             skin.body.setColor(UiSkin.MUTED);
             skin.drawWrapped(batch, skin.body, btn.subtitle, card.x + 12f, card.y + card.height - 92f, card.width - 24f);
             skin.pixelSmall.setColor(btn.selected ? UiSkin.GOLD : UiSkin.LAVENDER);
-            skin.drawCentered(batch, skin.pixelSmall, btn.selected ? "EQUIPPED" : "EQUIP",
+            skin.drawCentered(batch, skin.pixelSmall, btn.selected ? "CLICK TO REMOVE" : "EQUIP",
                 card.x + card.width / 2f, card.y + 18f);
         }
     }
 
     private void renderModal(SpriteBatch batch, UiSkin skin, float time) {
-        skin.panel.draw(batch, MODAL.x, MODAL.y, MODAL.width, MODAL.height);
-        float cx = MODAL.x + MODAL.width / 2f;
-        float top = MODAL.y + MODAL.height;
+        Rectangle panel = activeOverlay == Overlay.TUTORIAL
+            ? new Rectangle(32f, 28f, 576f, 424f) : MODAL;
+        skin.panel.draw(batch, panel.x, panel.y, panel.width, panel.height);
+        float cx = panel.x + panel.width / 2f;
+        float top = panel.y + panel.height;
         switch (activeOverlay) {
             case SETTINGS -> {
                 skin.drawIcon(batch, skin.icon("gear"), cx, top - 28f, 1f);
@@ -324,6 +384,7 @@ public final class NavigationManager {
                 skin.pixelLarge.setColor(UiSkin.GOLD);
                 skin.drawCentered(batch, skin.pixelLarge, "PAUSED", cx, top - 54f);
             }
+            case TUTORIAL -> renderPieceGuide(batch, skin, cx, top);
             case BATTLE_OVER -> {
                 boolean victory = terminalResult == BattleResult.VICTORY;
                 float bob = Math.round((float) Math.sin(time * 3f) * 2f);
@@ -336,6 +397,38 @@ public final class NavigationManager {
             }
             default -> { }
         }
+    }
+
+    private void renderPieceGuide(SpriteBatch batch, UiSkin skin, float cx, float top) {
+        skin.pixelLarge.setColor(UiSkin.GOLD);
+        skin.drawCentered(batch, skin.pixelLarge, "BATTLE FIELD GUIDE", cx, top - 26f);
+        skin.body.setColor(UiSkin.MUTED);
+        skin.drawCentered(batch, skin.body, "Rules for the pieces currently present in this battle", cx, top - 47f);
+
+        List<PieceType> types = guidePieces.stream().map(PresentationPiece::type).distinct().sorted().toList();
+        if (types.isEmpty()) {
+            skin.body.setColor(UiSkin.CREAM);
+            skin.drawCentered(batch, skin.body, "No pieces are currently on the board.", cx, top - 120f);
+        }
+        float cardWidth = 264f, cardHeight = 96f;
+        float startX = 48f, startY = top - 166f;
+        for (int i = 0; i < types.size(); i++) {
+            PieceType type = types.get(i);
+            int column = i % 2, row = i / 2;
+            float x = startX + column * 280f, y = startY - row * 104f;
+            skin.button.draw(batch, x, y, cardWidth, cardHeight);
+            batch.draw(skin.piece(type), x + 8f, y + 54f, 32f, 40f);
+            skin.pixel.setColor(type == PieceType.KNIGHT ? UiSkin.LAVENDER : UiSkin.GOLD);
+            skin.pixel.draw(batch, type.name(), x + 48f, y + 84f);
+            float lineY = y + 63f;
+            skin.body.setColor(UiSkin.CREAM);
+            for (String line : pieceTooltip.guideLines(type)) {
+                skin.drawFit(batch, skin.body, line, x + 48f, lineY, cardWidth - 56f, Align.left);
+                lineY -= 17f;
+            }
+        }
+        skin.pixelSmall.setColor(UiSkin.MUTED);
+        skin.drawCentered(batch, skin.pixelSmall, "MOVE / ATTACK RULES  •  HOVER AN ENEMY TO PREVIEW ITS THREAT", cx, 66f);
     }
 
     private void renderButton(SpriteBatch batch, UiSkin skin, NavButton btn, boolean hovered) {
@@ -351,17 +444,24 @@ public final class NavigationManager {
     private void rebuildButtons() {
         buttons.clear();
         if (activeOverlay == Overlay.SETTINGS) {
-            String speedText = switch (speedPresetIndex) {
-                case 0 -> "SPEED: SLOW";
-                case 2 -> "SPEED: FAST";
-                default -> "SPEED: NORMAL";
-            };
-            buttons.add(new NavButton("SPEED_CYCLE", speedText, "How fast enemy turns play out", "speed",
-                new Rectangle(180f, 254f, 280f, 40f), false));
+            buttons.add(new NavButton("SPEED_CYCLE", "OPERATIONS SPEED: " + operationsSpeedLabel(operationsSpeed),
+                "Enemy turns: Normal, Fast or Instant", "speed",
+                new Rectangle(166f, 254f, 308f, 40f), false));
             buttons.add(new NavButton("COORDS_TOGGLE", "COORDINATES: " + (showBoardCoords ? "ON" : "OFF"),
                 "Show a-h / 1-8 on the board", "grid", new Rectangle(180f, 204f, 280f, 40f), showBoardCoords));
+            buttons.add(new NavButton("MUSIC_TOGGLE", "MUSIC: " + (musicEnabled ? "ON" : "OFF"),
+                "Background music", "play", new Rectangle(166f, 154f, 150f, 40f), musicEnabled));
+            buttons.add(new NavButton("SFX_TOGGLE", "SFX: " + (soundEffectsEnabled ? "ON" : "OFF"),
+                "Sound effects for actions and buttons", "sword", new Rectangle(324f, 154f, 150f, 40f),
+                soundEffectsEnabled));
             buttons.add(new NavButton("OVERLAY_CLOSE", "DONE", "Back", "back",
-                new Rectangle(240f, 120f, 160f, 40f), false));
+                new Rectangle(240f, 110f, 160f, 36f), false));
+            return;
+        }
+
+        if (activeOverlay == Overlay.TUTORIAL) {
+            buttons.add(new NavButton("OVERLAY_CLOSE", "CLOSE", "Back", "back",
+                new Rectangle(250f, 34f, 140f, 28f), false));
             return;
         }
 
@@ -390,7 +490,7 @@ public final class NavigationManager {
         if (currentScreen == Screen.MAIN_MENU) {
             buttons.add(new NavButton("MENU_PLAY", "PLAY", "Choose your loadout", "sword",
                 new Rectangle(230f, 222f, 180f, 40f), true));
-            buttons.add(new NavButton("MENU_SETTINGS", "SETTINGS", "Speed and board display", "gear",
+            buttons.add(new NavButton("MENU_SETTINGS", "SETTINGS", "Speed, board display and sound", "gear",
                 new Rectangle(230f, 174f, 180f, 40f), false));
             buttons.add(new NavButton("MENU_EXIT", "EXIT", "Quit the game", "exit",
                 new Rectangle(230f, 126f, 180f, 40f), false));
@@ -408,11 +508,16 @@ public final class NavigationManager {
                 new Rectangle(56f, 50f, 150f, 40f), false));
             buttons.add(new NavButton("LOBBY_START", "START", "Enter Map 01", "play",
                 new Rectangle(434f, 50f, 150f, 40f), true));
+        } else if (currentScreen == Screen.BATTLE) {
+            // Hit areas only: BoardRenderer draws these in the battle top bar.
+            buttons.add(new NavButton("HUD_SPEED", "OPERATIONS SPEED", "Change how fast enemy turns play out",
+                "speed", HUD_SPEED_BUTTON, false));
+            buttons.add(new NavButton("HUD_HELP", "?", "How to play", null, HUD_HELP_BUTTON, false));
         }
     }
 
     private boolean isEquipped(EquipmentType type) {
-        return slotOne == type || slotTwo == type;
+        return loadout.contains(type);
     }
 
     private static String shortLabel(EquipmentType type) {

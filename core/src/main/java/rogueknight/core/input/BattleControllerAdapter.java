@@ -8,6 +8,11 @@ import rogueknight.battle.BattleController;
 import rogueknight.battle.BattleSnapshot;
 import rogueknight.battle.EquipmentState;
 import rogueknight.battle.EquipmentState.EquipmentType;
+import rogueknight.ai.PawnPathfinder;
+import rogueknight.ai.GenericEnemyPolicy;
+import rogueknight.battle.EnemyRules;
+import rogueknight.battle.PieceState;
+import rogueknight.battle.StateView;
 import rogueknight.board.Position;
 import rogueknight.core.view.BattleViewSnapshot;
 import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
@@ -15,6 +20,7 @@ import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -142,6 +148,59 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         );
 
         return toUiResult(result, before);
+    }
+
+    /**
+     * Where an Enemy may go next and what it threatens, computed by the logic's own Enemy rules on a read-only
+     * view of the current snapshot (the UI never re-derives piece geometry). A Pawn follows its path-finder, so
+     * its single next step is shown; other Enemies show every reachable square.
+     */
+    @Override
+    public EnemyPreview enemyPreview(String enemyId) {
+        SnapshotView view = new SnapshotView(controller.snapshot());
+        Optional<PieceState> enemy = view.pieceState(enemyId);
+        if (enemy.isEmpty() || enemy.get().type() == PieceState.PieceType.KNIGHT) {
+            return EnemyPreview.NONE;
+        }
+        Set<Position> moves = enemy.get().type() == PieceState.PieceType.PAWN
+            ? PawnPathfinder.findNextMove(view, enemyId).map(Set::of).orElse(Set.of())
+            : Set.copyOf(EnemyRules.moveDestinations(view, enemyId));
+
+        // Include immediate attacks and every legal Move -> Attack threat for generic enemies.
+        // Pawn is intentionally excluded: its GDD activation never attacks after moving.
+        Set<Position> attacks = new HashSet<>(EnemyRules.attackCells(view, enemyId));
+        if (EnemyRules.isGenericEnemy(enemy.get().type())) {
+            for (Position destination : moves) {
+                StateView afterMove = new GenericEnemyPolicy.HypotheticalView(view, enemyId, destination);
+                attacks.addAll(EnemyRules.attackCells(afterMove, enemyId));
+            }
+        }
+        return new EnemyPreview(moves, attacks);
+    }
+
+    /** Read-only StateView over an immutable BattleSnapshot, only for previews. */
+    private static final class SnapshotView implements StateView {
+        private final BattleSnapshot snapshot;
+        private final Map<String, PieceState> states = new LinkedHashMap<>();
+        private final Map<String, Position> positions = new HashMap<>();
+        private final Map<Position, String> occupants = new HashMap<>();
+
+        SnapshotView(BattleSnapshot snapshot) {
+            this.snapshot = snapshot;
+            for (BattleSnapshot.PieceView piece : snapshot.pieces()) {
+                states.put(piece.id(), new PieceState(piece.id(), piece.type(), piece.hp(), piece.cycle(),
+                    piece.nextActivationTurn(), piece.spawnOrder(), piece.currentDirection()));
+                positions.put(piece.id(), piece.position());
+                occupants.put(piece.position(), piece.id());
+            }
+        }
+
+        @Override public int globalTurn() { return snapshot.globalTurn(); }
+        @Override public Optional<PieceState> pieceState(String id) { return Optional.ofNullable(states.get(id)); }
+        @Override public Optional<Position> positionOf(String id) { return Optional.ofNullable(positions.get(id)); }
+        @Override public Optional<String> pieceAt(Position position) { return Optional.ofNullable(occupants.get(position)); }
+        @Override public boolean isRock(Position position) { return snapshot.rocks().contains(position); }
+        @Override public List<PieceState> livePieces() { return List.copyOf(states.values()); }
     }
 
     private UiActionResult toUiResult(
