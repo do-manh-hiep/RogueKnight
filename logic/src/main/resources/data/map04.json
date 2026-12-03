@@ -5,6 +5,6 @@
   "pieces": [
     { "id": "knight", "type": "KNIGHT", "column": 3, "row": 3, "spawnOrder": 0 },
     { "id": "rook-1", "type": "ROOK", "column": 3, "row": 6, "spawnOrder": 1 },
-    { "id": "bishop-1", "type": "BISHOP", "column": 3, "row": 0, "spawnOrder": 2 }
+    { "id": "bishop-1", "type": "BISHOP", "column": 6, "row": 6, "spawnOrder": 2 }
   ]
 }
