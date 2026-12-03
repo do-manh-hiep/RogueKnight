@@ -30,5 +30,19 @@
             "damage": 1,
             "cycle": 4
         }
+    },
+    "difficulties": {
+        "EASY": {
+            "knightHp": 5,
+            "enemyCycleModifier": 0
+        },
+        "NORMAL": {
+            "knightHp": 4,
+            "enemyCycleModifier": -1
+        },
+        "HARD": {
+            "knightHp": 2,
+            "enemyCycleModifier": -1
+        }
     }
 }
