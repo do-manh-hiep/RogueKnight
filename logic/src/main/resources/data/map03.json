@@ -23,6 +23,10 @@
       "row": 6
     },
     {
+      "column": 6,
+      "row": 6
+    },
+    {
       "column": 1,
       "row": 5
     },
@@ -61,22 +65,30 @@
     {
       "column": 1,
       "row": 2
+    },
+    {
+      "column": 4,
+      "row": 2
+    },
+    {
+      "column": 6,
+      "row": 2
+    },
+    {
+      "column": 1,
+      "row": 1
     },
     {
       "column": 2,
-      "row": 2
+      "row": 1
     },
     {
       "column": 3,
-      "row": 2
+      "row": 1
     },
     {
-      "column": 5,
-      "row": 2
-    },
-    {
-      "column": 6,
-      "row": 2
+      "column": 4,
+      "row": 1
     },
     {
       "column": 6,
@@ -89,59 +101,59 @@
   ],
   "pieces": [
     {
-      "id": "knight",
-      "type": "KNIGHT",
-      "column": 7,
-      "row": 0,
-      "spawnOrder": 0
-    },
-    {
       "id": "rook-1",
       "type": "ROOK",
       "column": 0,
       "row": 7,
-      "spawnOrder": 1
+      "spawnOrder": 0
     },
     {
       "id": "rook-2",
       "type": "ROOK",
       "column": 7,
       "row": 7,
-      "spawnOrder": 2
+      "spawnOrder": 1
     },
     {
       "id": "rook-3",
       "type": "ROOK",
       "column": 5,
       "row": 5,
-      "spawnOrder": 3
-    },
-    {
-      "id": "rook-4",
-      "type": "ROOK",
-      "column": 2,
-      "row": 2,
-      "spawnOrder": 4
-    },
-    {
-      "id": "rook-5",
-      "type": "ROOK",
-      "column": 0,
-      "row": 0,
-      "spawnOrder": 5
+      "spawnOrder": 2
     },
     {
       "id": "king-1",
       "type": "KING",
       "column": 3,
       "row": 3,
-      "spawnOrder": 6
+      "spawnOrder": 3
     },
     {
       "id": "pawn-1",
       "type": "PAWN",
       "column": 7,
       "row": 3,
+      "spawnOrder": 4
+    },
+    {
+      "id": "rook-4",
+      "type": "ROOK",
+      "column": 2,
+      "row": 2,
+      "spawnOrder": 5
+    },
+    {
+      "id": "rook-5",
+      "type": "ROOK",
+      "column": 0,
+      "row": 0,
+      "spawnOrder": 6
+    },
+    {
+      "id": "knight",
+      "type": "KNIGHT",
+      "column": 7,
+      "row": 0,
       "spawnOrder": 7
     }
   ]
