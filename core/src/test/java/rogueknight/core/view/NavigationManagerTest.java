@@ -29,7 +29,8 @@ class NavigationManagerTest {
 
         navigation.handleClick(320f, 242f, actions);              // PLAY
         assertEquals(NavigationManager.Screen.LOBBY, navigation.currentScreen());
-        navigation.handleClick(320f, 217f, actions);              // Cannon Attack card
+        navigation.handleClick(138f, 217f, actions);              // Remove equipped Cannon Move
+        navigation.handleClick(320f, 217f, actions);              // Add Cannon Attack
         navigation.handleClick(509f, 70f, actions);               // START
 
         assertEquals(List.of("start DIAGONAL_SKEWER CANNON_ATTACK"), actions.calls);
@@ -38,14 +39,27 @@ class NavigationManagerTest {
     }
 
     @Test
-    void clickingAnEquippedCardKeepsTwoDistinctItems() {
+    void clickingAnEquippedCardRemovesItFromTheLoadout() {
         NavigationManager navigation = new NavigationManager();
         RecordingActions actions = new RecordingActions();
         navigation.handleClick(320f, 242f, actions);
         navigation.handleClick(138f, 217f, actions);              // Cannon Move: already equipped
         navigation.handleClick(509f, 70f, actions);
 
-        assertEquals(List.of("start CANNON_MOVEMENT DIAGONAL_SKEWER"), actions.calls);
+        assertEquals(List.of("start DIAGONAL_SKEWER null"), actions.calls);
+    }
+
+    @Test
+    void lobbyAllowsStartingWithNoEquipment() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 242f, actions);
+        navigation.handleClick(138f, 217f, actions);              // Remove Cannon Move
+        navigation.handleClick(320f, 217f, actions);              // Remove Diagonal Skewer
+        navigation.handleClick(509f, 70f, actions);               // START
+
+        assertEquals(List.of("start null null"), actions.calls);
+        assertEquals(NavigationManager.Screen.BATTLE, navigation.currentScreen());
     }
 
     @Test
