@@ -167,7 +167,34 @@ class BoardInputHandlerTest {
         handler.selectAction(2);
         assertEquals(ActionMode.DIAGONAL_SKEWER, handler.getMode());
         handler.selectAction(2);
-        assertEquals(ActionMode.MOVE, handler.getMode());
+        assertEquals(null, handler.getMode(), "deselecting an action enters Inspect");
+        assertTrue(handler.getHighlightTargets().isEmpty());
+    }
+
+    @Test
+    void inspectHasNoActionTargetsAndAValidActionRestoresMoveDefault() {
+        var handler = new BoardInputHandler(
+            projection,
+            new BattleControllerAdapter(createController())
+        );
+
+        handler.selectMode(null);
+        assertEquals(null, handler.getMode());
+        assertTrue(handler.getHighlightTargets().isEmpty());
+
+        assertTrue(handler.handleWorldClick(
+            projection.getCellCenterX(2),
+            projection.getCellCenterY(5)
+        ));
+        assertEquals(null, handler.getMode(), "Inspect cannot submit an action");
+
+        handler.selectMode(ActionMode.MOVE);
+        handler.handleWorldClick(
+            projection.getCellCenterX(2),
+            projection.getCellCenterY(5)
+        );
+        assertEquals(ActionMode.MOVE, handler.getMode(),
+            "a successful action restores Move as the selected default");
     }
 
     @Test
