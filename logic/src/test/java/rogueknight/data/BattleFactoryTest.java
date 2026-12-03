@@ -99,7 +99,7 @@ class BattleFactoryTest {
             .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.ROOK).count());
         assertEquals(4, garden.pieces().stream()
             .filter(piece -> piece.type() == rogueknight.battle.PieceState.PieceType.BISHOP).count());
-        assertEquals(0, garden.rocks().size());
+        assertEquals(4, garden.rocks().size());
 
         BattleSnapshot endgame = new BattleFactory().createController("map05", null, null, EnemyPolicy.NONE).snapshot();
         assertEquals(7, endgame.pieces().stream()
