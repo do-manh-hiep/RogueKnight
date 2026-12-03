@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import rogueknight.battle.BattleSnapshot.BattleResult;
 import rogueknight.battle.EquipmentState.EquipmentType;
+import rogueknight.battle.Inventory;
 import rogueknight.battle.PieceState.PieceType;
 
 /** Manages Main Menu, Lobby loadout selection, Settings overlay, and Pause/Restart/End-Game menus. */
@@ -229,7 +230,7 @@ public final class NavigationManager {
 
     private void toggleEquipment(EquipmentType clicked) {
         if (loadout.remove(clicked)) return;
-        if (loadout.size() < InventoryCapacity.MAX_ITEMS) loadout.add(clicked);
+        if (loadout.size() < Inventory.MAX_LOADOUT_SIZE) loadout.add(clicked);
     }
 
     private EquipmentType equipmentAt(int index) {
@@ -327,7 +328,7 @@ public final class NavigationManager {
 
         // Equipped slots; empty slots make the 0–2 item capacity explicit.
         float slotY = 340f;
-        for (int i = 0; i < InventoryCapacity.MAX_ITEMS; i++) {
+        for (int i = 0; i < Inventory.MAX_LOADOUT_SIZE; i++) {
             EquipmentType type = equipmentAt(i);
             float x = 176f + i * 152f;
             (type == null ? skin.button : skin.buttonSelected).draw(batch, x, slotY, 136f, 34f);
@@ -480,10 +481,6 @@ public final class NavigationManager {
 
     private boolean isEquipped(EquipmentType type) {
         return loadout.contains(type);
-    }
-
-    private static final class InventoryCapacity {
-        private static final int MAX_ITEMS = 2;
     }
 
     private static String shortLabel(EquipmentType type) {
