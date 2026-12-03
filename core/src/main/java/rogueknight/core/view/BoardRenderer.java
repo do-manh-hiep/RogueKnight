@@ -513,15 +513,11 @@ public final class BoardRenderer {
         skin.drawFit(batch, skin.body,
             "HP: " + piece.hp() + "/" + pieceTooltip.maxHp(piece.type()),
             x + 5f, y + height - 51f, width - 10f, Align.left);
-        if (piece.type() == PieceType.KNIGHT) {
-            skin.drawFit(batch, skin.body, "CYCLE: --", x + 5f, y + height - 71f, width - 10f, Align.left);
-        } else {
-            int cycle = piece.cycle();
-            int remaining = piece.turnsUntilActivation(snapshot.globalTurn());
-            int progress = Math.max(0, Math.min(cycle, cycle - remaining));
-            skin.drawFit(batch, skin.body, "CYCLE: " + progress + "/" + cycle,
-                x + 5f, y + height - 71f, width - 10f, Align.left);
-        }
+        int cycle = pieceTooltip.maxCycle(piece.type());
+        int remaining = piece.turnsUntilActivation(snapshot.globalTurn());
+        int progress = Math.max(0, Math.min(cycle, cycle - remaining));
+        skin.drawFit(batch, skin.body, "CYCLE: " + progress + "/" + cycle,
+            x + 5f, y + height - 71f, width - 10f, Align.left);
         skin.pixelSmall.setColor(UiSkin.GOLD);
         skin.drawFit(batch, skin.pixelSmall, "VIEW MORE IN ?", x + 5f, y + 13f, width - 10f, Align.left);
     }
