@@ -14,6 +14,7 @@ import rogueknight.battle.BattleSnapshot.BattleResult;
 import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.battle.Inventory;
 import rogueknight.battle.PieceState.PieceType;
+import rogueknight.core.view.BattleViewSnapshot.PresentationPiece;
 
 /** Manages Main Menu, Lobby loadout selection, Settings overlay, and Pause/Restart/End-Game menus. */
 public final class NavigationManager {
@@ -69,6 +70,8 @@ public final class NavigationManager {
     private boolean soundEffectsEnabled = true;
 
     private final List<NavButton> buttons = new ArrayList<>();
+    private List<PresentationPiece> guidePieces = List.of();
+    private final PieceTooltip pieceTooltip = new PieceTooltip();
 
     private record NavButton(String id, String title, String subtitle, String icon, Rectangle bounds, boolean selected) { }
 
@@ -78,6 +81,11 @@ public final class NavigationManager {
 
     public Overlay activeOverlay() {
         return activeOverlay;
+    }
+
+    /** Supplies the live battle pieces used to build the contextual guide. */
+    public void setGuidePieces(List<PresentationPiece> pieces) {
+        guidePieces = pieces == null ? List.of() : List.copyOf(pieces);
     }
 
     public boolean isBlockingBattleInput() {
@@ -359,9 +367,11 @@ public final class NavigationManager {
     }
 
     private void renderModal(SpriteBatch batch, UiSkin skin, float time) {
-        skin.panel.draw(batch, MODAL.x, MODAL.y, MODAL.width, MODAL.height);
-        float cx = MODAL.x + MODAL.width / 2f;
-        float top = MODAL.y + MODAL.height;
+        Rectangle panel = activeOverlay == Overlay.TUTORIAL
+            ? new Rectangle(32f, 28f, 576f, 424f) : MODAL;
+        skin.panel.draw(batch, panel.x, panel.y, panel.width, panel.height);
+        float cx = panel.x + panel.width / 2f;
+        float top = panel.y + panel.height;
         switch (activeOverlay) {
             case SETTINGS -> {
                 skin.drawIcon(batch, skin.icon("gear"), cx, top - 28f, 1f);
@@ -373,13 +383,7 @@ public final class NavigationManager {
                 skin.pixelLarge.setColor(UiSkin.GOLD);
                 skin.drawCentered(batch, skin.pixelLarge, "PAUSED", cx, top - 54f);
             }
-            case TUTORIAL -> {
-                skin.pixelLarge.setColor(UiSkin.GOLD);
-                skin.drawCentered(batch, skin.pixelLarge, "?", cx, top - 22f);
-                skin.drawCentered(batch, skin.pixelLarge, "HOW TO PLAY", cx, top - 54f);
-                skin.body.setColor(UiSkin.MUTED);
-                skin.drawCentered(batch, skin.body, "The tutorial is coming soon.", cx, top - 150f);
-            }
+            case TUTORIAL -> renderPieceGuide(batch, skin, cx, top);
             case BATTLE_OVER -> {
                 boolean victory = terminalResult == BattleResult.VICTORY;
                 float bob = Math.round((float) Math.sin(time * 3f) * 2f);
@@ -392,6 +396,38 @@ public final class NavigationManager {
             }
             default -> { }
         }
+    }
+
+    private void renderPieceGuide(SpriteBatch batch, UiSkin skin, float cx, float top) {
+        skin.pixelLarge.setColor(UiSkin.GOLD);
+        skin.drawCentered(batch, skin.pixelLarge, "BATTLE FIELD GUIDE", cx, top - 26f);
+        skin.body.setColor(UiSkin.MUTED);
+        skin.drawCentered(batch, skin.body, "Rules for the pieces currently present in this battle", cx, top - 47f);
+
+        List<PieceType> types = guidePieces.stream().map(PresentationPiece::type).distinct().sorted().toList();
+        if (types.isEmpty()) {
+            skin.body.setColor(UiSkin.CREAM);
+            skin.drawCentered(batch, skin.body, "No pieces are currently on the board.", cx, top - 120f);
+        }
+        float cardWidth = 264f, cardHeight = 104f;
+        float startX = 48f, startY = top - 174f;
+        for (int i = 0; i < types.size(); i++) {
+            PieceType type = types.get(i);
+            int column = i % 2, row = i / 2;
+            float x = startX + column * 280f, y = startY - row * 112f;
+            skin.button.draw(batch, x, y, cardWidth, cardHeight);
+            batch.draw(skin.piece(type), x + 8f, y + 54f, 32f, 40f);
+            skin.pixel.setColor(type == PieceType.KNIGHT ? UiSkin.LAVENDER : UiSkin.GOLD);
+            skin.pixel.draw(batch, type.name(), x + 48f, y + 84f);
+            float lineY = y + 63f;
+            skin.body.setColor(UiSkin.CREAM);
+            for (String line : pieceTooltip.guideLines(type)) {
+                skin.drawFit(batch, skin.body, line, x + 48f, lineY, cardWidth - 56f, Align.left);
+                lineY -= 17f;
+            }
+        }
+        skin.pixelSmall.setColor(UiSkin.MUTED);
+        skin.drawCentered(batch, skin.pixelSmall, "MOVE / ATTACK RULES  •  HOVER AN ENEMY TO PREVIEW ITS THREAT", cx, 66f);
     }
 
     private void renderButton(SpriteBatch batch, UiSkin skin, NavButton btn, boolean hovered) {
@@ -424,7 +460,7 @@ public final class NavigationManager {
 
         if (activeOverlay == Overlay.TUTORIAL) {
             buttons.add(new NavButton("OVERLAY_CLOSE", "CLOSE", "Back", "back",
-                new Rectangle(240f, 120f, 160f, 40f), false));
+                new Rectangle(250f, 34f, 140f, 28f), false));
             return;
         }
 
