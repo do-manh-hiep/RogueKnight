@@ -97,7 +97,8 @@ public final class BoardRenderer {
         List<PresentationPiece> order = turnOrder(snapshot, presentation);
         String queueHover = busy || finished ? null : queueEntryAt(order, hoverX, hoverY);
         trackFeedback(inputHandler.isFeedbackError() ? inputHandler.getFeedbackMessage() : "");
-        String previewId = queueHover != null ? queueHover : enemyIdAt(snapshot, hoveredSquare);
+        String previewId = queueHover != null ? queueHover
+            : inputHandler.getMode() == null ? enemyIdAt(snapshot, hoveredSquare) : null;
         EnemyPreview preview = previewId == null ? EnemyPreview.NONE : inputHandler.enemyPreview(previewId);
 
         float tile = projection.getTileSize();
@@ -299,7 +300,7 @@ public final class BoardRenderer {
         renderTurnOrder(snapshot, order, queueHover);
         Position cardSquare = queueHover != null
             ? Optional.ofNullable(snapshot.piecesById().get(queueHover)).map(PresentationPiece::position).orElse(null)
-            : hoveredSquare;
+            : inputHandler.getMode() == null ? hoveredSquare : null;
         if (cardSquare != null) renderHoverCard(snapshot, cardSquare);
         renderToast();
         batch.end();
