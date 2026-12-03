@@ -55,7 +55,7 @@ class NavigationManagerTest {
         RecordingActions actions = new RecordingActions();
         navigation.handleClick(320f, 242f, actions);
         navigation.handleClick(138f, 217f, actions);              // Remove Cannon Move
-        navigation.handleClick(320f, 217f, actions);              // Remove Diagonal Skewer
+        navigation.handleClick(502f, 217f, actions);              // Remove Diagonal Skewer
         navigation.handleClick(509f, 70f, actions);               // START
 
         assertEquals(List.of("start null null"), actions.calls);
