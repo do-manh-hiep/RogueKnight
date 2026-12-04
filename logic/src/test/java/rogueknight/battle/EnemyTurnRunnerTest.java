@@ -403,9 +403,10 @@ class EnemyTurnRunnerTest {
             void map01CannonAttackOpeningMatchesTdWalkthrough() throws IOException {
                 // TD 5.12A / IT-02: Pawn2 dies, Turn 1 -> 2, the queue holds only Pawn1, which steps c7 -> c6 (DEC-01:
                 // b6, c6, d6 are all 5 steps from row 1; straight SOUTH wins) and does not attack after moving.
-                rogueknight.battle.BattleController controller = new BattleFactory().createMap01Controller(
-                        rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK,
-                        new EnemyAI());
+                rogueknight.battle.BattleController controller = new BattleFactory().createController("map01",
+                        rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,
+                        rogueknight.battle.EquipmentState.EquipmentType.CANNON_ATTACK,
+                        rogueknight.data.dto.BalanceData.Difficulty.EASY, new EnemyAI());
         
                 ActionResult result = controller.submit(ActionRequest.cannonAttack("knight", at("d7")));
         
@@ -448,9 +449,10 @@ class EnemyTurnRunnerTest {
             }
         
             private static List<BattleEvent> playTwoWaitsOnMap01() throws IOException {
-                rogueknight.battle.BattleController controller = new BattleFactory().createMap01Controller(
-                        rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT, rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER,
-                        new EnemyAI());
+                rogueknight.battle.BattleController controller = new BattleFactory().createController("map01",
+                        rogueknight.battle.EquipmentState.EquipmentType.CANNON_MOVEMENT,
+                        rogueknight.battle.EquipmentState.EquipmentType.DIAGONAL_SKEWER,
+                        rogueknight.data.dto.BalanceData.Difficulty.EASY, new EnemyAI());
         
                 ActionResult turn2 = controller.submit(ActionRequest.waitAction("knight"));
                 assertEquals(List.of(

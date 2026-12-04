@@ -151,6 +151,7 @@ public final class UiSkin implements Disposable {
             case CANNON_MOVEMENT -> "cannon_move";
             case CANNON_ATTACK -> "cannon_attack";
             case DIAGONAL_SKEWER -> "skewer";
+            case HP_BOOST -> "heart";
         });
     }
 

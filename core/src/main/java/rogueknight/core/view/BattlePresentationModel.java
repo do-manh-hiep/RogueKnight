@@ -16,11 +16,13 @@ import rogueknight.action.BattleEvent;
 public final class BattlePresentationModel {
     private final Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> piecesById = new LinkedHashMap<>();
     private int globalTurn;
+    private final int knightMaxHp;
     private rogueknight.battle.BattleSnapshot.BattleResult result;
 
     private BattlePresentationModel(BattleViewSnapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
         globalTurn = snapshot.globalTurn();
+        knightMaxHp = snapshot.knightMaxHp();
         piecesById.putAll(snapshot.piecesById());
         validateInitialPieces(snapshot);
     }
@@ -31,6 +33,10 @@ public final class BattlePresentationModel {
 
     public int globalTurn() {
         return globalTurn;
+    }
+
+    public int knightMaxHp() {
+        return knightMaxHp;
     }
 
     public Map<String, rogueknight.core.view.BattleViewSnapshot.PresentationPiece> piecesById() {

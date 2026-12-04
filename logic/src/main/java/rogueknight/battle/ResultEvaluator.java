@@ -9,7 +9,7 @@ package rogueknight.battle;
  * - DEFEAT: không còn Knight sống (Knight HP về 0 bị gỡ khỏi Board như mọi quân).
  * - VICTORY: King chết, hoặc không còn Enemy non-King sống (Queen phong cấp tính là non-King).
  * - DEC-11 (đã chốt): state bất thường thỏa cả hai thì DEFEAT được ưu tiên.
- * Lưu ý fixture: thiếu King hoặc thiếu Enemy non-King ngay từ đầu sẽ thành VICTORY sau Action đầu tiên.
+ * Map không có King chỉ thắng khi không còn Enemy nào; map có King vẫn thắng khi King bị hạ.
  */
 final class ResultEvaluator {
 
@@ -28,7 +28,8 @@ final class ResultEvaluator {
         }
 
         if (!knightAlive) return rogueknight.battle.BattleSnapshot.BattleResult.DEFEAT; // DEC-11: Defeat takes priority.
-        if (!kingAlive || !nonKingEnemyAlive) return rogueknight.battle.BattleSnapshot.BattleResult.VICTORY;
+        if ((view.hasKingObjective() && !kingAlive) || !nonKingEnemyAlive)
+            return rogueknight.battle.BattleSnapshot.BattleResult.VICTORY;
         return rogueknight.battle.BattleSnapshot.BattleResult.ONGOING;
     }
 }

@@ -29,7 +29,11 @@ class BalanceLoaderTest {
 
     @Test
     void invalidBalanceIsReportedAsSetupIOException() {
-        byte[] json = "{\"pieces\":{}}".getBytes(StandardCharsets.UTF_8);
+        byte[] json = ("{\"pieces\":{},\"difficulties\":{"
+            + "\"EASY\":{\"knightHp\":5,\"enemyCycleModifier\":0},"
+            + "\"NORMAL\":{\"knightHp\":4,\"enemyCycleModifier\":-1},"
+            + "\"HARD\":{\"knightHp\":2,\"enemyCycleModifier\":-1}}}")
+            .getBytes(StandardCharsets.UTF_8);
         IOException error = assertThrows(IOException.class, () ->
             new BalanceLoader().load(new ByteArrayInputStream(json), "/data/balance.json"));
         assertTrue(error.getCause() instanceof IllegalArgumentException);

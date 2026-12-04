@@ -20,6 +20,15 @@ public final class BalanceLoader {
         private static final java.util.List<String> REQUIRED_TYPES = java.util.List.of("KNIGHT", "PAWN", "ROOK", "BISHOP", "KING", "QUEEN");
         void validate(BalanceData balance) {
             if (balance == null || balance.pieces() == null) throw new IllegalArgumentException("balance.json phải có bảng pieces.");
+            if (balance.difficulties() == null) throw new IllegalArgumentException("balance.json phải có bảng difficulties.");
+            for (String difficulty : java.util.List.of("EASY", "NORMAL", "HARD")) {
+                BalanceData.DifficultyData profile = balance.difficulties().get(difficulty);
+                if (profile == null) throw new IllegalArgumentException("Thiếu cấu hình độ khó " + difficulty + ".");
+                requirePositive(profile.knightHp(), difficulty + ".knightHp");
+                if (profile.enemyCycleModifier() == null || profile.enemyCycleModifier() > 0) {
+                    throw new IllegalArgumentException(difficulty + ".enemyCycleModifier phải <= 0.");
+                }
+            }
             for (String type : REQUIRED_TYPES) {
                 rogueknight.data.dto.BalanceData.PieceStatsData stats = balance.pieces().get(type);
                 if (stats == null) throw new IllegalArgumentException("Thiếu thông số " + type + ".");

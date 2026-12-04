@@ -17,14 +17,32 @@ import java.util.Set;
 
 /** Public bootstrap facade. Only immutable setup data crosses into the battle package. */
 public final class BattleFactory {
-    public BattleController createMap01Controller(rogueknight.battle.EquipmentState.EquipmentType first, rogueknight.battle.EquipmentState.EquipmentType second, EnemyPolicy enemyPolicy)
-            throws IOException {
-        return BattleController.fromSnapshot(createMap01Setup(first, second), enemyPolicy);
+    public BattleController createMap01Controller(rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second, EnemyPolicy enemyPolicy) throws IOException {
+        return createController("map01", first, second, BalanceData.Difficulty.NORMAL, enemyPolicy);
     }
 
-    private BattleSnapshot createMap01Setup(rogueknight.battle.EquipmentState.EquipmentType first, rogueknight.battle.EquipmentState.EquipmentType second) throws IOException {
-        MapData map = new MapLoader().loadMap01();
+    public BattleController createController(String mapId,
+            rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second,
+            EnemyPolicy enemyPolicy) throws IOException {
+        return createController(mapId, first, second, BalanceData.Difficulty.NORMAL, enemyPolicy);
+    }
+
+    public BattleController createController(String mapId,
+            rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second,
+            BalanceData.Difficulty difficulty, EnemyPolicy enemyPolicy) throws IOException {
+        return BattleController.fromSnapshot(createSetup(mapId, first, second, difficulty), enemyPolicy);
+    }
+
+    private BattleSnapshot createSetup(String mapId,
+            rogueknight.battle.EquipmentState.EquipmentType first,
+            rogueknight.battle.EquipmentState.EquipmentType second,
+            BalanceData.Difficulty difficulty) throws IOException {
+        MapData map = new MapLoader().loadMap(mapId);
         BalanceData balance = new BalanceLoader().load();
+        BalanceData.DifficultyData profile = balance.difficulties().get(java.util.Objects.requireNonNull(difficulty, "difficulty").name());
         Inventory inventory = Inventory.initial(first, second);
         Set<Position> rocks = new HashSet<>();
         for (rogueknight.data.dto.MapData.PositionData rock : map.rocks()) rocks.add(new Position(rock.column(), rock.row()));
@@ -33,9 +51,13 @@ public final class BattleFactory {
         for (rogueknight.data.dto.MapData.PieceData piece : map.pieces()) {
             rogueknight.battle.PieceState.PieceType type = rogueknight.battle.PieceState.PieceType.valueOf(piece.type());
             rogueknight.data.dto.BalanceData.PieceStatsData stats = balance.pieces().get(piece.type());
-            int cycle = type == rogueknight.battle.PieceState.PieceType.KNIGHT ? 0 : stats.cycle();
+            int cycle = type == rogueknight.battle.PieceState.PieceType.KNIGHT ? 0
+                : Math.max(1, stats.cycle() + profile.enemyCycleModifier());
             int nextActivationTurn = type == rogueknight.battle.PieceState.PieceType.KNIGHT ? 0 : cycle;
-            pieces.add(new BattleSnapshot.PieceView(piece.id(), type, stats.hp(), cycle,
+            int baseHp = type == rogueknight.battle.PieceState.PieceType.KNIGHT ? profile.knightHp() : stats.hp();
+            int initialHp = baseHp + (type == rogueknight.battle.PieceState.PieceType.KNIGHT
+                && inventory.contains(rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST) ? 2 : 0);
+            pieces.add(new BattleSnapshot.PieceView(piece.id(), type, initialHp, cycle,
                 nextActivationTurn, piece.spawnOrder(), new Position(piece.column(), piece.row()),
                 type == rogueknight.battle.PieceState.PieceType.PAWN ? rogueknight.battle.PieceState.Direction.SOUTH : null));
         }

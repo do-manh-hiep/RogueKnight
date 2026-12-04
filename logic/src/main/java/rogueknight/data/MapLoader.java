@@ -8,9 +8,17 @@ public final class MapLoader {
     private final Validator validator = new Validator();
 
     public MapData loadMap01() throws IOException {
-        InputStream input = MapLoader.class.getResourceAsStream("/data/map01.json");
-        if (input == null) throw new IOException("Không tìm thấy resource: /data/map01.json");
-        return loadMap(input, "/data/map01.json");
+        return loadMap("map01");
+    }
+
+    public MapData loadMap(String mapId) throws IOException {
+        if (mapId == null || !mapId.matches("map\\d{2}")) {
+            throw new IllegalArgumentException("Map ID không hợp lệ: " + mapId);
+        }
+        String resourceName = "/data/" + mapId + ".json";
+        InputStream input = MapLoader.class.getResourceAsStream(resourceName);
+        if (input == null) throw new IOException("Không tìm thấy resource: " + resourceName);
+        return loadMap(input, resourceName);
     }
 
     MapData loadMap(InputStream input, String resourceName) throws IOException {
@@ -31,7 +39,7 @@ public final class MapLoader {
                 register(occupied, rock.column(), rock.row(), location);
             }
             java.util.Set<String> ids = new java.util.HashSet<>();
-            boolean hasKnight = false, hasKing = false;
+            boolean hasKnight = false, hasEnemy = false;
             for (int i = 0; i < map.pieces().size(); i++) {
                 rogueknight.data.dto.MapData.PieceData piece = map.pieces().get(i);
                 String location = "pieces[" + i + "]";
@@ -51,11 +59,11 @@ public final class MapLoader {
                 if ("knight".equals(piece.id()) && type != rogueknight.battle.PieceState.PieceType.KNIGHT)
                     throw new IllegalArgumentException(location + " dùng id knight nhưng type phải là KNIGHT.");
                 hasKnight |= type == rogueknight.battle.PieceState.PieceType.KNIGHT;
-                hasKing |= type == rogueknight.battle.PieceState.PieceType.KING;
+                hasEnemy |= type != rogueknight.battle.PieceState.PieceType.KNIGHT;
                 if (piece.spawnOrder() == null) throw new IllegalArgumentException(location + " thiếu spawnOrder.");
             }
             if (!hasKnight) throw new IllegalArgumentException("Map thiếu KNIGHT");
-            if (!hasKing) throw new IllegalArgumentException("Map thiếu KING");
+            if (!hasEnemy) throw new IllegalArgumentException("Map phải có ít nhất một Enemy");
         }
         private void register(java.util.Set<rogueknight.board.Position> occupied, Integer column, Integer row, String location) {
             if (column == null || row == null) throw new IllegalArgumentException(location + " thieu column, row");

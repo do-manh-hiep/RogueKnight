@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.Align;
 import java.util.ArrayList;
 import java.util.List;
 import rogueknight.battle.BattleSnapshot.BattleResult;
+import rogueknight.data.dto.BalanceData.Difficulty;
 import rogueknight.battle.EquipmentState.EquipmentType;
 import rogueknight.battle.Inventory;
 import rogueknight.battle.PieceState.PieceType;
@@ -34,7 +35,7 @@ public final class NavigationManager {
     }
 
     public interface Actions {
-        void startBattle(EquipmentType first, EquipmentType second);
+        void startBattle(EquipmentType first, EquipmentType second, Difficulty difficulty);
         void restartBattle();
         void applyOperationsSpeed(BattlePlayback.Speed speed);
         void exitGame();
@@ -58,6 +59,11 @@ public final class NavigationManager {
     private final List<EquipmentType> loadout = new ArrayList<>(
         List.of(EquipmentType.CANNON_MOVEMENT, EquipmentType.DIAGONAL_SKEWER)
     );
+
+    // Difficulty is selected once in the Lobby and retained for the whole run.
+    private Difficulty difficulty = Difficulty.NORMAL;
+
+    public Difficulty difficulty() { return difficulty; }
 
     // Settings state
     private BattlePlayback.Speed operationsSpeed = BattlePlayback.Speed.NORMAL;
@@ -107,7 +113,7 @@ public final class NavigationManager {
 
     public void restartCurrentBattle(Actions actions) {
         if (currentScreen == Screen.BATTLE && activeOverlay == Overlay.BATTLE_OVER) {
-            executeButton("BATTLE_RESTART", actions);
+            executeButton("RUN_RESTART", actions);
         }
     }
 
@@ -209,14 +215,24 @@ public final class NavigationManager {
                 currentScreen = Screen.MAIN_MENU;
             }
             case "LOBBY_START" -> {
-                actions.startBattle(equipmentAt(0), equipmentAt(1));
+                actions.startBattle(equipmentAt(0), equipmentAt(1), difficulty);
                 terminalResult = null;
                 activeOverlay = Overlay.NONE;
                 currentScreen = Screen.BATTLE;
             }
+            case "DIFFICULTY_EASY" -> difficulty = Difficulty.EASY;
+            case "DIFFICULTY_NORMAL" -> difficulty = Difficulty.NORMAL;
+            case "DIFFICULTY_HARD" -> difficulty = Difficulty.HARD;
             case "EQ_CANNON_MOVEMENT" -> toggleEquipment(EquipmentType.CANNON_MOVEMENT);
             case "EQ_CANNON_ATTACK" -> toggleEquipment(EquipmentType.CANNON_ATTACK);
             case "EQ_DIAGONAL_SKEWER" -> toggleEquipment(EquipmentType.DIAGONAL_SKEWER);
+            case "EQ_HP_BOOST" -> toggleEquipment(EquipmentType.HP_BOOST);
+            case "RUN_RESTART" -> {
+                actions.startBattle(equipmentAt(0), equipmentAt(1), difficulty);
+                terminalResult = null;
+                activeOverlay = Overlay.NONE;
+                currentScreen = Screen.BATTLE;
+            }
             case "BATTLE_RESTART" -> {
                 actions.restartBattle();
                 terminalResult = null;
@@ -325,7 +341,7 @@ public final class NavigationManager {
         batch.draw(skin.playerKnight, 92f, 138f + heroBob, 80f, 100f);
         batch.draw(skin.piece(PieceType.KING), 468f, 138f, 80f, 100f);
         skin.pixelSmall.setColor(UiSkin.LAVENDER);
-        skin.drawCentered(batch, skin.pixelSmall, "MAP 01  ·  v0.1", SCREEN_W / 2f, 22f);
+        skin.drawCentered(batch, skin.pixelSmall, "5 MAP RUN  ·  v0.1", SCREEN_W / 2f, 22f);
     }
 
     private void renderLobby(SpriteBatch batch, UiSkin skin, float hoverX, float hoverY) {
@@ -333,7 +349,7 @@ public final class NavigationManager {
         skin.pixelLarge.setColor(UiSkin.GOLD);
         skin.drawCentered(batch, skin.pixelLarge, "LOADOUT", SCREEN_W / 2f, 432f);
         skin.body.setColor(UiSkin.MUTED);
-        skin.drawCentered(batch, skin.body, "Pick up to 2 items for Map 01. Each item has 1 charge.", SCREEN_W / 2f, 394f);
+        skin.drawCentered(batch, skin.body, "Pick up to 2 items for the run. Vitality adds +2 starting HP.", SCREEN_W / 2f, 394f);
 
         // Equipped slots; empty slots make the 0–2 item capacity explicit.
         float slotY = 340f;
@@ -349,6 +365,8 @@ public final class NavigationManager {
                 x + 36f, slotY + 15f, 94f, com.badlogic.gdx.utils.Align.left);
         }
 
+        skin.pixelSmall.setColor(UiSkin.LAVENDER);
+        skin.drawCentered(batch, skin.pixelSmall, "DIFFICULTY", SCREEN_W / 2f, 316f);
         for (NavButton btn : buttons) {
             if (!btn.id.startsWith("EQ_")) continue;
             EquipmentType type = EquipmentType.valueOf(btn.id.substring(3));
@@ -392,7 +410,7 @@ public final class NavigationManager {
                 skin.pixelLarge.setColor(victory ? UiSkin.GOLD : UiSkin.RED);
                 skin.drawCentered(batch, skin.pixelLarge, victory ? "VICTORY" : "DEFEAT", cx, top - 56f);
                 skin.body.setColor(UiSkin.CREAM);
-                skin.drawCentered(batch, skin.body, victory ? "The enemy King has fallen." : "Your Knight has fallen.",
+                skin.drawCentered(batch, skin.body, victory ? "The enemy forces have been defeated." : "Your Knight has fallen.",
                     cx, top - 92f);
             }
             default -> { }
@@ -478,7 +496,7 @@ public final class NavigationManager {
         }
 
         if (activeOverlay == Overlay.BATTLE_OVER) {
-            buttons.add(new NavButton("BATTLE_RESTART", "PLAY AGAIN", "Try Map 01 again", "restart",
+            buttons.add(new NavButton("RUN_RESTART", "PLAY AGAIN", "Restart the run from Map 01", "restart",
                 new Rectangle(190f, 214f, 260f, 38f), true));
             buttons.add(new NavButton("GOTO_LOBBY", "CHANGE LOADOUT", "Pick different items", "shield",
                 new Rectangle(190f, 168f, 260f, 38f), false));
@@ -497,16 +515,25 @@ public final class NavigationManager {
         } else if (currentScreen == Screen.LOBBY) {
             buttons.add(new NavButton("EQ_CANNON_MOVEMENT", "Cannon Move",
                 "Leap straight over one blocker. Captures an enemy with 2 HP or less.", null,
-                new Rectangle(56f, 112f, 164f, 210f), isEquipped(EquipmentType.CANNON_MOVEMENT)));
+                new Rectangle(32f, 112f, 138f, 174f), isEquipped(EquipmentType.CANNON_MOVEMENT)));
             buttons.add(new NavButton("EQ_CANNON_ATTACK", "Cannon Attack",
-                "Shoot straight over one blocker for 1 damage. The Knight stays put.", null,
-                new Rectangle(238f, 112f, 164f, 210f), isEquipped(EquipmentType.CANNON_ATTACK)));
+                "Shoot over one blocker for 1 damage. The Knight stays put.", null,
+                new Rectangle(178f, 112f, 138f, 174f), isEquipped(EquipmentType.CANNON_ATTACK)));
             buttons.add(new NavButton("EQ_DIAGONAL_SKEWER", "Skewer",
                 "Pierce two diagonal squares: 1 damage to each enemy hit.", null,
-                new Rectangle(420f, 112f, 164f, 210f), isEquipped(EquipmentType.DIAGONAL_SKEWER)));
+                new Rectangle(324f, 112f, 138f, 174f), isEquipped(EquipmentType.DIAGONAL_SKEWER)));
+            buttons.add(new NavButton("EQ_HP_BOOST", "Vitality +2",
+                "Start every map with 2 additional Knight HP.", null,
+                new Rectangle(470f, 112f, 138f, 174f), isEquipped(EquipmentType.HP_BOOST)));
+            buttons.add(new NavButton("DIFFICULTY_EASY", "EASY", "Knight 5 HP · enemy cycles unchanged", null,
+                new Rectangle(164f, 294f, 96f, 30f), difficulty == Difficulty.EASY));
+            buttons.add(new NavButton("DIFFICULTY_NORMAL", "NORMAL", "Knight 4 HP · enemies act 1 cycle sooner", null,
+                new Rectangle(272f, 294f, 96f, 30f), difficulty == Difficulty.NORMAL));
+            buttons.add(new NavButton("DIFFICULTY_HARD", "HARD", "Knight 2 HP · enemies act 1 cycle sooner", null,
+                new Rectangle(380f, 294f, 96f, 30f), difficulty == Difficulty.HARD));
             buttons.add(new NavButton("LOBBY_BACK", "BACK", "Back to the title screen", "back",
                 new Rectangle(56f, 50f, 150f, 40f), false));
-            buttons.add(new NavButton("LOBBY_START", "START", "Enter Map 01", "play",
+            buttons.add(new NavButton("LOBBY_START", "START", "Start the five-map run", "play",
                 new Rectangle(434f, 50f, 150f, 40f), true));
         } else if (currentScreen == Screen.BATTLE) {
             // Hit areas only: BoardRenderer draws these in the battle top bar.
@@ -525,6 +552,7 @@ public final class NavigationManager {
             case CANNON_MOVEMENT -> "Cannon Move";
             case CANNON_ATTACK -> "Cannon Attack";
             case DIAGONAL_SKEWER -> "Skewer";
+            case HP_BOOST -> "Vitality +2 HP";
         };
     }
 }

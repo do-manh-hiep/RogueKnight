@@ -36,7 +36,6 @@ public final class BoardRenderer {
     private static final float QUEUE_ROW = 46f;
     /** Pieces are 16x20 art drawn 2.5x (5x in the 2x framebuffer): smaller than a 52px square. */
     private static final float PIECE_WIDTH = 40f;
-    private static final int KNIGHT_MAX_HP = 5;
     private static final float TOAST_SECONDS = 2.6f;
 
     private final ShapeRenderer shapeRenderer;
@@ -338,7 +337,7 @@ public final class BoardRenderer {
         skin.panel.draw(batch, TOP_BAR.x, TOP_BAR.y, TOP_BAR.width, TOP_BAR.height);
         int hp = presentation.piece("knight").map(PresentationPiece::hp).orElse(0);
         float pulse = animator.heartPulse();
-        for (int i = 0; i < KNIGHT_MAX_HP; i++) {
+        for (int i = 0; i < presentation.knightMaxHp(); i++) {
             Texture heart = skin.icon(i < hp ? "heart" : "heart_empty");
             boolean justLost = pulse > 0f && i == hp;
             float jitter = justLost ? (float) Math.sin(time * 60f) * 2f * pulse : 0f;

@@ -12,7 +12,8 @@ public record BattleViewSnapshot(
     int globalTurn,
     Position knightPosition,
     Set<Position> rocks,
-    Map<String, PresentationPiece> piecesById
+    Map<String, PresentationPiece> piecesById,
+    int knightMaxHp
 ) {
     public BattleViewSnapshot {
         Objects.requireNonNull(
@@ -27,6 +28,13 @@ public record BattleViewSnapshot(
         piecesById = Map.copyOf(
             piecesById != null ? piecesById : Map.of()
         );
+        if (knightMaxHp < 1) throw new IllegalArgumentException("knightMaxHp must be >= 1");
+    }
+
+    /** Compatibility constructor for existing fixtures without a passive HP loadout item. */
+    public BattleViewSnapshot(int globalTurn, Position knightPosition, Set<Position> rocks,
+            Map<String, PresentationPiece> piecesById) {
+        this(globalTurn, knightPosition, rocks, piecesById, 5);
     }
 
     public boolean hasEnemyAt(Position position) {

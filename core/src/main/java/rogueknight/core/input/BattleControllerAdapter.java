@@ -34,12 +34,15 @@ public final class BattleControllerAdapter implements BattleControllerPort {
 
     // Knight bị loại khỏi board khi thua; UI giữ lại vị trí cuối.
     private Position lastKnownKnightPosition;
+    private final int knightMaxHp;
 
     public BattleControllerAdapter(BattleController controller) {
         this.controller = Objects.requireNonNull(
             controller,
             "controller must not be null"
         );
+        this.knightMaxHp = controller.snapshot().pieceById("knight")
+            .map(BattleSnapshot.PieceView::hp).orElse(5);
     }
 
     @Override
@@ -60,7 +63,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
         modes.add(ActionMode.MOVE);
 
         for (EquipmentState item : snapshot.inventory().equipment()) {
-            if (item.charges() > 0) {
+            if (item.charges() > 0 && item.type() != EquipmentType.HP_BOOST) {
                 modes.add(toMode(item.type()));
             }
         }
@@ -237,6 +240,7 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             case CANNON_MOVEMENT -> ActionMode.CANNON_MOVEMENT;
             case CANNON_ATTACK -> ActionMode.CANNON_ATTACK;
             case DIAGONAL_SKEWER -> ActionMode.DIAGONAL_SKEWER;
+            case HP_BOOST -> throw new IllegalArgumentException("HP_BOOST is a passive loadout item");
         };
     }
 
@@ -296,7 +300,8 @@ public final class BattleControllerAdapter implements BattleControllerPort {
             snapshot.globalTurn(),
             knightPosition,
             rocks,
-            piecesById
+            piecesById,
+            knightMaxHp
         );
     }
 }

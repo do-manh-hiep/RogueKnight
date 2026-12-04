@@ -82,6 +82,23 @@ class BattleControllerAdapterTest {
     }
 
     @Test
+    void vitalityAddsTwoHealthPipsToTheBattlePresentation() throws IOException {
+        BattleControllerAdapter adapter = new BattleControllerAdapter(
+            new BattleFactory().createMap01Controller(
+                rogueknight.battle.EquipmentState.EquipmentType.HP_BOOST,
+                null,
+                rogueknight.action.EnemyPolicy.NONE
+            )
+        );
+
+        // Normal difficulty starts at 4 HP; Vitality adds 2, so the presentation shows 6 pips.
+        assertEquals(6, adapter.snapshot().knightMaxHp());
+        assertEquals(6, rogueknight.core.view.BattlePresentationModel.from(adapter.snapshot()).knightMaxHp());
+        assertEquals(List.of(ActionMode.WAIT, ActionMode.MOVE), adapter.availableModes(),
+            "the passive HP item must not appear as a selectable action");
+    }
+
+    @Test
     void cannonMovementTargetsOnMap01_matchOpening() throws IOException {
         BattleControllerAdapter adapter = createAdapter();
 
