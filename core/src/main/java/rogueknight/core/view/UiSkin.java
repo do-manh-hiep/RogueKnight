@@ -178,6 +178,44 @@ public final class UiSkin implements Disposable {
         font.draw(batch, text, x, top, width, Align.left, true);
     }
 
+    /** Word-wraps {@code text} into lines no wider than {@code width} (a single over-long word keeps its own line). */
+    public java.util.List<String> wrapLines(BitmapFont font, String text, float width) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            if (line.length() > 0 && textWidth(font, candidate) > width) {
+                lines.add(line.toString());
+                line.setLength(0);
+                line.append(word);
+            } else {
+                line.setLength(0);
+                line.append(candidate);
+            }
+        }
+        if (line.length() > 0) lines.add(line.toString());
+        return lines;
+    }
+
+    /**
+     * Wrapped text limited to {@code maxLines}; the last visible line ends with "..." when text is left over, so
+     * nothing ever spills out of its box.
+     */
+    public float drawWrappedClamped(SpriteBatch batch, BitmapFont font, String text, float x, float top, float width,
+                                    float lineHeight, int maxLines, int align) {
+        java.util.List<String> lines = wrapLines(font, text, width);
+        int shown = Math.min(lines.size(), Math.max(0, maxLines));
+        for (int i = 0; i < shown; i++) {
+            String line = lines.get(i);
+            if (i == shown - 1 && shown < lines.size()) {
+                line = String.join(" ", lines.subList(i, lines.size()));
+            }
+            drawFit(batch, font, line, x, top - i * lineHeight, width, align);
+        }
+        return shown * lineHeight;
+    }
+
     /** One line that never leaves its box: longer text is cut with an ellipsis. */
     public void drawFit(SpriteBatch batch, BitmapFont font, String text, float x, float baseline, float width, int align) {
         font.draw(batch, text, x, baseline, 0, text.length(), width, align, false, "...");

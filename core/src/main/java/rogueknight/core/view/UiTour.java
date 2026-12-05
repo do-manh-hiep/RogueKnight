@@ -49,7 +49,8 @@ public final class UiTour {
         step(0.4f, always, 320f, 274f, null, "02-settings");
         step(0.2f, always, 320f, 140f, host -> host.tourClick(320f, 140f), null);
         step(0.3f, always, 320f, 242f, host -> host.tourClick(320f, 242f), null);
-        step(0.4f, always, 320f, 217f, null, "03-lobby");
+        step(0.4f, always, 247f, 200f, null, "03-lobby");
+        step(0.3f, always, 320f, 309f, null, "03b-lobby-difficulty-hint");
         step(0.2f, always, 509f, 70f, host -> host.tourClick(509f, 70f), null);
         step(0.7f, always, 52f, 60f, null, "04-battle");
         step(0.2f, always, sq('c'), row(3), host -> host.tourSelectAction(1), null);
@@ -68,8 +69,13 @@ public final class UiTour {
         step(0.2f, idle, 617f, 461f, host -> host.tourClick(617f, 461f), null);
         step(0.4f, always, 320f, 235f, null, "14-pause-menu");
         step(0.2f, always, 320f, 235f, host -> host.tourPressEscape(), null);
+        step(0.3f, always, 585f, 461f, null, "14a-help-hint");
         step(0.2f, always, 585f, 461f, host -> host.tourClick(585f, 461f), null);
         step(0.4f, always, 320f, 140f, null, "14b-tutorial");
+        step(0.2f, always, 320f, 140f, host -> host.tourNavigation().scrollGuide(260f), null);
+        step(0.3f, always, 320f, 140f, null, "14c-guide-scrolled");
+        step(0.2f, always, 320f, 140f, host -> host.tourNavigation().scrollGuide(10000f), null);
+        step(0.3f, always, 320f, 140f, null, "14d-guide-end");
         step(0.2f, always, 320f, 140f, host -> host.tourPressEscape(), null);
         step(0.2f, always, 320f, 233f, host -> host.tourNavigation().notifyBattleOutcome(BattleResult.VICTORY), null);
         step(0.6f, always, 320f, 233f, null, "15-victory-forced");
