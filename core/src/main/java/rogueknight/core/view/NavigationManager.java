@@ -45,6 +45,13 @@ public final class NavigationManager {
     private static final float SCREEN_H = 480f;
     private static final Rectangle MODAL = new Rectangle(150f, 78f, 340f, 320f);
     private static final Rectangle LOBBY_PANEL = new Rectangle(30f, 30f, 580f, 420f);
+    /** Lobby hover hints sit between BACK and START, below the equipment cards (issue #28). */
+    private static final Rectangle LOBBY_CAPTION = new Rectangle(214f, 50f, 212f, 40f);
+    private static final Rectangle GUIDE_PANEL = new Rectangle(32f, 28f, 576f, 424f);
+    /** Scrollable list area of the battle guide (clipped). */
+    private static final Rectangle GUIDE_LIST = new Rectangle(44f, 74f, 552f, 306f);
+    private static final float GUIDE_LINE = 16f;
+    private static final float GUIDE_PARAGRAPH_GAP = 5f;
     /** Battle HUD buttons in the top bar, left of the pause (gear) button; drawn by BoardRenderer. */
     public static final Rectangle HUD_HELP_BUTTON = new Rectangle(571f, 447f, 28f, 28f);
     public static final Rectangle HUD_SPEED_BUTTON = new Rectangle(375f, 447f, 192f, 28f);
@@ -78,6 +85,8 @@ public final class NavigationManager {
 
     private final List<NavButton> buttons = new ArrayList<>();
     private List<PresentationPiece> guidePieces = List.of();
+    private float guideScroll;
+    private float guideMaxScroll;
     private final PieceTooltip pieceTooltip = new PieceTooltip();
 
     private record NavButton(String id, String title, String subtitle, String icon, Rectangle bounds, boolean selected) { }
@@ -149,8 +158,19 @@ public final class NavigationManager {
     public void openTutorial() {
         if (activeOverlay != Overlay.TUTORIAL && activeOverlay != Overlay.SETTINGS) {
             overlayBeforeSettings = activeOverlay;
+            guideScroll = 0f;
         }
         activeOverlay = Overlay.TUTORIAL;
+    }
+
+    /** Scrolls the battle guide list; positive = further down. Ignored when the guide is closed. */
+    public void scrollGuide(float amount) {
+        if (activeOverlay != Overlay.TUTORIAL || !Float.isFinite(amount)) return;
+        guideScroll = Math.max(0f, Math.min(guideMaxScroll, guideScroll + amount));
+    }
+
+    public float guideScroll() {
+        return guideScroll;
     }
 
     public void openSettings() {
@@ -320,6 +340,15 @@ public final class NavigationManager {
 
     /** Hover hint in a small framed box: inside the modal, or under the menu buttons. */
     private void renderCaption(SpriteBatch batch, UiSkin skin, String text) {
+        if (activeOverlay == Overlay.NONE && currentScreen == Screen.LOBBY) {
+            Rectangle box = LOBBY_CAPTION;
+            skin.button.draw(batch, box.x, box.y, box.width, box.height);
+            skin.body.setColor(UiSkin.MUTED);
+            int lines = skin.wrapLines(skin.body, text, box.width - 20f).size() > 1 ? 2 : 1;
+            float top = box.y + box.height / 2f + (lines == 2 ? 13f : 5f);
+            skin.drawWrappedClamped(batch, skin.body, text, box.x + 10f, top, box.width - 20f, 15f, 2, Align.center);
+            return;
+        }
         float width = Math.min(320f, skin.textWidth(skin.body, text) + 28f);
         float y = activeOverlay != Overlay.NONE ? MODAL.y + 12f
             : currentScreen == Screen.LOBBY ? 98f : 88f;
@@ -374,11 +403,15 @@ public final class NavigationManager {
             boolean hovered = card.contains(hoverX, hoverY);
             NinePatch frame = btn.selected ? skin.buttonSelected : hovered ? skin.buttonHover : skin.button;
             frame.draw(batch, card.x, card.y, card.width, card.height);
-            skin.drawIcon(batch, skin.icon(type), card.x + card.width / 2f, card.y + card.height - 42f, 2f);
+            skin.drawIcon(batch, skin.icon(type), card.x + card.width / 2f, card.y + card.height - 30f, 1.5f);
             skin.pixel.setColor(btn.selected ? UiSkin.GOLD : UiSkin.CREAM);
-            skin.drawCentered(batch, skin.pixel, btn.title.toUpperCase(), card.x + card.width / 2f, card.y + card.height - 76f);
+            skin.drawCentered(batch, skin.pixel, btn.title.toUpperCase(), card.x + card.width / 2f, card.y + card.height - 54f);
+            // Description fills the space between the title and the footer label, never more (issue #28).
+            float descTop = card.y + card.height - 76f;
+            int maxLines = (int) ((descTop - (card.y + 34f)) / 16f) + 1;
             skin.body.setColor(UiSkin.MUTED);
-            skin.drawWrapped(batch, skin.body, btn.subtitle, card.x + 12f, card.y + card.height - 92f, card.width - 24f);
+            skin.drawWrappedClamped(batch, skin.body, btn.subtitle, card.x + 10f, descTop, card.width - 20f, 16f,
+                maxLines, Align.center);
             skin.pixelSmall.setColor(btn.selected ? UiSkin.GOLD : UiSkin.LAVENDER);
             skin.drawCentered(batch, skin.pixelSmall, btn.selected ? "CLICK TO REMOVE" : "EQUIP",
                 card.x + card.width / 2f, card.y + 18f);
@@ -386,8 +419,7 @@ public final class NavigationManager {
     }
 
     private void renderModal(SpriteBatch batch, UiSkin skin, float time) {
-        Rectangle panel = activeOverlay == Overlay.TUTORIAL
-            ? new Rectangle(32f, 28f, 576f, 424f) : MODAL;
+        Rectangle panel = activeOverlay == Overlay.TUTORIAL ? GUIDE_PANEL : MODAL;
         skin.panel.draw(batch, panel.x, panel.y, panel.width, panel.height);
         float cx = panel.x + panel.width / 2f;
         float top = panel.y + panel.height;
@@ -417,36 +449,174 @@ public final class NavigationManager {
         }
     }
 
-    private void renderPieceGuide(SpriteBatch batch, UiSkin skin, float cx, float top) {
-        skin.pixelLarge.setColor(UiSkin.GOLD);
-        skin.drawCentered(batch, skin.pixelLarge, "BATTLE FIELD GUIDE", cx, top - 26f);
-        skin.body.setColor(UiSkin.MUTED);
-        skin.drawCentered(batch, skin.body, "Rules for the pieces currently present in this battle", cx, top - 47f);
-
-        List<PieceType> types = guidePieces.stream().map(PresentationPiece::type).distinct().sorted().toList();
-        if (types.isEmpty()) {
-            skin.body.setColor(UiSkin.CREAM);
-            skin.drawCentered(batch, skin.body, "No pieces are currently on the board.", cx, top - 120f);
+    /** One block of the battle guide: a section header (title only) or a card with an icon and full text. */
+    private record GuideEntry(boolean header, String title, PieceType piece, String icon, List<String> lines) {
+        static GuideEntry header(String title) {
+            return new GuideEntry(true, title, null, null, List.of());
         }
-        float cardWidth = 264f, cardHeight = 96f;
-        float startX = 48f, startY = top - 166f;
-        for (int i = 0; i < types.size(); i++) {
-            PieceType type = types.get(i);
-            int column = i % 2, row = i / 2;
-            float x = startX + column * 280f, y = startY - row * 104f;
-            skin.button.draw(batch, x, y, cardWidth, cardHeight);
-            batch.draw(skin.piece(type), x + 8f, y + 54f, 32f, 40f);
-            skin.pixel.setColor(type == PieceType.KNIGHT ? UiSkin.LAVENDER : UiSkin.GOLD);
-            skin.pixel.draw(batch, type.name(), x + 48f, y + 84f);
-            float lineY = y + 63f;
-            skin.body.setColor(UiSkin.CREAM);
-            for (String line : pieceTooltip.guideLines(type)) {
-                skin.drawFit(batch, skin.body, line, x + 48f, lineY, cardWidth - 56f, Align.left);
-                lineY -= 17f;
+    }
+
+    /** Guide content: turn flow, Move + Attack rules, equipped items, then the pieces in this battle. */
+    private List<GuideEntry> guideEntries() {
+        List<GuideEntry> entries = new ArrayList<>();
+        entries.add(GuideEntry.header("TURN FLOW"));
+        entries.add(new GuideEntry(false, "ONE ACTION PER TURN", null, "hourglass_small", List.of(
+            "Each turn the Knight takes one action: Move, Wait or an item.",
+            "After it, every enemy whose counter runs out activates, in the order of the list on the right.",
+            "The number beside each enemy counts the turns until it acts. A red ! marks enemies about to act.")));
+        entries.add(new GuideEntry(false, "PREVIEW A THREAT", null, "warn", List.of(
+            "Hover an enemy on the board or in the list: lavender squares are where it can move, gold squares are "
+                + "what it attacks.")));
+
+        entries.add(GuideEntry.header("MOVE + ATTACK"));
+        entries.add(new GuideEntry(false, "KNIGHT (YOU)", PieceType.KNIGHT, null, List.of(
+            "Move: 1 step in any of the 8 directions, or an L-jump, onto an empty square.",
+            "Sword: click an adjacent enemy. It takes " + pieceTooltip.attackDamage(PieceType.KNIGHT)
+                + " damage and the Knight stays in place.",
+            "Capture: click an enemy on an L-square with " + rogueknight.battle.KnightRules.CAPTURE_MAX_TARGET_HP
+                + " HP or less. It is removed and the Knight lands on its square.",
+            "Wait: skip your action; enemies still count down.")));
+        entries.add(new GuideEntry(false, "ENEMY MOVE + ATTACK", null, "sword", List.of(
+            "When an enemy activates with the Knight in its attack range, it attacks for "
+                + rogueknight.battle.EnemyRules.ENEMY_DAMAGE + " damage.",
+            "Otherwise it moves. A Rook, Bishop, Queen or King that ends its move with the Knight in range attacks "
+                + "in the same activation (Move + Attack).",
+            "A Pawn either attacks or steps. It never attacks after moving.",
+            "Enemies prefer squares that allow a Move + Attack, then squares where the Knight cannot Capture them.")));
+
+        List<EquipmentType> items = loadout.stream().toList();
+        if (!items.isEmpty()) {
+            entries.add(GuideEntry.header("YOUR ITEMS"));
+            for (EquipmentType item : items) {
+                entries.add(new GuideEntry(false, shortLabel(item).toUpperCase(java.util.Locale.ROOT), null,
+                    itemIconName(item), List.of(itemRule(item))));
             }
         }
-        skin.pixelSmall.setColor(UiSkin.MUTED);
-        skin.drawCentered(batch, skin.pixelSmall, "MOVE / ATTACK RULES  •  HOVER AN ENEMY TO PREVIEW ITS THREAT", cx, 66f);
+
+        List<PieceType> enemies = guidePieces.stream().map(PresentationPiece::type)
+            .filter(type -> type != PieceType.KNIGHT).distinct().sorted().toList();
+        entries.add(GuideEntry.header("ENEMIES IN THIS BATTLE"));
+        if (enemies.isEmpty()) {
+            entries.add(new GuideEntry(false, "NO ENEMIES", null, "crown", List.of("No enemy is on the board.")));
+        }
+        for (PieceType type : enemies) {
+            entries.add(new GuideEntry(false, type.name(), type, null, pieceTooltip.guideLines(type)));
+        }
+        return entries;
+    }
+
+    private static String itemIconName(EquipmentType item) {
+        return switch (item) {
+            case CANNON_MOVEMENT -> "cannon_move";
+            case CANNON_ATTACK -> "cannon_attack";
+            case DIAGONAL_SKEWER -> "skewer";
+            case HP_BOOST -> "heart";
+        };
+    }
+
+    private static String itemRule(EquipmentType item) {
+        return switch (item) {
+            case CANNON_MOVEMENT -> "Leap along a row or column over exactly one blocker. Landing on an enemy with 2 HP "
+                + "or less captures it. One charge.";
+            case CANNON_ATTACK -> "Shoot along a row or column over exactly one blocker: 1 damage to the enemy behind it. "
+                + "The Knight does not move. One charge.";
+            case DIAGONAL_SKEWER -> "Pierce the two squares along one diagonal: 1 damage to each enemy hit. One charge.";
+            case HP_BOOST -> "Passive: the Knight starts every map with 2 extra HP.";
+        };
+    }
+
+    private void renderPieceGuide(SpriteBatch batch, UiSkin skin, float cx, float top) {
+        skin.pixelLarge.setColor(UiSkin.GOLD);
+        skin.drawCentered(batch, skin.pixelLarge, "BATTLE FIELD GUIDE", cx, top - 16f);
+        skin.body.setColor(UiSkin.MUTED);
+        skin.drawCentered(batch, skin.body, "Rules for this battle", cx, top - 52f);
+
+        // Lay out the whole list once, then draw only what is inside the clipped list area.
+        Rectangle list = GUIDE_LIST;
+        float cardWidth = list.width - 14f;
+        float textX = 48f;
+        float textWidth = cardWidth - textX - 10f;
+        List<GuideEntry> entries = guideEntries();
+        List<List<String>> wrapped = new ArrayList<>();
+        List<Float> heights = new ArrayList<>();
+        float contentHeight = 0f;
+        for (GuideEntry entry : entries) {
+            // null marks a paragraph break: a small gap keeps each rule readable on its own.
+            List<String> lines = new ArrayList<>();
+            float textHeight = 0f;
+            for (String paragraph : entry.lines()) {
+                if (!lines.isEmpty()) {
+                    lines.add(null);
+                    textHeight += GUIDE_PARAGRAPH_GAP;
+                }
+                List<String> paragraphLines = skin.wrapLines(skin.body, paragraph, textWidth);
+                lines.addAll(paragraphLines);
+                textHeight += paragraphLines.size() * GUIDE_LINE;
+            }
+            wrapped.add(lines);
+            float height = entry.header() ? 24f : Math.max(52f, 30f + textHeight + 8f);
+            heights.add(height);
+            contentHeight += height + 6f;
+        }
+        guideMaxScroll = Math.max(0f, contentHeight - list.height);
+        guideScroll = Math.max(0f, Math.min(guideMaxScroll, guideScroll));
+
+        batch.flush();
+        int s = UiSkin.TEXT_SUPERSAMPLE; // the UI renders into a 2x framebuffer: world units x2 = pixels
+        Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
+        Gdx.gl.glScissor(Math.round(list.x * s), Math.round(list.y * s), Math.round(list.width * s),
+            Math.round(list.height * s));
+        float cursor = list.y + list.height + guideScroll;
+        for (int i = 0; i < entries.size(); i++) {
+            GuideEntry entry = entries.get(i);
+            float height = heights.get(i);
+            float y = cursor - height;
+            cursor = y - 6f;
+            if (y > list.y + list.height || y + height < list.y) continue; // outside the visible window
+            float x = list.x;
+            if (entry.header()) {
+                skin.pixel.setColor(UiSkin.LAVENDER);
+                skin.pixel.draw(batch, entry.title(), x + 2f, y + height - 2f);
+                batch.setColor(UiSkin.LAVENDER.r, UiSkin.LAVENDER.g, UiSkin.LAVENDER.b, 0.45f);
+                batch.draw(skin.white(), x + 2f, y + 2f, cardWidth - 4f, 2f);
+                batch.setColor(1f, 1f, 1f, 1f);
+                continue;
+            }
+            skin.button.draw(batch, x, y, cardWidth, height);
+            if (entry.piece() != null) {
+                batch.draw(skin.piece(entry.piece()), x + 8f, y + height - 46f, 32f, 40f);
+            } else if (entry.icon() != null) {
+                skin.drawIcon(batch, skin.icon(entry.icon()), x + 24f, y + height - 24f, 1f);
+            }
+            skin.pixel.setColor(entry.piece() == PieceType.KNIGHT ? UiSkin.LAVENDER : UiSkin.GOLD);
+            skin.drawFit(batch, skin.pixel, entry.title(), x + textX, y + height - 6f, textWidth, Align.left);
+            skin.body.setColor(UiSkin.CREAM);
+            float lineY = y + height - 30f;
+            for (String line : wrapped.get(i)) {
+                if (line == null) {
+                    lineY -= GUIDE_PARAGRAPH_GAP;
+                    continue;
+                }
+                skin.body.draw(batch, line, x + textX, lineY);
+                lineY -= GUIDE_LINE;
+            }
+        }
+        batch.flush();
+        Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
+
+        // Scroll bar and hint, only when the list is longer than its window.
+        if (guideMaxScroll > 0f) {
+            float trackX = list.x + list.width - 6f;
+            batch.setColor(UiSkin.NAVY2.r, UiSkin.NAVY2.g, UiSkin.NAVY2.b, 1f);
+            batch.draw(skin.white(), trackX, list.y, 4f, list.height);
+            float thumbHeight = Math.max(24f, list.height * list.height / contentHeight);
+            float thumbY = list.y + (list.height - thumbHeight) * (1f - guideScroll / guideMaxScroll);
+            batch.setColor(UiSkin.GOLD.r, UiSkin.GOLD.g, UiSkin.GOLD.b, 1f);
+            batch.draw(skin.white(), trackX, thumbY, 4f, thumbHeight);
+            batch.setColor(1f, 1f, 1f, 1f);
+            skin.pixelSmall.setColor(UiSkin.MUTED);
+            skin.drawFit(batch, skin.pixelSmall, "WHEEL / UP-DOWN: SCROLL", 404f, 56f, 188f, Align.right);
+        }
     }
 
     private void renderButton(SpriteBatch batch, UiSkin skin, NavButton btn, boolean hovered) {
@@ -478,8 +648,8 @@ public final class NavigationManager {
         }
 
         if (activeOverlay == Overlay.TUTORIAL) {
-            buttons.add(new NavButton("OVERLAY_CLOSE", "CLOSE", "Back", "back",
-                new Rectangle(250f, 34f, 140f, 28f), false));
+            buttons.add(new NavButton("OVERLAY_CLOSE", "CLOSE", null, "back",
+                new Rectangle(250f, 36f, 140f, 30f), false));
             return;
         }
 
@@ -514,16 +684,16 @@ public final class NavigationManager {
                 new Rectangle(230f, 126f, 180f, 40f), false));
         } else if (currentScreen == Screen.LOBBY) {
             buttons.add(new NavButton("EQ_CANNON_MOVEMENT", "Cannon Move",
-                "Leap straight over one blocker. Captures an enemy with 2 HP or less.", null,
+                "Leap over one blocker. Captures a foe with 2 HP or less.", null,
                 new Rectangle(32f, 112f, 138f, 174f), isEquipped(EquipmentType.CANNON_MOVEMENT)));
             buttons.add(new NavButton("EQ_CANNON_ATTACK", "Cannon Attack",
-                "Shoot over one blocker for 1 damage. The Knight stays put.", null,
+                "Shoot over one blocker for 1 damage. No move.", null,
                 new Rectangle(178f, 112f, 138f, 174f), isEquipped(EquipmentType.CANNON_ATTACK)));
             buttons.add(new NavButton("EQ_DIAGONAL_SKEWER", "Skewer",
-                "Pierce two diagonal squares: 1 damage to each enemy hit.", null,
+                "Hit 2 diagonal squares: 1 damage to each enemy.", null,
                 new Rectangle(324f, 112f, 138f, 174f), isEquipped(EquipmentType.DIAGONAL_SKEWER)));
             buttons.add(new NavButton("EQ_HP_BOOST", "Vitality +2",
-                "Start every map with 2 additional Knight HP.", null,
+                "Start every map with +2 Knight HP.", null,
                 new Rectangle(470f, 112f, 138f, 174f), isEquipped(EquipmentType.HP_BOOST)));
             buttons.add(new NavButton("DIFFICULTY_EASY", "EASY", "Knight 5 HP · enemy cycles unchanged", null,
                 new Rectangle(164f, 294f, 96f, 30f), difficulty == Difficulty.EASY));

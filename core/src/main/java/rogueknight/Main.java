@@ -85,6 +85,20 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                     screenshotRequested = true;
                     return true;
                 }
+                if (navigation.activeOverlay() == NavigationManager.Overlay.TUTORIAL) {
+                    // The battle guide is a scrollable list (issue #28).
+                    float step = switch (keycode) {
+                        case Input.Keys.UP -> -32f;
+                        case Input.Keys.DOWN -> 32f;
+                        case Input.Keys.PAGE_UP -> -240f;
+                        case Input.Keys.PAGE_DOWN -> 240f;
+                        default -> 0f;
+                    };
+                    if (step != 0f) {
+                        navigation.scrollGuide(step);
+                        return true;
+                    }
+                }
                 if (keycode == Input.Keys.ESCAPE) {
                     navigation.togglePauseMenu();
                     audio.playUiClick();
@@ -118,6 +132,13 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
                     return true;
                 }
                 return false;
+            }
+
+            @Override
+            public boolean scrolled(float amountX, float amountY) {
+                if (tour != null || navigation.activeOverlay() != NavigationManager.Overlay.TUTORIAL) return false;
+                navigation.scrollGuide(amountY * 36f);
+                return true;
             }
         });
     }

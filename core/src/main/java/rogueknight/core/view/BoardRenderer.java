@@ -302,6 +302,7 @@ public final class BoardRenderer {
             : inputHandler.getMode() == null ? hoveredSquare : null;
         if (cardSquare != null) renderHoverCard(snapshot, cardSquare);
         renderToast();
+        renderTopBarHint(hoverX, hoverY);
         batch.end();
     }
 
@@ -371,15 +372,20 @@ public final class BoardRenderer {
         (hovered ? skin.buttonHover : skin.button).draw(batch, MENU_BUTTON.x, MENU_BUTTON.y, MENU_BUTTON.width, MENU_BUTTON.height);
         skin.drawIcon(batch, skin.icon("gear"), MENU_BUTTON.x + MENU_BUTTON.width / 2f, MENU_BUTTON.y + MENU_BUTTON.height / 2f, 1f);
 
-        String hint = chipHovered ? "Operations speed: Normal > Fast > Instant (click or +/-)"
-            : helpHovered ? "How to play" : hovered ? "Pause menu" : null;
-        if (hint != null) {
-            float width = Math.min(360f, skin.textWidth(skin.body, hint) + 24f);
-            float x = Math.min(632f - width, Math.max(4f, chip.x + chip.width - width));
-            skin.panel.draw(batch, x, TOP_BAR.y - 28f, width, 26f);
-            skin.body.setColor(UiSkin.CREAM);
-            skin.drawFit(batch, skin.body, hint, x + 12f, TOP_BAR.y - 10f, width - 24f, Align.left);
-        }
+    }
+
+    /** Hover hint for the top-bar buttons; drawn after every panel so nothing covers it. */
+    private void renderTopBarHint(float hoverX, float hoverY) {
+        Rectangle chip = NavigationManager.HUD_SPEED_BUTTON;
+        String hint = chip.contains(hoverX, hoverY) ? "Operations speed: Normal > Fast > Instant (click or +/-)"
+            : NavigationManager.HUD_HELP_BUTTON.contains(hoverX, hoverY) ? "Battle guide"
+            : MENU_BUTTON.contains(hoverX, hoverY) ? "Pause menu" : null;
+        if (hint == null) return;
+        float width = Math.min(360f, skin.textWidth(skin.body, hint) + 24f);
+        float x = Math.min(632f - width, Math.max(4f, chip.x + chip.width - width));
+        skin.panel.draw(batch, x, TOP_BAR.y - 28f, width, 26f);
+        skin.body.setColor(UiSkin.CREAM);
+        skin.drawFit(batch, skin.body, hint, x + 12f, TOP_BAR.y - 10f, width - 24f, Align.left);
     }
 
     private static Color speedColor(BattlePlayback.Speed speed) {
@@ -501,25 +507,30 @@ public final class BoardRenderer {
         PresentationPiece piece = hovered.get();
         if (piece.type() == PieceType.KNIGHT) return;
         float width = RIGHT_PANEL.width - 16f;
-        float height = 132f;
+        float height = 112f;
         float x = RIGHT_PANEL.x + 8f;
         float y = RIGHT_PANEL.y + 8f;
         skin.panel.draw(batch, x, y, width, height);
-        skin.pixelSmall.setColor(UiSkin.GOLD);
-        skin.drawFit(batch, skin.pixelSmall, piece.type().name(), x + 5f, y + height - 10f, width - 10f, Align.left);
-        skin.body.setColor(UiSkin.CREAM);
-        skin.drawFit(batch, skin.body,
-            "ATK: " + pieceTooltip.attackDamage(piece.type()), x + 5f, y + height - 31f, width - 10f, Align.left);
-        skin.drawFit(batch, skin.body,
-            "HP: " + piece.hp() + "/" + pieceTooltip.maxHp(piece.type()),
-            x + 5f, y + height - 51f, width - 10f, Align.left);
+        skin.pixel.setColor(UiSkin.GOLD);
+        skin.drawFit(batch, skin.pixel, piece.type().name(), x + 7f, y + height - 7f, width - 14f, Align.left);
         int cycle = pieceTooltip.maxCycle(piece.type());
         int remaining = piece.turnsUntilActivation(snapshot.globalTurn());
         int progress = Math.max(0, Math.min(cycle, cycle - remaining));
-        skin.drawFit(batch, skin.body, "CYCLE: " + progress + "/" + cycle,
-            x + 5f, y + height - 71f, width - 10f, Align.left);
-        skin.pixelSmall.setColor(UiSkin.GOLD);
-        skin.drawFit(batch, skin.pixelSmall, "VIEW MORE IN ?", x + 5f, y + 13f, width - 10f, Align.left);
+        float rowY = y + height - 33f;
+        rowY = statRow("ATK", String.valueOf(pieceTooltip.attackDamage(piece.type())), x, rowY, width);
+        rowY = statRow("HP", piece.hp() + "/" + pieceTooltip.maxHp(piece.type()), x, rowY, width);
+        statRow("CYCLE", progress + "/" + cycle, x, rowY, width);
+        skin.pixelSmall.setColor(UiSkin.LAVENDER);
+        skin.drawFit(batch, skin.pixelSmall, "MORE [?]", x + 7f, y + 16f, width - 14f, Align.left);
+    }
+
+    /** One "LABEL ... value" line of the enemy card; returns the next row's baseline. */
+    private float statRow(String label, String value, float x, float y, float width) {
+        skin.pixelSmall.setColor(UiSkin.MUTED);
+        skin.pixelSmall.draw(batch, label, x + 7f, y);
+        skin.pixel.setColor(UiSkin.CREAM);
+        skin.drawFit(batch, skin.pixel, value, x + 7f, y + 2f, width - 14f, Align.right);
+        return y - 19f;
     }
 
     private void trackFeedback(String message) {

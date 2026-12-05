@@ -180,4 +180,23 @@ class NavigationManagerTest {
         navigation.handleClick(320f, 48f, actions);                // CLOSE
         assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
     }
+
+    @Test
+    void guideScrollIsClampedAndOnlyActiveWhileTheGuideIsOpen() {
+        NavigationManager navigation = new NavigationManager();
+        RecordingActions actions = new RecordingActions();
+        navigation.handleClick(320f, 242f, actions);
+        navigation.handleClick(509f, 70f, actions);
+
+        navigation.scrollGuide(100f);
+        assertEquals(0f, navigation.guideScroll(), "no scrolling while the guide is closed");
+
+        navigation.openTutorial();
+        navigation.scrollGuide(-500f);
+        assertEquals(0f, navigation.guideScroll(), "never above the first entry");
+        navigation.scrollGuide(Float.NaN);
+        assertEquals(0f, navigation.guideScroll());
+        assertTrue(navigation.handleClick(320f, 51f, actions), "CLOSE stays clickable below the list");
+        assertEquals(NavigationManager.Overlay.NONE, navigation.activeOverlay());
+    }
 }

@@ -48,25 +48,29 @@ public final class PieceTooltip {
                 "Capture: L-jump; target must have " + stats.captureDamage() + " HP or less."
             );
             case PAWN -> java.util.List.of(
-                "Move: advances toward row 1, following its pathfinder.",
-                "Attack: strikes up to 3 squares ahead in its facing direction.",
-                "Promotion: becomes a Queen on reaching row 1."
+                "Move: steps 1 square (any direction) along its path toward row 1.",
+                "Attack: the 3 squares in front of it - its facing and both front diagonals.",
+                "Promotion: becomes a Queen on row 1. A Pawn never attacks after moving."
             );
             case ROOK -> java.util.List.of(
-                "Move: slides along ranks and files.",
-                "Attack: threatens adjacent horizontal or vertical squares."
+                "Move: slides any distance along its row or column until blocked.",
+                "Attack: the 4 squares next to it (up, down, left, right).",
+                "Move + Attack: attacks right after a move that puts the Knight in range."
             );
             case BISHOP -> java.util.List.of(
-                "Move: slides along diagonals.",
-                "Attack: threatens adjacent diagonal squares."
+                "Move: slides any distance along a diagonal until blocked.",
+                "Attack: the 4 diagonal squares next to it.",
+                "Move + Attack: attacks right after a move that puts the Knight in range."
             );
             case QUEEN -> java.util.List.of(
-                "Move: slides in any of the 8 directions.",
-                "Attack: threatens adjacent squares in all 8 directions."
+                "Move: slides any distance in any of the 8 directions until blocked.",
+                "Attack: all 8 squares around it.",
+                "Move + Attack: attacks right after a move that puts the Knight in range."
             );
             case KING -> java.util.List.of(
                 "Move: steps 1 square in any of the 8 directions.",
-                "Attack: threatens adjacent squares in all 8 directions."
+                "Attack: all 8 squares around it.",
+                "Move + Attack: attacks right after a move that puts the Knight in range."
             );
         };
     }
