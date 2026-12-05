@@ -43,7 +43,6 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
     private Viewport viewport;
     private final Vector3 touchPoint = new Vector3();
     private BoardProjection projection;
-    private BattleControllerPort controller;
     private BoardInputHandler inputHandler;
     private BoardRenderer renderer;
     private BattlePlayback playback;
@@ -146,7 +145,6 @@ public class Main extends ApplicationAdapter implements NavigationManager.Action
             if (playback != null) playback.stop();
             audio.resetBattle();
             music.restartBattleTrack();
-            controller = nextController;
             inputHandler = nextInput;
             playback = nextPlayback;
             playback.setSpeed(navigation.operationsSpeed());
