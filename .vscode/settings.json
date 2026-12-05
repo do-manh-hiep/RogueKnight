@@ -2,6 +2,7 @@
     "files.exclude": {
         "**/.gradle": true,
         "**/build": true,
+        "!lwjgl3/build/libs": true,
         "**/bin": true,
         "**/*.class": true,
         "**/.project": true,
